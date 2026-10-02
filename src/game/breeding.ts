@@ -46,11 +46,11 @@ export function partners(cfg: BreedCfg, id: string): string[] {
 }
 
 /** Puts a pair in the barn. The child is decided now (so a reload cannot reroll it) and revealed when it hatches. */
-export function startEgg(s: State, cfg: BreedCfg, species: Species[], a: string, b: string, now: number, rand: () => number): Egg | null {
-  if (s.eggs.length >= barnSlots(s) || !canPair(s, species, a, b)) return null;
+export function startEgg(s: State, cfg: BreedCfg, species: Species[], a: string, b: string, now: number, rand: () => number, opts: { slots?: number; hatch?: number } = {}): Egg | null {
+  if (s.eggs.length >= (opts.slots ?? barnSlots(s)) || !canPair(s, species, a, b)) return null;
   const child = outcome(cfg, a, b, rand);
   const rarity = species.find((x) => x.id === child)?.rarity ?? 1;
-  const egg: Egg = { a, b, child, readyAt: now + cfg.eggSecondsPerRarity * rarity * 1000 };
+  const egg: Egg = { a, b, child, readyAt: now + cfg.eggSecondsPerRarity * rarity * (opts.hatch ?? 1) * 1000 };
   s.eggs.push(egg);
   return egg;
 }

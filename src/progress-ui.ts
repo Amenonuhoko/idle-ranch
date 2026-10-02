@@ -5,6 +5,8 @@ import levelsJson from './content/levels.json';
 import creaturesJson from './content/creatures.json';
 import achievementsJson from './content/achievements.json';
 import breedingJson from './content/breeding.json';
+import skillsJson from './content/skills.json';
+import { buySkill, rankOf, skillCost, skillEffects, type Skill } from './game/skills.ts';
 import { partners, type BreedCfg } from './game/breeding.ts';
 import { type Producer, type State } from './game/economy.ts';
 import { type Crop } from './game/crops.ts';
@@ -23,6 +25,7 @@ export const unlocks = levelsJson as Unlocks;
 export const species = creaturesJson as unknown as Species[];
 export const achievementDefs = achievementsJson as Achievement[];
 export const breedCfg = breedingJson as BreedCfg;
+export const skillDefs = skillsJson as Skill[];
 
 export interface ProgressDeps {
   root: HTMLElement;
@@ -134,13 +137,27 @@ export function setupProgress(d: ProgressDeps) {
     for (const i of tickGoals(state, tpls)) { toast('Goal complete: ' + textOf(state.goals[i], tpls)); buzz(15); }
   };
 
+  // ---- skills (a compact sheet for now; the ranch tree in the field will carry this later) ----
+  const branchNames: Record<string, string> = { farming: 'Farming', creatures: 'Creatures', cosy: 'Cosy' };
+  const skillsView = () => {
+    const need = unlockLevel(unlocks.features, 'skills');
+    if (levelOf(state.xp).level < need) return '<h2>Skills</h2><p class="soon">Unlocks at ranch level ' + need + '. Spend reputation on perks that last forever.</p>';
+    const rows = (Object.keys(branchNames) as string[]).map((b) => '<h3 class="branch">' + branchNames[b] + '</h3>' + skillDefs.filter((s) => s.branch === b).map((sk) => {
+      const r = rankOf(state, sk.id), maxed = r >= sk.max, cost = skillCost(sk, r);
+      const dots = Array.from({ length: sk.max }, (_, i) => '<i' + (i < r ? ' class="on"' : '') + '></i>').join('');
+      return '<div class="skill"><div class="info"><b>' + sk.name + '</b><span>' + sk.desc + '</span><span class="dots">' + dots + '</span></div>' +
+        (maxed ? '<button disabled><b>Max</b></button>' : '<button data-act="skill" data-id="' + sk.id + '"' + (state.rep >= cost ? '' : ' disabled') + '><b>' + cost + ' rep</b><span>Rank ' + (r + 1) + '</span></button>') + '</div>';
+    }).join('')).join('');
+    return '<h2>Skills</h2><p class="soon">Reputation: ' + state.rep + '. You earn it from levels and goals. Skills last forever.</p>' + rows;
+  };
+
   // ---- daily gift ----
   const dailyView = () => {
     const today = dayKey(new Date());
     const streak = nextStreak(state, today);
     const dots = Array.from({ length: STREAK_CAP }, (_, i) => '<i' + (i < streak ? ' class="on"' : '') + '></i>').join('');
     return '<div class="welcome"><h2>Daily gift</h2><p>Day ' + streak + ' of your streak</p><div class="streak">' + dots + '</div>' +
-      '<div class="gain">+' + fmt(giftCoins(income(), streak)) + ' coins</div><button class="collect" data-act="daily">Collect</button></div>';
+      '<div class="gain">+' + fmt(giftCoins(income(), streak, skillEffects(state, skillDefs).daily)) + ' coins</div><button class="collect" data-act="daily">Collect</button></div>';
   };
   let dailyAt = Date.now() + 2500; // give the ranch a moment before offering the gift
   const maybeDaily = () => {
@@ -189,6 +206,7 @@ export function setupProgress(d: ProgressDeps) {
       if (rainbow < 0.1) wasRainbow = false;
     },
     openBook,
+    openSkills() { sheet.open(skillsView); },
     toast,
     /** A creature was hatched: celebrates a Book discovery (toast, XP) if it was new to the Book. */
     hatched(id: string, isNew: boolean) {
@@ -206,15 +224,20 @@ export function setupProgress(d: ProgressDeps) {
     /** Sheet button actions that belong to this module. Returns true if handled. */
     handle(act: string, data: DOMStringMap): boolean {
       if (act === 'claim') {
-        const paid = claimGoal(state, tpls, Number(data.i), income());
+        const paid = claimGoal(state, tpls, Number(data.i), income(), skillEffects(state, skillDefs).goalReward);
         if (paid) { toast('+' + fmt(paid.coins) + ' coins, +' + paid.rep + ' rep'); levelsGained(paid.levels); buzz(25); d.save(); d.hud(); render(); sheet.refresh(); }
+        return true;
+      }
+      if (act === 'skill') {
+        if (buySkill(state, skillDefs, data.id!)) { toast('Skill learned: ' + skillDefs.find((s) => s.id === data.id)!.name); buzz(20); d.save(); d.hud(); render(); }
+        sheet.refresh();
         return true;
       }
       if (act === 'booktab') { bookTab = data.tab!; page = null; sheet.open(bookRender); return true; }
       if (act === 'species') { page = data.id!; sheet.open(bookRender); return true; }
       if (act === 'bookback') { page = null; sheet.open(bookRender); return true; }
       if (act === 'daily') {
-        const got = claimDaily(state, income(), dayKey(new Date()));
+        const got = claimDaily(state, income(), dayKey(new Date()), skillEffects(state, skillDefs).daily);
         if (got) { toast('+' + fmt(got.coins) + ' coins. Day ' + got.streak + ' of your streak'); buzz(25); d.save(); d.hud(); }
         sheet.close();
         return true;

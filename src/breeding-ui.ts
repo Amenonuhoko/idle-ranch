@@ -4,6 +4,7 @@ import { canPair, eggLeftMs, hatch, ownedCount, startEgg, type BreedCfg } from '
 import type { Species } from './game/book.ts';
 import { levelOf, unlockLevel, type Unlocks } from './game/progress.ts';
 import type { Sheet } from './ui/sheet.ts';
+import type { Effects } from './game/skills.ts';
 
 export interface BarnDeps {
   state: State;
@@ -12,6 +13,7 @@ export interface BarnDeps {
   unlocks: Unlocks;
   sheet: Sheet;
   toast: (text: string) => void;
+  effects: () => Effects;
   /** Called after an egg hatched: the child species id and whether it was new to the Book. */
   onHatched: (child: string, isNew: boolean) => void;
   save: () => void;
@@ -47,7 +49,7 @@ export function setupBarn(d: BarnDeps) {
     const egg = state.eggs[0];
     if (egg) {
       const left = eggLeftMs(egg, now), ready = left <= 0;
-      const total = d.cfg.eggSecondsPerRarity * (species.find((s) => s.id === egg.child)?.rarity ?? 1) * 1000;
+      const total = d.cfg.eggSecondsPerRarity * (species.find((s) => s.id === egg.child)?.rarity ?? 1) * d.effects().hatch * 1000;
       const pct = ready ? 1 : 1 - left / total;
       return '<h2>The Barn</h2><div class="egg">' + eggSvg(Math.max(0.02, Math.min(1, pct)), ready) + '<div class="info"><b>' + (ready ? 'It is ready!' : 'Hatching...') + '</b>' +
         '<span>' + name(egg.a) + ' + ' + name(egg.b) + (ready ? '' : ' · ' + mmss(left) + ' left') + '</span><span>Nobody knows what it will be yet.</span></div>' +
@@ -66,7 +68,7 @@ export function setupBarn(d: BarnDeps) {
       if (act === 'pickA') { a = data.id!; sheet.refresh(); return true; }
       if (act === 'pickB') { b = data.id!; sheet.refresh(); return true; }
       if (act === 'pair') {
-        if (startEgg(state, d.cfg, species, a, b, Date.now(), Math.random)) { d.toast('An egg is in the barn!'); d.save(); a = ''; b = ''; }
+        if (startEgg(state, d.cfg, species, a, b, Date.now(), Math.random, { slots: d.effects().barnSlots, hatch: d.effects().hatch })) { d.toast('An egg is in the barn!'); d.save(); a = ''; b = ''; }
         sheet.refresh();
         return true;
       }

@@ -69,12 +69,13 @@ export function tickGoals(s: State, tpls: GoalTpl[]): number[] {
 }
 
 /** Pays a finished goal and replaces it with a fresh one. Returns what was paid, or null if it was not finished. */
-export function claimGoal(s: State, tpls: GoalTpl[], i: number, income: number): { coins: number; rep: number; xp: number; levels: number } | null {
+export function claimGoal(s: State, tpls: GoalTpl[], i: number, income: number, coinMult = 1): { coins: number; rep: number; xp: number; levels: number } | null {
   const g = s.goals[i];
   if (!g || !g.done) return null;
-  s.coins += g.coins; s.lifetime += g.coins; s.rep += g.rep;
+  const coins = Math.round(g.coins * coinMult);
+  s.coins += coins; s.lifetime += coins; s.rep += g.rep;
   const levels = addXp(s, g.xp);
   s.stats.goalsClaimed++;
   s.goals[i] = newGoal(tpls, s, income, s.goals.filter((_, k) => k !== i).map((x) => x.tpl).concat(g.tpl));
-  return { coins: g.coins, rep: g.rep, xp: g.xp, levels };
+  return { coins, rep: g.rep, xp: g.xp, levels };
 }

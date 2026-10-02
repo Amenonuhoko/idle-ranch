@@ -20,13 +20,13 @@ export function nextStreak(s: State, today: string): number {
   return Math.max(1, s.daily.streak - 1); // missed a day or more: step back one, never to zero
 }
 
-export const giftCoins = (income: number, streak: number) => Math.max(50, Math.round(income * GIFT_SECONDS * (1 + 0.25 * (Math.min(streak, STREAK_CAP) - 1))));
+export const giftCoins = (income: number, streak: number, mult = 1) => Math.max(50, Math.round(income * GIFT_SECONDS * (1 + 0.25 * (Math.min(streak, STREAK_CAP) - 1)) * mult));
 
 /** Pays today's gift. Returns what was paid, or null if it was already claimed today. */
-export function claimDaily(s: State, income: number, today: string): { coins: number; streak: number } | null {
+export function claimDaily(s: State, income: number, today: string, mult = 1): { coins: number; streak: number } | null {
   if (!isDue(s, today)) return null;
   const streak = nextStreak(s, today);
-  const coins = giftCoins(income, streak);
+  const coins = giftCoins(income, streak, mult);
   s.daily = { last: today, streak };
   s.coins += coins; s.lifetime += coins;
   return { coins, streak };

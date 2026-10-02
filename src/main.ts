@@ -8,7 +8,8 @@ import { autoHarvest, buyPlot, cropOf, isRipe, MAX_PLOTS, plant, plotsRate, prog
 import { fmt, fmtRate } from './game/format.ts';
 import { load, save as saveGame } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
-import { setupProgress, unlocks, species, breedCfg } from './progress-ui.ts';
+import { setupProgress, unlocks, species, breedCfg, skillDefs } from './progress-ui.ts';
+import { skillEffects } from './game/skills.ts';
 import { setupBarn } from './breeding-ui.ts';
 import { plotCap, unlockLevel } from './game/progress.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
@@ -73,10 +74,11 @@ async function main() {
   const state: State = demo ? demoState(Date.now()) : load(() => newState(producers, config, Date.now()));
   const save = demo ? () => {} : saveGame;
   const live = { ...config, offlineEfficiency: 1 }; // while playing, harvests pay in full
+  const fxs = () => skillEffects(state, skillDefs); // what the bought skills change right now
   let barn!: ReturnType<typeof setupBarn>; // the breeding barn (breeding-ui.ts)
   let prog!: ReturnType<typeof setupProgress>; // ranch level, goals and celebrations (progress-ui.ts), created once the sheet exists
   const ctx: Ctx = {
-    state, producers, crops, now: Date.now,
+    state, producers, crops, now: Date.now, mods: () => fxs().mods,
     gate: {
       producer: (id) => (prog.isProducerUnlocked(id) ? 0 : unlockLevel(unlocks.producers, id)),
       crop: (id) => (prog.isCropUnlocked(id) ? 0 : unlockLevel(unlocks.crops, id)),
@@ -84,7 +86,7 @@ async function main() {
       plotLevel: (n) => { let l = 1; while (plotCap(unlocks, l) < n && l < 50) l++; return l; },
     },
   };
-  const rate = () => totalIncome(producers, state) + plotsRate(crops, state);
+  const rate = () => totalIncome(producers, state) * fxs().creatureIncome + plotsRate(crops, state, fxs().mods);
 
   const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3) || Math.abs(x) > FENCE.x + 0.5, shot ? 2 : undefined);
   const fx = createFx(world.scene);
@@ -102,7 +104,7 @@ async function main() {
   const syncWalkers = () => {
     for (const k of kinds) {
       let have = walkers.filter((w) => tag.get(w) === k).length;
-      for (; have < Math.min(ownedOfKind(k), VISIBLE_PER_KIND); have++) {
+      for (; have < Math.min(ownedOfKind(k), VISIBLE_PER_KIND + fxs().visibleBonus); have++) {
         const w = makeWalker(k);
         tag.set(w, k);
         walkers.push(w);
@@ -193,10 +195,11 @@ async function main() {
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
   document.querySelector('#tabs [data-nav="creatures"]')!.addEventListener('click', () => prog.openBook());
   barn = setupBarn({
-    state, species, cfg: breedCfg, unlocks, sheet, toast: prog.toast, save: () => save(state),
+    state, species, cfg: breedCfg, unlocks, sheet, effects: fxs, toast: prog.toast, save: () => save(state),
     onHatched: (child, isNew) => { prog.hatched(child, isNew); syncWalkers(); fx.hatch(world.barnPoint); hud(); },
   });
   document.querySelector('#tabs [data-nav="breed"]')!.addEventListener('click', () => barn.openBarn());
+  document.querySelector('#tabs [data-nav="skills"]')!.addEventListener('click', () => prog.openSkills());
   let eggKey = '';
   const syncEggs = () => { // eggs by the barn door: all of them, the ready ones glow
     const ready = state.eggs.filter((e) => Date.now() >= e.readyAt).length, key = state.eggs.length + ':' + ready;
@@ -221,12 +224,14 @@ async function main() {
     const dt = now - state.t;
     if (dt < 0) { state.t = now; return; }
     const offline = dt > 5000;
-    const cfg = offline ? config : live;
-    let gain = offline ? offlineGain(totalIncome(producers, state), dt, config) : (totalIncome(producers, state) * dt) / 1000;
+    const e = fxs();
+    const cfg = offline ? { ...config, offlineCapHours: config.offlineCapHours + e.offlineCapBonus } : live;
+    const income = totalIncome(producers, state) * e.creatureIncome;
+    let gain = offline ? offlineGain(income, dt, cfg) : (income * dt) / 1000;
     for (let i = 0; i < state.plots.length; i++) { // plain loops in everything that runs every frame: no closures to collect
       const p = state.plots[i], cr = cropOf(crops, p);
       if (!cr) continue;
-      const h = autoHarvest(p, cr, now, cfg);
+      const h = autoHarvest(p, cr, now, cfg, e.mods);
       gain += h.coins;
       if (h.cycles > 0) prog.harvested(cr, h.cycles, false);
       if (h.coins > 0 && !offline) harvestFx(i, h.coins, false);
@@ -250,8 +255,8 @@ async function main() {
     if (hit.userData.barn) { world.barnHop(); return barn.openBarn(); }
     if (hit.userData.forSale) return openShop('land');
     const i = hit.userData.plot as number, p = state.plots[i], cr = p && cropOf(crops, p);
-    if (cr && isRipe(p, cr, Date.now())) {
-      const g = tapHarvest(p, cr, Date.now());
+    if (cr && isRipe(p, cr, Date.now(), fxs().mods)) {
+      const g = tapHarvest(p, cr, Date.now(), fxs().mods);
       state.coins += g; state.lifetime += g;
       prog.harvested(cr, 1, true);
       harvestFx(i, g, true);
@@ -306,9 +311,10 @@ async function main() {
     fx.update(dt, t, fxState);
     const now = Date.now();
     advance(now);
+    const mods = fxs().mods;
     for (let i = 0; i < state.plots.length; i++) {
       const p = state.plots[i], cr = cropOf(crops, p);
-      views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt, weather.rain);
+      views[i].update(cr?.id ?? null, cr ? progress(p, cr, now, mods) : 0, cr ? isRipe(p, cr, now, mods) : false, t, dt, weather.rain);
     }
     acc += dt; saveAcc += dt;
     if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
