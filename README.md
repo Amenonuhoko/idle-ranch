@@ -49,7 +49,7 @@ Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler
 
 - **One finger** turns the view (flick to coast), **two fingers** pinch to zoom, twist to rotate, drag to pan. Mouse: drag, wheel to zoom, shift-drag to pan.
 - **Round button, top right**: cycles the views (Front, Corner, Top down, Low). Double-tap to reset.
-- **Tap** a ripe plot to harvest, an empty plot to plant, the dashed square to buy land, a creature to make it hop. Tapping the grass makes nearby creatures look over.
+- **Tap** a ripe plot to harvest, an empty plot to plant, the dashed square to buy land, a creature to make it hop. Tapping the grass makes nearby creatures look over. Tap the barn or the ranch tree (back-left corner) to open what lives there.
 
 ## Test switches (add to the address)
 

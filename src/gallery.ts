@@ -5,10 +5,16 @@ import * as THREE from 'three';
 import { createWorld } from './scene/world.ts';
 import { createFx } from './scene/fx.ts';
 import { Walker, type Life } from './scene/walker.ts';
-import { CREATURES, specOf, trianglesOf } from './scene/creatures.ts';
+import { CREATURES, creatureOf, specOf, trianglesOf } from './scene/creatures.ts';
 import { captureHook } from './debug.ts';
 
-const COLS = 3, GAP = 3.1, ROW = 3.6;
+const ROW = 3.6;
+/** ?gallery=a,b,c shows just those ids (a creature id or a species builder name), bigger. Used for the phoenix options. */
+const only = new URLSearchParams(location.search).get('gallery')?.split(',').filter(Boolean) ?? [];
+const NAMES: Record<string, string> = { phoenix: 'Now', phoenix_a: 'A. Fire chick', phoenix_b: 'B. Firebird', phoenix_c: 'C. Ember rooster' };
+const SHOWN = only.length ? only.map((id) => ({ id, name: NAMES[id] ?? creatureOf(id)?.name ?? id })) : CREATURES;
+const COLS = only.length ? Math.min(2, only.length) : 3, GAP = only.length ? 2.4 : 3.1;
+const turn = Number(new URLSearchParams(location.search).get('turn') ?? 0.5); // which way they face in a still picture
 const ORIGIN = new THREE.Vector3();
 
 function label(name: string, note: string): THREE.Sprite {
@@ -21,24 +27,24 @@ function label(name: string, note: string): THREE.Sprite {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false }));
-  s.scale.set(2.8, 0.7, 1);
+  s.scale.set(2.8, 0.7, 1).multiplyScalar(only.length ? 0.72 : 1);
   return s;
 }
 
 export function gallery(host: HTMLElement) {
   document.body.classList.add('shot');
-  const rows = Math.ceil(CREATURES.length / COLS);
+  const rows = Math.ceil(SHOWN.length / COLS);
   const world = createWorld(host, (x, z) => Math.abs(x) < 6.5 && Math.abs(z) < 9);
-  world.rig.setView(0, 0.8); // at this zoom a creature is about 50 px wide on a phone, the size it has in play
+  world.rig.setView(0, only.length === 1 ? 0.26 : only.length ? 0.42 : 0.8, [0, only.length ? 1.6 : 0.3]); // at 0.8 a creature is about 50 px wide on a phone, the size it has in play
   world.setMood(0, 0);
   const fx = createFx(world.scene);
   const life: Life = { night: 0, walkers: [], attention: null, fx };
   const spot = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, blocked: () => false };
-  const walkers = CREATURES.map((c, i) => {
+  const walkers = SHOWN.map((c, i) => {
     const w = new Walker(c.id, spot);
     w.rest = Infinity;
-    const row = Math.floor(i / COLS), inRow = Math.min(COLS, CREATURES.length - row * COLS); // a short last row is centred
-    w.group.position.set(((i % COLS) - (inRow - 1) / 2) * GAP, 0, (row - (rows - 1) / 2) * ROW + 0.8);
+    const row = Math.floor(i / COLS), inRow = Math.min(COLS, SHOWN.length - row * COLS); // a short last row is centred
+    w.group.position.set(((i % COLS) - (inRow - 1) / 2) * GAP, 0, (row - (rows - 1) / 2) * (only.length ? 3 : ROW) + 0.8);
     const tris = trianglesOf(specOf(c.id)), l = label(c.name, `${tris} triangles`);
     l.position.set(w.group.position.x, 0.1, w.group.position.z + 1.05);
     world.scene.add(w.group, l);
@@ -57,7 +63,7 @@ export function gallery(host: HTMLElement) {
     }
     life.night += ((c > 8 && c < 12 ? 1 : 0) - life.night) * Math.min(1, dt * 2.5);
     world.setMood(life.night * 0.75, 0);
-    for (const w of walkers) { w.update(dt, t, life); w.group.rotation.y = 0.5 + clock * 0.35; }
+    for (const w of walkers) { w.update(dt, t, life); w.group.rotation.y = turn + clock * 0.35; }
     fxState.night = life.night;
     fx.update(dt, t, fxState);
   });

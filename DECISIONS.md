@@ -156,6 +156,22 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 - **Verified in the browser:** the Skills sheet lists all skills with costs, buying Warm Hearts twice spent 3 reputation and raised the income from 294 to 353 per second. `npm test` covers costs, buying limits, effect floors, crop modifiers, goal, gift and egg multipliers.
 - **Publishing:** the owner asked (wall note) to get it "functional and up on vercel with a link". The owner's other apps (mini-mixer, froggy-and-fairy, jannah and others) are Vercel projects built from GitHub repos. A private GitHub repo `Amenonuhoko/idle-ranch` was created and `main` pushed. Creating the Vercel project was blocked by the session's permission check (it was not accepted as requested), so it is waiting for an explicit yes in chat. Nothing else was published.
 
+### Phoenix redesign options (owner feedback on cards 2 and 3: "work on phoenix model its too ai generated", both phoenixes pinned)
+
+- Three designs that differ in body shape, not size, are built as temporary species (`phoenix_a` fire chick, `phoenix_b` firebird, `phoenix_c` ember rooster) and posted as a choice card with front, back and turntable views. `?gallery=phoenix,phoenix_a,phoenix_b,phoenix_c` shows them. The pick replaces `SPECS.phoenix`; the other two are deleted. Until then the game still uses the old phoenix.
+
+### Item 5: world expansion (visual only)
+
+- **Hills.** Fourteen soft hills ring the ranch, 30 units or more from the centre and at most 8 high, one instanced draw call. They are always lower than the camera can go at that distance, so the camera never enters one, and they fade into the horizon fog.
+- **Stream, path and bridge.** A stream runs past the front of the ranch (`streamZ`), a sandy path leaves the front gate, crosses it on a small wooden bridge and wanders off to the left. The owner wants outside villages as the prestige reward (their note on the gamification card), and this path is where the road to them starts. Stream, banks and path are one merged strip mesh (one draw call); the bridge is one outlined mesh.
+- **Second paddock.** Behind and to the left of the field, where the Corner view looks: roped off (pale posts and two ropes, merged into the fence mesh, so free), with a "Coming soon" sign and the three orchard plots from item 4 inside. Nothing unlocks yet.
+- **The barn is the hub** (done earlier, see barn hooks): tappable, bounces, opens the Barn sheet.
+- **The ranch tree** (asked for by the gamification session, because the owner dislikes menu-only systems): a tree inside the fence at the back-left corner that grows through six stages (sapling to golden fruit) with `world.setRanchTree(0..5)`; tappable (`userData.tree`), wobbles (`world.treeHop()`), `world.treePoint` for effects. A stub sheet opens until the skill sheet replaces it.
+- **Fixes on the way.** Clouds used to drift 15 to 22 units up, which is below the camera in most views, so a cloud could cover the field (seen in the Top down shot). They now circle far out beyond the hills. Creatures no longer walk into the pond or through the ranch tree's trunk. The pond is round instead of eight-sided. Grass and wildflowers keep off the water, the path and the tree. Six more trees for depth (same instanced mesh).
+- **Numbers** (demo ranch, Corner view): 168 draw calls without shadows (167 before the batch, so +0.6%, inside the +15% limit) and 198 with shadows (277 before); 112,000 triangles with shadows (658,000 before). The quality ladder is untouched and still works (`?q=1` shot taken).
+- **Limits.** The paddock and the far trees are outside the sun's shadow area (blob-less: they cast no shadow). The water does not move. The sign text is only readable when zoomed in; from the default view it reads as a sign.
+- **Verified.** `?shot=corner-day`, `corner-night`, `front-day`, `top-day`, `low-day` at 375x812: nothing floats, clips or shows a seam; the tree is found by `world.pick(..., ['tree'])`; no creature stood in the pond after 20 simulated seconds.
+
 ## 2026-10-02: breeding moved into the world
 
 Done after the owner rejected the menu version. The 3D session supplied the scene pieces (`Walker.select`, `goTo`, `release`, `emerge`, `fx.hearts`, a gate in the back fence), merged from `3d-batch`.
