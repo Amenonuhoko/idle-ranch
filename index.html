@@ -28,14 +28,36 @@
     #tabs button[aria-current] { color: var(--accent); font-weight: 800; }
     #tabs button[aria-current]::before { content: ''; position: absolute; top: 2px; width: 32px; height: 4px; border-radius: 2px; background: currentColor; }
     #tabs button:disabled { opacity: .85; }
+    .pill small { font-weight: 700; font-size: 11.5px; color: var(--muted); }
+    #sheet { position: absolute; inset: 0; z-index: 5; touch-action: manipulation; }
+    #sheet[hidden] { display: none; }
+    #sheet .backdrop { position: absolute; inset: 0; background: #2c1f3a55; }
+    #sheet .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 75%; overflow: auto; background: var(--ui);
+      border-radius: 24px 24px 0 0; padding: 10px 16px calc(24px + var(--safe-bottom)); box-shadow: 0 -8px 30px #0003; animation: up .18s ease-out; }
+    @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+    .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--g2); margin: 0 auto 10px; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    .prod { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 18px; padding: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .prod img { width: 54px; height: 54px; }
+    .prod .info { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; }
+    .prod .info span { font-size: 12.5px; color: var(--muted); }
+    .buys { display: flex; gap: 6px; width: 100%; }
+    .buys button, .collect { flex: 1; border: 0; border-radius: 14px; padding: 8px 4px; background: var(--accent); color: #fff; font: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; }
+    .buys button span { font-size: 11.5px; opacity: .92; }
+    .buys button:disabled { background: var(--g2); color: var(--muted); }
+    .welcome { text-align: center; }
+    .welcome .gain { font-size: 30px; font-weight: 800; color: var(--accent); margin: 8px 0 16px; }
+    .collect { width: 100%; flex: none; font-size: 17px; font-weight: 800; padding: 12px; }
+    .soon { color: var(--muted); }
   </style>
 </head>
 <body>
   <div id="app">
     <div id="stage"></div>
     <div id="hud">
-      <div class="pill"><svg viewBox="-10 -10 20 20"><circle r="9" fill="#ffd166" stroke="#e9a23b" stroke-width="2"/><circle r="4.5" fill="none" stroke="#e9a23b" stroke-width="1.8"/></svg><span id="coins">12.4M</span></div>
-      <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">38</span></div>
+      <div class="pill"><svg viewBox="-10 -10 20 20"><circle r="9" fill="#ffd166" stroke="#e9a23b" stroke-width="2"/><circle r="4.5" fill="none" stroke="#e9a23b" stroke-width="1.8"/></svg><span id="coins">0</span><small id="rate"></small></div>
+      <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">0</span></div>
       <div class="pill muted" id="clock">Day</div>
     </div>
     <nav id="tabs" aria-label="Main">

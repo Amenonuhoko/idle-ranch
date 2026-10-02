@@ -30,6 +30,7 @@ KIND = {
     "slime3": dict(base="slime", body="#f4b5c8", belly="#fbdce6", acc="#ffd166", name="Rose Slime"),
 }
 CUR = "blob"
+NODES = []  # stop positions recorded by scene_c for the game
 NOCRE = None  # set to a list to collect creature placements instead of drawing them
 
 # ---------------- creatures (viewBox 0 0 120 120) ----------------
@@ -249,7 +250,9 @@ def scene_c(p):  # winding path with plots as stops
     s = f'<rect width="390" height="800" fill="{p["bg"]}"/>' + tufts(p, 10, 90, 380, 720, 44, 3)
     d = "M90 150 C 200 130, 330 150, 300 240 S 120 290, 110 350 S 330 390, 290 450 S 90 490, 100 560 S 300 590, 280 630"
     s += f'<path d="{d}" fill="none" stroke="{p["path"]}" stroke-width="44" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#ffffff66" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>'
-    node = lambda x, y, inner, name: f'<circle cx="{x}" cy="{y}" r="50" fill="{p["card"]}" opacity=".55"/><circle cx="{x}" cy="{y}" r="44" fill="{p["g2"]}" stroke="{p["fence"]}" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>{inner}{label(p, x, y+64, name)}'
+    def node(x, y, inner, name):
+        NODES.append({"name": name, "x": x, "y": y, "r": 44})
+        return f'<circle cx="{x}" cy="{y}" r="50" fill="{p["card"]}" opacity=".55"/><circle cx="{x}" cy="{y}" r="44" fill="{p["g2"]}" stroke="{p["fence"]}" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>{inner}{label(p, x, y+64, name)}'
     s += node(90, 150, cre_g("dragon", 72, 176, .62) + cre_g("dragon", 112, 180, .5), "Dragon Den")
     s += node(300, 240, f'<g transform="translate(272 218) scale(.62)">{crops(p, 0, 0, 90, 70)}</g>', "Wheat Field")
     s += node(110, 350, f'<g transform="translate(88 330) scale(.6)">{house(p, 0, 0, 74, 56)}</g>', "Workshop")

@@ -32,5 +32,43 @@
    "y": 660,
    "s": 0.5
   }
+ ],
+ "nodes": [
+  {
+   "name": "Dragon Den",
+   "x": 90,
+   "y": 150,
+   "r": 44
+  },
+  {
+   "name": "Wheat Field",
+   "x": 300,
+   "y": 240,
+   "r": 44
+  },
+  {
+   "name": "Workshop",
+   "x": 110,
+   "y": 350,
+   "r": 44
+  },
+  {
+   "name": "Unicorn Meadow",
+   "x": 290,
+   "y": 450,
+   "r": 44
+  },
+  {
+   "name": "Quarry",
+   "x": 100,
+   "y": 560,
+   "r": 44
+  },
+  {
+   "name": "Ember Roost",
+   "x": 280,
+   "y": 630,
+   "r": 44
+  }
  ]
 }
