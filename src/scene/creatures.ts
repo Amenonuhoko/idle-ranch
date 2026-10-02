@@ -106,6 +106,95 @@ const SPECS: Record<string, (k: Look) => Omit<Spec, 'size'>> = {
   }),
 };
 
+// ---- phoenix redesign options (the owner found the first phoenix too generic). Review with ?gallery=phoenix,phoenix_a,phoenix_b,phoenix_c.
+// The one that is picked replaces SPECS.phoenix and the others are deleted.
+const dir = (rx: number, rz: number, len: number): V3 => new THREE.Vector3(0, len, 0).applyEuler(new THREE.Euler(rx, 0, rz)).toArray() as V3;
+/** A flat pointed feather starting at `at`, pointing along the direction given by rotations rx then rz. */
+const feather = (color: string, at: V3, rx: number, rz: number, len: number, w = 0.07): THREE.BufferGeometry => {
+  const c = dir(rx, rz, len / 2);
+  return part('oct', color, [at[0] + c[0], at[1] + c[1], at[2] + c[2]], [w, len / 2, 0.03], [rx, 0, rz]);
+};
+const FLAME = ['#ffd166', '#ffb347', '#f6a56b', '#e8604c', '#d9463a'];
+const foot = (name: string, x: number, len: number, color: string): Limb => ({
+  name, pos: [x, len, 0.02],
+  geo: merge([part('cyl', color, [0, -len / 2, 0], [0.035, len, 0.035]), ...[-0.5, 0, 0.5].map((a) => part('cone', color, [Math.sin(a) * 0.06, -len + 0.02, 0.05 + Math.cos(a) * 0.04], [0.028, 0.13, 0.028], [Math.PI / 2, 0, -a]))]),
+});
+Object.assign(SPECS, {
+  // A. Fire chick: one round body, tiny wings, a fan of flame feathers behind and a flame crest. Roundest and cutest.
+  phoenix_a: (k: Look) => ({
+    body: merge([
+      part('sph', k.c('#f6a56b'), [0, 0.52, 0], [0.47, 0.5, 0.45]),
+      part('sph', k.c('#ffd9a0'), [0, 0.42, 0.17], [0.33, 0.32, 0.31]),
+      part('cone', k.c('#ffd166'), [0, 0.6, 0.48], [0.075, 0.15, 0.075], [Math.PI / 2, 0, 0]),
+      part('dot', k.c('#ffd166'), [0, 1.0, 0.03], [0.1, 0.07, 0.1]),
+      ...[-1, 0, 1].map((i) => part('cone', k.c(i === 0 ? '#ffb347' : '#e8604c'), [i * 0.1, 1.05 + (i === 0 ? 0.14 : 0.08) * k.horn, 0.02], [0.075, (i === 0 ? 0.32 : 0.2) * k.horn, 0.075], [0, 0, -i * 0.5])),
+      ...face(0.7, 0.4, 0.16, 0.065),
+    ]),
+    limbs: [
+      foot('leg_l', -0.14, 0.12, k.c('#ffd166')), foot('leg_r', 0.14, 0.12, k.c('#ffd166')),
+      ...([-1, 1] as const).map((s): Limb => ({ name: s < 0 ? 'wing_l' : 'wing_r', pos: [s * 0.43, 0.62, 0], geo: merge([
+        part('dot', k.c('#e8604c'), [s * 0.04, -0.14 * k.wing, 0], [0.07, 0.2 * k.wing, 0.17]),
+        feather(k.c('#d9463a'), [s * 0.05, -0.2 * k.wing, -0.06], Math.PI, 0, 0.2 * k.wing, 0.05), feather(k.c('#d9463a'), [s * 0.05, -0.2 * k.wing, 0.06], Math.PI, 0, 0.17 * k.wing, 0.05),
+      ]) })),
+      tail([0, 0.38, -0.38], k.tail, [-2, -1, 0, 1, 2].map((i) => feather(k.c(FLAME[Math.abs(i) + 1]), [0, 0, 0], -0.28, -i * 0.42, 1.0 - Math.abs(i) * 0.13, 0.13))
+        .concat([-1, 0, 1].map((i) => feather(k.c('#ffd166'), [0, 0.05, 0.035], -0.28, -i * 0.44, 0.55, 0.06)))),
+    ],
+    speed: 0.9, gait: 10, radius: 0.6,
+  }),
+  // B. Firebird: slim, long neck, swept-back crest, layered wings, three long trailing plumes with gold tips. Most elegant.
+  phoenix_b: (k: Look) => ({
+    body: merge([
+      part('sph', k.c('#f6a56b'), [0, 0.66, -0.05], [0.33, 0.3, 0.43]),
+      part('sph', k.c('#ffd9a0'), [0, 0.62, 0.17], [0.23, 0.24, 0.24]),
+      part('dot', k.c('#f6a56b'), [0, 0.92, 0.24], [0.15, 0.2, 0.15]),
+      part('dot', k.c('#f6a56b'), [0, 1.12, 0.3], [0.13, 0.17, 0.13]),
+      part('sph', k.c('#f6a56b'), [0, 1.3, 0.33], [0.2, 0.19, 0.2]),
+      part('cone', k.c('#ffd166'), [0, 1.27, 0.6], [0.05, 0.2, 0.05], [Math.PI / 2, 0, 0]),
+      ...[-1, 0, 1].map((i) => feather(k.c(i === 0 ? '#ffd166' : '#e8604c'), [i * 0.04, 1.44, 0.3], -0.95, -i * 0.3, (i === 0 ? 0.42 : 0.3) * k.horn, 0.045)),
+      ...face(1.33, 0.5, 0.09, 0.045),
+    ]),
+    limbs: [
+      foot('leg_l', -0.1, 0.38, k.c('#ffd166')), foot('leg_r', 0.1, 0.38, k.c('#ffd166')),
+      ...([-1, 1] as const).map((s): Limb => ({ name: s < 0 ? 'wing_l' : 'wing_r', pos: [s * 0.3, 0.8, 0.08], geo: merge([
+        part('dot', k.c('#e8604c'), [s * 0.04, -0.03, -0.16 * k.wing], [0.05, 0.14, 0.27 * k.wing]),
+        part('oct', k.c('#d9463a'), [s * 0.06, -0.1, -0.34 * k.wing], [0.035, 0.1, 0.27 * k.wing]),
+        part('oct', k.c('#ffd166'), [s * 0.07, -0.16, -0.52 * k.wing], [0.03, 0.06, 0.2 * k.wing]),
+      ]) })),
+      tail([0, 0.66, -0.42], k.tail, [-1, 0, 1].flatMap((i) => {
+        const yaw = i * 0.42, L = i === 0 ? 1 : 0.82, at = (d: number, y: number): V3 => [Math.sin(yaw) * d * L, y * L, -Math.cos(yaw) * d * L];
+        return [
+          part('oct', k.c('#e8604c'), at(0.25, -0.06), [0.06, 0.03, 0.27 * L], [-0.3, -yaw, 0]),
+          part('oct', k.c('#ffb347'), at(0.65, -0.22), [0.055, 0.03, 0.25 * L], [-0.45, -yaw, 0]),
+          part('oct', k.c('#e8604c'), at(1.0, -0.4), [0.05, 0.03, 0.2 * L], [-0.4, -yaw, 0]),
+          part('dot', k.c('#ffd166'), at(1.22, -0.48), [0.09, 0.05, 0.11]),
+        ];
+      })),
+    ],
+    speed: 0.9, gait: 9, radius: 0.6,
+  }),
+  // C. Ember rooster: stout farmyard bird with a red comb and wattle, shield wings and a tall arc of sickle feathers. Most character.
+  phoenix_c: (k: Look) => ({
+    body: merge([
+      part('sph', k.c('#f6a56b'), [0, 0.54, -0.02], [0.42, 0.4, 0.47]),
+      part('sph', k.c('#ffd9a0'), [0, 0.5, 0.2], [0.3, 0.3, 0.27]),
+      part('sph', k.c('#f6a56b'), [0, 1.0, 0.2], [0.26, 0.25, 0.25]),
+      part('cone', k.c('#ffd166'), [0, 0.97, 0.5], [0.07, 0.16, 0.07], [Math.PI / 2, 0, 0]),
+      part('dot', k.c('#d9463a'), [0, 0.84, 0.43], [0.045, 0.08, 0.045]),
+      ...[0, 1, 2].map((i) => part('dot', k.c('#d9463a'), [0, 1.24 + (i === 1 ? 0.05 : 0) * k.horn, 0.31 - i * 0.11], [0.05, (i === 1 ? 0.1 : 0.08) * k.horn, 0.075])),
+      ...face(1.02, 0.42, 0.13, 0.055),
+    ]),
+    limbs: [
+      foot('leg_l', -0.13, 0.24, k.c('#ffd166')), foot('leg_r', 0.13, 0.24, k.c('#ffd166')),
+      ...([-1, 1] as const).map((s): Limb => ({ name: s < 0 ? 'wing_l' : 'wing_r', pos: [s * 0.38, 0.66, -0.02], geo: merge([
+        part('dot', k.c('#e8604c'), [s * 0.05, -0.1 * k.wing, -0.04], [0.07, 0.2 * k.wing, 0.24]),
+        ...[0, 1, 2].map((i) => feather(k.c(i === 1 ? '#ffb347' : '#d9463a'), [s * 0.06, -0.2 * k.wing, 0.08 - i * 0.12], Math.PI - 0.25, 0, 0.16 * k.wing, 0.05)),
+      ]) })),
+      tail([0, 0.6, -0.36], k.tail, [0, 1, 2, 3, 4].map((i) => feather(k.c(FLAME[4 - i]), [0, 0, 0], -0.05 - i * 0.24, (i % 2 ? 1 : -1) * (0.1 + i * 0.05), 0.95 - i * 0.1, 0.1))),
+    ],
+    speed: 0.9, gait: 10, radius: 0.62,
+  }),
+});
+
 const specs = new Map<string, Spec>();
 /** The placeholder model of a creature id from creatures.json (a bare species name works too). Built once, shared by every copy. */
 export function specOf(id: string): Spec {
