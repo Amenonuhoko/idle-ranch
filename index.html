@@ -144,6 +144,18 @@
     .skill button { border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; padding: 0 12px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .skill button span { font-size: 11px; opacity: .9; }
     .skill button:disabled { background: var(--g2); color: var(--muted); }
+    #sound { position: absolute; right: 14px; top: calc(var(--safe-top) + 104px); width: 44px; height: 44px; border-radius: 22px; border: 0; z-index: 3;
+      background: color-mix(in srgb, var(--card) 95%, transparent); color: var(--muted); display: grid; place-items: center; }
+    #sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #sound .w { display: none; } #sound.on .w { display: inline; } #sound.on .x { display: none; } #sound.on { color: var(--accent); }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; }
+    .toggle span { display: flex; flex-direction: column; font-weight: 700; }
+    .toggle small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+    .toggle button { border: 0; border-radius: 14px; padding: 0 18px; min-height: 44px; font: inherit; font-weight: 800; background: var(--g2); color: var(--text); }
+    .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .confetti { position: absolute; z-index: 9; width: 0; height: 0; pointer-events: none; }
+    .confetti i { position: absolute; width: 9px; height: 14px; border-radius: 2px; opacity: 0; animation: conf 1.5s ease-out forwards; }
+    @keyframes conf { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 140px)) rotate(var(--r)); opacity: 0; } }
   </style>
 </head>
 <body>
@@ -155,6 +167,7 @@
       <div class="pill muted" id="clock">Day</div>
     </div>
     <div id="hud2"><button id="lvl" class="pill2" aria-label="Ranch level"><b id="lvlNum">Lv 1</b><span class="xpbar"><i id="xpFill"></i></span></button><button id="goalsChip" class="pill2" aria-label="Ranch goals">Goals <b id="goalsN">0/3</b></button></div>
+    <button id="sound" aria-label="Sound and vibration" title="Sound and vibration"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
     <button id="view" aria-label="Change camera view" title="Change view"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
     <div id="toast"></div>
     <nav id="tabs" aria-label="Main">

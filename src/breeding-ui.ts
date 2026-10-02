@@ -7,6 +7,7 @@ import { levelOf, unlockLevel, type Unlocks } from './game/progress.ts';
 import type { Egg } from './game/types.ts';
 import type { Effects } from './game/skills.ts';
 import type { Sheet } from './ui/sheet.ts';
+import { audio } from './audio.ts';
 
 export interface BarnDeps {
   state: State;
@@ -69,7 +70,7 @@ export function setupBarn(d: BarnDeps) {
     /** Puts the pair in the barn now (called when they arrive). Returns the egg or null. */
     startPair(a: string, b: string): Egg | null {
       const e = startEgg(state, d.cfg, species, a, b, Date.now(), Math.random, { slots: slots(), hatch: d.effects().hatch });
-      if (e) { d.toast('An egg appeared in the barn!'); d.save(); }
+      if (e) { d.toast('An egg appeared in the barn!'); audio.sfx('heart'); d.save(); }
       return e;
     },
     /** Hatches the first ready egg. Returns false if none is ready. */
@@ -88,7 +89,7 @@ export function setupBarn(d: BarnDeps) {
     /** Announces an egg that has become ready. */
     tick() {
       const e = state.eggs.find((x) => Date.now() >= x.readyAt);
-      if (e && told !== e.readyAt) { told = e.readyAt; d.toast('An egg is ready to hatch in the barn!'); }
+      if (e && told !== e.readyAt) { told = e.readyAt; d.toast('An egg is ready to hatch in the barn!'); audio.sfx('eggready'); audio.haptic([20, 40, 20]); }
     },
   };
 }

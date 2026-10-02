@@ -87,9 +87,9 @@ Level-up fanfare overlay with sparkles, a reward sheet for goals and gifts, ligh
 | 5 | Achievements and stickers | Built, tested (30 stickers) |
 | 6 | Daily gift | Built, tested |
 | 7 | Breeding | Built in the world (tap two creatures, tap the barn), tested |
-| 8 | Skill tree | Built (compact sheet); the ranch tree in the field is pending the 3D side |
+| 8 | Skill tree | Built; tap the ranch tree in the field (or the Skills tab) to buy skills, the tree grows with the ranks |
 | 9 | Retirement and villages | |
 | 10 | Seasons and weekly challenge | |
-| 11 | Reward feel | |
+| 11 | Reward feel | Built (sounds, vibration, confetti) |
 
 Each group is committed, documented in `DECISIONS.md`, tested (pure logic lives in `src/game/` and is covered by `npm test`), and shown on the wall before the next group.

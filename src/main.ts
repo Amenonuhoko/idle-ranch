@@ -9,8 +9,9 @@ import { fmt, fmtRate } from './game/format.ts';
 import { load, save as saveGame } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
 import { setupProgress, unlocks, species, breedCfg, skillDefs } from './progress-ui.ts';
-import { skillEffects } from './game/skills.ts';
+import { skillEffects, totalRanks, treeStage } from './game/skills.ts';
 import { setupBarn } from './breeding-ui.ts';
+import { audio } from './audio.ts';
 import { plotCap, unlockLevel } from './game/progress.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
@@ -168,6 +169,7 @@ async function main() {
     views[i]?.pop();
     for (const w of walkers) if (Math.hypot(w.group.position.x - x, w.group.position.z - z) < (tapped ? 5 : 3.2)) w.cheer(); // creatures close by are happy about it
     popup(`+${fmt(coins)}`, plotPoint(i));
+    audio.sfx(tapped ? 'harvest' : 'coin');
     flyCoins(plotPoint(i), tapped ? 5 : 2);
   };
 
@@ -178,6 +180,8 @@ async function main() {
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
   const sheet = createSheet(root, (act, d) => {
+    if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
+    audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
     if (prog.handle(act, d) || barn.handle(act)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
@@ -214,6 +218,9 @@ async function main() {
     if (key !== eggKey) { eggKey = key; world.setBarnEggs(state.eggs.length, ready); }
   };
   syncEggs();
+  let treeKey = -1;
+  const syncTree = () => { const st = treeStage(totalRanks(state)); if (st !== treeKey) { treeKey = st; world.setRanchTree(st); } }; // the ranch tree grows with the skills bought
+  syncTree();
 
   // ---- breeding in the field: tap one creature, then another; they walk to the barn together and an egg appears ----
   let picked: Walker | null = null;
@@ -222,6 +229,7 @@ async function main() {
   const tapCreature = (w: Walker) => {
     w.hop = 1;
     prog.petted();
+    audio.note(tag.get(w) ?? w.kind);
     if (pairing || !barn.unlocked()) return;
     if (picked === w) { clearPick(); return; }
     if (!picked) {
@@ -297,8 +305,7 @@ async function main() {
     if (!hit) { if (tap === 'double') world.rig.focus(life.attention.x, life.attention.z); return; } // double-tap the grass: zoom in there, again to come back
     if (hit.userData.walker) return tapCreature(hit.userData.walker as Walker);
     if (hit.userData.barn) { world.barnHop(); if (barn.hatchReady()) return; return prog.toast(barn.status()); }
-    // The ranch tree grows with the skills bought (world.setRanchTree). A stub for now: SKILLS replaces the sheet in this line.
-    if (hit.userData.tree) { world.treeHop(); return sheet.open(() => '<h2>The ranch tree</h2><p class="soon">It grows as your ranch learns new skills. Skills will open from here soon.</p>'); }
+    if (hit.userData.tree) { world.treeHop(); return prog.openSkills(); } // the ranch tree is where skills are bought
     if (hit.userData.forSale) return openShop('land');
     const i = hit.userData.plot as number, p = state.plots[i], cr = p && cropOf(crops, p);
     if (cr && isRipe(p, cr, Date.now(), fxs().mods)) {
@@ -316,6 +323,17 @@ async function main() {
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), world.camera);
     return ray.ray.intersectPlane(plane, hitPt) ? { x: hitPt.x, z: hitPt.z } : { x: 0, z: 0 };
   };
+
+  // sound and feel: one button on the main screen opens the two switches (sound is off until the player turns it on)
+  const soundBtn = document.getElementById('sound')!;
+  const soundView = () => '<h2>Sound and feel</h2>' +
+    '<div class="toggle"><span>Sound<small>' + (audio.sound ? 'On: you should hear a chime when you turn it on. On an iPhone, check the ringer switch is not silent.' : 'Off. Turn it on to hear little sounds.') + '</small></span><button data-act="toggle" data-what="sound" aria-pressed="' + audio.sound + '">' + (audio.sound ? 'On' : 'Off') + '</button></div>' +
+    '<div class="toggle"><span>Vibration<small>Little buzzes on rewards, where supported</small></span><button data-act="toggle" data-what="haptics" aria-pressed="' + audio.haptics + '">' + (audio.haptics ? 'On' : 'Off') + '</button></div>' +
+    '<p class="soon">Everything is quiet while the app is in the background.</p>';
+  const paintSound = () => soundBtn.classList.toggle('on', audio.sound);
+  audio.onChange(paintSound);
+  paintSound();
+  soundBtn.addEventListener('click', () => sheet.open(soundView));
 
   // view button: cycles Front, Corner, Top down, Low
   const viewBtn = document.getElementById('view')!;
@@ -367,7 +385,7 @@ async function main() {
       views[i].update(cr?.id ?? null, cr ? progress(p, cr, now, mods) : 0, cr ? isRipe(p, cr, now, mods) : false, t, dt, weather.rain);
     }
     acc += dt; saveAcc += dt;
-    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
+    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); syncTree(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }
   });
 

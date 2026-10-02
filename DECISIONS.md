@@ -228,3 +228,24 @@ Done after the owner rejected the menu version. The 3D session supplied the scen
 - **Nothing is consumed or lost.** The egg is only created on arrival, so closing the app mid-walk just sends the creatures back to wandering.
 - **The Breed tab** is now a small status note (how to breed, the egg and its timer, a Hatch button as a fallback). The pair-picking chips are gone.
 - **Verified in the browser** by driving the frames (the preview pane is hidden, so the game loop is paused there): two taps, the pair walked to the barn, "An egg appeared in the barn!", an egg in state; with the egg ready a tap on the barn gave "Hatched: Sun Unicorn!" plus the discovery toast and an eleventh walker. `npm test` passes.
+
+## 2026-10-02: reward feel (sound, vibration, confetti)
+
+The owner approved in-world breeding and picked reward feel next.
+
+- **Sound** (`src/audio.ts`): every sound is synthesised with WebAudio, so there are no audio files to download. Sound is **off until the player turns it on** (as chosen earlier), the audio context starts only from a tap (browser rule), and it suspends while the app is in the background. Fourteen small sounds: click, plant, harvest, coin, buy, level up (arpeggio), claim, sticker, discovery, heart, hatch, egg ready (a bell), error and the daily gift. Each creature species has its own pentatonic note, so tapping creatures plays little tunes (the earlier "species as notes" idea). No music.
+- **Vibration** is a separate switch (default on, only where the device supports it): short buzzes on level-ups, claims, discoveries, hatching, an egg becoming ready. Stored with the sound switch in `localStorage` (`idle-ranch-settings`, wrapped in try/catch).
+- **Controls:** one round button under the camera button (a speaker, accent coloured when sound is on) opens a small "Sound and feel" sheet with the two switches. No sliders and no music, as chosen.
+- **Confetti** (CSS only, no images): a burst on level-up, a smaller one when a goal is claimed, a hatch, and the daily gift. The level-up fanfare now also shows what unlocked.
+- **Verified in the browser at phone size:** claiming a finished goal gave the level-up fanfare with 50 confetti pieces, the sound button turned accent-coloured when switched on, the setting persisted. Actual audio output cannot be heard in the preview, so the sounds themselves are untested by ear: please judge them on the phone.
+
+## 2026-10-02: the ranch tree carries the skills
+
+Merged the 3D session's world expansion (hills, stream and bridge, a roped-off second paddock with an orchard, the ranch tree).
+
+- The **ranch tree** stands in the back-left corner of the field. Tapping it wobbles it and opens the Skills sheet; the Skills tab opens the same sheet. The tree's growth stage comes from the total ranks bought (`treeStage`: stages at 1, 6, 14, 26 and 42 ranks, 0 = sapling to 5 = golden fruit; 51 ranks exist in total) and is set with `world.setRanchTree`. The skill list remains a compact sheet, but the thing you tap and watch grow is in the world, as the owner prefers.
+- Verified in the browser: tapping the tree opened "Skills", and a save with 14 ranks showed the grown tree. `npm test` covers the stage thresholds.
+
+## 2026-10-02: fixing "there is no sound to hear"
+
+The owner rejected the reward-feel card with that note. Causes found and fixed: the master volume was far too low (0.16, and the confirmation click was tiny) so on a phone speaker it was near-silent; the speaker button was easy to miss and sound is off by default, so nothing told the player where to switch it on; and iPhones only open web audio after a sound has been played from a tap and often put it to sleep. Fixes: master volume 0.7 through a compressor, a clear two-note chime when sound is switched on (so you know it works), a silent sample played at start-up and a resume on every tap (iOS), a one-time tip after the first harvest ("tap the speaker button to turn sound on"), and the sheet now says whether sound is on and to check the iPhone ringer switch. Verified in the browser that switching sound on creates a running audio context that is advancing; loudness itself cannot be heard in the preview, so the owner needs to confirm on the phone.
