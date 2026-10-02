@@ -8,5 +8,5 @@
   { "id": "own_plots", "kind": "level", "stat": "plots", "text": "Own {n} plot(s)", "n0": 2, "perLevel": 0.7 },
   { "id": "own_creatures", "kind": "level", "stat": "creaturesTotal", "text": "Own {n} creatures", "n0": 5, "perLevel": 3 },
   { "id": "hold_coins", "kind": "level", "stat": "coins", "text": "Save up {n} coins", "n0": 100, "growth": 2.1, "minLevel": 2 },
-  { "id": "watch_night", "kind": "delta", "stat": "nightsSeen", "text": "Watch your creatures sleep under the stars", "n0": 1, "minLevel": 2 }
+  { "id": "watch_night", "kind": "delta", "stat": "sleepSeconds", "text": "At night, watch your creatures sleep for {n} seconds", "n0": 20, "minLevel": 2 }
 ]

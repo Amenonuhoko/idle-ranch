@@ -245,6 +245,7 @@ export function setupProgress(d: ProgressDeps) {
     tick(night: number, someoneSleeping: boolean) {
       const today = dayKey(new Date());
       if (night > 0.65 && someoneSleeping && state.stats.nightDay !== today) { state.stats.nightDay = today; state.stats.nightsSeen++; }
+      if (night > 0.65 && someoneSleeping) state.stats.sleepSeconds += 0.25; // called four times a second, only while the app is drawing
       discoveries(); stickers(); checkGoals(); maybeDaily(); tutorialTick();
       render();
     },
