@@ -144,9 +144,8 @@
     .skill button { border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; padding: 0 12px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .skill button span { font-size: 11px; opacity: .9; }
     .skill button:disabled { background: var(--g2); color: var(--muted); }
-    #sound { position: absolute; right: 14px; top: calc(var(--safe-top) + 104px); width: 44px; height: 44px; border-radius: 22px; border: 0; z-index: 3;
-      background: color-mix(in srgb, var(--card) 95%, transparent); color: var(--muted); display: grid; place-items: center; }
-    #sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #sound { width: 34px; height: 34px; border-radius: 17px; border: 0; background: color-mix(in srgb, var(--card) 95%, transparent); color: var(--muted); display: grid; place-items: center; padding: 0; }
+    #sound svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #sound .w { display: none; } #sound.on .w { display: inline; } #sound.on .x { display: none; } #sound.on { color: var(--accent); }
     .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; }
     .toggle span { display: flex; flex-direction: column; font-weight: 700; }
@@ -166,8 +165,7 @@
       <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">0</span></div>
       <div class="pill muted" id="clock">Day</div>
     </div>
-    <div id="hud2"><button id="lvl" class="pill2" aria-label="Ranch level"><b id="lvlNum">Lv 1</b><span class="xpbar"><i id="xpFill"></i></span></button><button id="goalsChip" class="pill2" aria-label="Ranch goals">Goals <b id="goalsN">0/3</b></button></div>
-    <button id="sound" aria-label="Sound and vibration" title="Sound and vibration"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <div id="hud2"><button id="lvl" class="pill2" aria-label="Ranch level"><b id="lvlNum">Lv 1</b><span class="xpbar"><i id="xpFill"></i></span></button><button id="goalsChip" class="pill2" aria-label="Ranch goals">Goals <b id="goalsN">0/3</b></button><button id="sound" aria-label="Sound and vibration" title="Sound and vibration"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
     <button id="view" aria-label="Change camera view" title="Change view"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
     <div id="toast"></div>
     <nav id="tabs" aria-label="Main">
