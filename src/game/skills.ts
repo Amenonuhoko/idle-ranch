@@ -65,3 +65,7 @@ export function skillEffects(s: State, defs: Skill[]): Effects {
 
 /** Total ranks bought: drives how big the ranch tree has grown. */
 export const totalRanks = (s: State) => Object.values(s.skills).reduce((a, b) => a + b, 0);
+
+/** Growth stage of the ranch tree in the field, 0 (sapling) to 5 (golden fruit), from the ranks bought. */
+export const TREE_STAGES = [1, 6, 14, 26, 42];
+export const treeStage = (ranks: number) => TREE_STAGES.filter((t) => ranks >= t).length;

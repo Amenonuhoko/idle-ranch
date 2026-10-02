@@ -191,3 +191,10 @@ The owner approved in-world breeding and picked reward feel next.
 - **Controls:** one round button under the camera button (a speaker, accent coloured when sound is on) opens a small "Sound and feel" sheet with the two switches. No sliders and no music, as chosen.
 - **Confetti** (CSS only, no images): a burst on level-up, a smaller one when a goal is claimed, a hatch, and the daily gift. The level-up fanfare now also shows what unlocked.
 - **Verified in the browser at phone size:** claiming a finished goal gave the level-up fanfare with 50 confetti pieces, the sound button turned accent-coloured when switched on, the setting persisted. Actual audio output cannot be heard in the preview, so the sounds themselves are untested by ear: please judge them on the phone.
+
+## 2026-10-02: the ranch tree carries the skills
+
+Merged the 3D session's world expansion (hills, stream and bridge, a roped-off second paddock with an orchard, the ranch tree).
+
+- The **ranch tree** stands in the back-left corner of the field. Tapping it wobbles it and opens the Skills sheet; the Skills tab opens the same sheet. The tree's growth stage comes from the total ranks bought (`treeStage`: stages at 1, 6, 14, 26 and 42 ranks, 0 = sapling to 5 = golden fruit; 51 ranks exist in total) and is set with `world.setRanchTree`. The skill list remains a compact sheet, but the thing you tap and watch grow is in the world, as the owner prefers.
+- Verified in the browser: tapping the tree opened "Skills", and a save with 14 ranks showed the grown tree. `npm test` covers the stage thresholds.

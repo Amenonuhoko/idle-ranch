@@ -9,7 +9,7 @@ import { fmt, fmtRate } from './game/format.ts';
 import { load, save as saveGame } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
 import { setupProgress, unlocks, species, breedCfg, skillDefs } from './progress-ui.ts';
-import { skillEffects } from './game/skills.ts';
+import { skillEffects, totalRanks, treeStage } from './game/skills.ts';
 import { setupBarn } from './breeding-ui.ts';
 import { audio } from './audio.ts';
 import { plotCap, unlockLevel } from './game/progress.ts';
@@ -218,6 +218,9 @@ async function main() {
     if (key !== eggKey) { eggKey = key; world.setBarnEggs(state.eggs.length, ready); }
   };
   syncEggs();
+  let treeKey = -1;
+  const syncTree = () => { const st = treeStage(totalRanks(state)); if (st !== treeKey) { treeKey = st; world.setRanchTree(st); } }; // the ranch tree grows with the skills bought
+  syncTree();
 
   // ---- breeding in the field: tap one creature, then another; they walk to the barn together and an egg appears ----
   let picked: Walker | null = null;
@@ -301,8 +304,7 @@ async function main() {
     if (!hit) return;
     if (hit.userData.walker) return tapCreature(hit.userData.walker as Walker);
     if (hit.userData.barn) { world.barnHop(); if (barn.hatchReady()) return; return prog.toast(barn.status()); }
-    // The ranch tree grows with the skills bought (world.setRanchTree). A stub for now: SKILLS replaces the sheet in this line.
-    if (hit.userData.tree) { world.treeHop(); return sheet.open(() => '<h2>The ranch tree</h2><p class="soon">It grows as your ranch learns new skills. Skills will open from here soon.</p>'); }
+    if (hit.userData.tree) { world.treeHop(); return prog.openSkills(); } // the ranch tree is where skills are bought
     if (hit.userData.forSale) return openShop('land');
     const i = hit.userData.plot as number, p = state.plots[i], cr = p && cropOf(crops, p);
     if (cr && isRipe(p, cr, Date.now(), fxs().mods)) {
@@ -378,7 +380,7 @@ async function main() {
       views[i].update(cr?.id ?? null, cr ? progress(p, cr, now, mods) : 0, cr ? isRipe(p, cr, now, mods) : false, t, dt, weather.rain);
     }
     acc += dt; saveAcc += dt;
-    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
+    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); syncTree(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }
   });
 

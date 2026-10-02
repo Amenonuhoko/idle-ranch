@@ -6,7 +6,7 @@ import { addXp, isUnlocked, levelOf, plotCap, recordHarvest, xpForLevel } from '
 import { claimGoal, ensureGoals, newGoal, progressOf, targetFor, textOf, tickGoals, type GoalTpl } from '../src/game/goals.ts';
 import { discover, isDiscovered, syncOwned, type Species } from '../src/game/book.ts';
 import { canPair, eggLeftMs, hatch, outcome, ownedCount, partners, startEgg, type BreedCfg } from '../src/game/breeding.ts';
-import { buySkill, rankOf, skillCost, skillEffects, totalRanks, type Skill } from '../src/game/skills.ts';
+import { buySkill, rankOf, skillCost, skillEffects, totalRanks, treeStage, type Skill } from '../src/game/skills.ts';
 import { achievementStat, checkAchievements, type Achievement } from '../src/game/achievements.ts';
 import { claimDaily, dayBefore, dayKey, giftCoins, isDue, nextStreak } from '../src/game/daily.ts';
 import { alreadyPlaying, currentStep, STEPS } from '../src/game/tutorial.ts';
@@ -398,6 +398,7 @@ assert.equal(buySkill(sk, skills, 'yield'), true);
 assert.equal(buySkill(sk, skills, 'yield'), false); // max rank 3
 assert.equal(buySkill(sk, skills, 'nothing'), false);
 assert.equal(totalRanks(sk), 3);
+assert.deepEqual([0, 1, 5, 6, 13, 14, 25, 26, 41, 42, 99].map(treeStage), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]); // the ranch tree grows with the ranks
 // effects add up, with floors so nothing becomes silly
 const none = skillEffects(newState(ps, cfg, 0), skills);
 assert.deepEqual(none.mods, BASE_MODS);
