@@ -19,10 +19,15 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
   let last = ''; // only touch the DOM when the markup changed, so a press is never swallowed by a re-render
 
   const close = () => { render = null; last = ''; el.hidden = true; el.innerHTML = ''; };
-  const draw = () => {
+  const draw = (keepScroll: boolean) => {
     if (!render) return;
     const html = `<div class="backdrop" data-close></div><div class="panel"><div class="grab"></div>${render()}</div>`;
-    if (html !== last) { el.innerHTML = html; last = html; }
+    if (html !== last) {
+      const top = el.querySelector('.panel')?.scrollTop ?? 0; // a redraw must not throw the reader back to the top
+      el.innerHTML = html; last = html;
+      const p = el.querySelector('.panel');
+      if (p && keepScroll) p.scrollTop = top;
+    }
     el.hidden = false;
   };
   el.addEventListener('click', (e) => {
@@ -33,8 +38,8 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
   });
 
   return {
-    open(r) { render = r; last = ''; draw(); },
-    refresh: draw,
+    open(r) { render = r; last = ''; draw(false); },
+    refresh() { draw(true); },
     close,
     isOpen: () => !el.hidden,
     welcome(gain, awayMs) {
