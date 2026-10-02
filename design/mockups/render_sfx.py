@@ -49,7 +49,7 @@ SOUNDS = {
 }
 
 
-def render(name, parts, out_dir, master=0.7):
+def render(name, parts, out_dir, master=0.55):
     length = max(p[1] + p[2] for p in parts) + 0.15
     buf = [0.0] * int(length * RATE)
     for p in parts:
