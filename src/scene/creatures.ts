@@ -88,26 +88,10 @@ const SPECS: Record<string, (k: Look) => Omit<Spec, 'size'>> = {
     ],
     speed: 1.0, gait: 8, radius: 0.75,
   }),
-  phoenix: (k) => ({
-    body: merge([
-      part('sph', k.c('#f6a56b'), [0, 0.55, 0], [0.4, 0.4, 0.4]),
-      part('sph', k.c('#ffd9a0'), [0, 0.5, 0.14], [0.28, 0.28, 0.26]),
-      part('sph', k.c('#f6a56b'), [0, 0.98, 0.1], [0.31, 0.29, 0.29]),
-      part('cone', k.c('#ffd166'), [0, 0.92, 0.4], [0.08, 0.17, 0.08], [Math.PI / 2, 0, 0]),
-      ...[-1, 0, 1].map((i) => part('cone', k.c('#e8604c'), [i * 0.09, 1.2 + (0.1 + (i === 0 ? 0.05 : 0)) * k.horn, 0.06], [0.06, 0.2 * k.horn, 0.06], [0, 0, -i * 0.3])),
-      ...face(1.0, 0.36, 0.13, 0.055),
-    ]),
-    limbs: [
-      leg('leg_l', -0.11, 0.24, 0.02, 0.24, 0.035, k.c('#ffd166')), leg('leg_r', 0.11, 0.24, 0.02, 0.24, 0.035, k.c('#ffd166')),
-      wing('wing_l', -1, 0.36, 0.62, 0, 0.28 * k.wing, k.c('#e8604c')), wing('wing_r', 1, 0.36, 0.62, 0, 0.28 * k.wing, k.c('#e8604c')),
-      tail([0, 0.45, -0.3], k.tail, [-1, 0, 1].map((i) => part('cone', k.c(i === 0 ? '#ffb347' : '#e8604c'), [i * 0.12, 0, -0.2], [0.09, 0.5, 0.09], [-Math.PI / 2 + 0.5, 0, -i * 0.45]))),
-    ],
-    speed: 0.9, gait: 10, radius: 0.6,
-  }),
 };
 
-// ---- phoenix redesign options (the owner found the first phoenix too generic). Review with ?gallery=phoenix,phoenix_a,phoenix_b,phoenix_c.
-// The one that is picked replaces SPECS.phoenix and the others are deleted.
+// ---- the birds. The first phoenix was a ball with cones on it; the owner called it "too AI generated", picked the firebird
+// from three redesigns and asked to keep all three, so the fire chick and the ember rooster are species of their own.
 const dir = (rx: number, rz: number, len: number): V3 => new THREE.Vector3(0, len, 0).applyEuler(new THREE.Euler(rx, 0, rz)).toArray() as V3;
 /** A flat pointed feather starting at `at`, pointing along the direction given by rotations rx then rz. */
 const feather = (color: string, at: V3, rx: number, rz: number, len: number, w = 0.07): THREE.BufferGeometry => {
@@ -120,8 +104,8 @@ const foot = (name: string, x: number, len: number, color: string): Limb => ({
   geo: merge([part('cyl', color, [0, -len / 2, 0], [0.035, len, 0.035]), ...[-0.5, 0, 0.5].map((a) => part('cone', color, [Math.sin(a) * 0.06, -len + 0.02, 0.05 + Math.cos(a) * 0.04], [0.028, 0.13, 0.028], [Math.PI / 2, 0, -a]))]),
 });
 Object.assign(SPECS, {
-  // A. Fire chick: one round body, tiny wings, a fan of flame feathers behind and a flame crest. Roundest and cutest.
-  phoenix_a: (k: Look) => ({
+  // Fire chick: one round body, tiny wings, a fan of flame feathers behind and a flame crest.
+  chick: (k: Look) => ({
     body: merge([
       part('sph', k.c('#f6a56b'), [0, 0.52, 0], [0.47, 0.5, 0.45]),
       part('sph', k.c('#ffd9a0'), [0, 0.42, 0.17], [0.33, 0.32, 0.31]),
@@ -141,8 +125,8 @@ Object.assign(SPECS, {
     ],
     speed: 0.9, gait: 10, radius: 0.6,
   }),
-  // B. Firebird: slim, long neck, swept-back crest, layered wings, three long trailing plumes with gold tips. Most elegant.
-  phoenix_b: (k: Look) => ({
+  // Phoenix (the firebird): slim, long neck, swept-back crest, layered wings, three long trailing plumes with gold tips.
+  phoenix: (k: Look) => ({
     body: merge([
       part('sph', k.c('#f6a56b'), [0, 0.66, -0.05], [0.33, 0.3, 0.43]),
       part('sph', k.c('#ffd9a0'), [0, 0.62, 0.17], [0.23, 0.24, 0.24]),
@@ -172,8 +156,8 @@ Object.assign(SPECS, {
     ],
     speed: 0.9, gait: 9, radius: 0.6,
   }),
-  // C. Ember rooster: stout farmyard bird with a red comb and wattle, shield wings and a tall arc of sickle feathers. Most character.
-  phoenix_c: (k: Look) => ({
+  // Ember rooster: stout farmyard bird with a red comb and wattle, shield wings and a tall tail of flame feathers.
+  rooster: (k: Look) => ({
     body: merge([
       part('sph', k.c('#f6a56b'), [0, 0.54, -0.02], [0.42, 0.4, 0.47]),
       part('sph', k.c('#ffd9a0'), [0, 0.5, 0.2], [0.3, 0.3, 0.27]),

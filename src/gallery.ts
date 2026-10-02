@@ -9,10 +9,9 @@ import { CREATURES, creatureOf, specOf, trianglesOf } from './scene/creatures.ts
 import { captureHook } from './debug.ts';
 
 const ROW = 3.6;
-/** ?gallery=a,b,c shows just those ids (a creature id or a species builder name), bigger. Used for the phoenix options. */
+/** ?gallery=a,b,c shows just those ids (a creature id or a species builder name), bigger (for a close look, or to compare design options). */
 const only = new URLSearchParams(location.search).get('gallery')?.split(',').filter(Boolean) ?? [];
-const NAMES: Record<string, string> = { phoenix: 'Now', phoenix_a: 'A. Fire chick', phoenix_b: 'B. Firebird', phoenix_c: 'C. Ember rooster' };
-const SHOWN = only.length ? only.map((id) => ({ id, name: NAMES[id] ?? creatureOf(id)?.name ?? id })) : CREATURES;
+const SHOWN = only.length ? only.map((id) => ({ id, name: creatureOf(id)?.name ?? id })) : CREATURES;
 const COLS = only.length ? Math.min(2, only.length) : 3, GAP = only.length ? 2.4 : 3.1;
 const turn = Number(new URLSearchParams(location.search).get('turn') ?? 0.5); // which way they face in a still picture
 const ORIGIN = new THREE.Vector3();

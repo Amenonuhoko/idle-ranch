@@ -111,7 +111,8 @@
       "#f6a56b": "#b9b8da",
       "#ffd9a0": "#e6e5f4",
       "#e8604c": "#7b79b0",
-      "#ffb347": "#a3a1d4"
+      "#ffb347": "#a3a1d4",
+      "#d9463a": "#5f5d94"
     },
     "shape": {
       "horn": 1.4,
@@ -153,5 +154,23 @@
       "horn": 0.8
     },
     "size": 1.12
+  },
+  {
+    "id": "fire_chick",
+    "name": "Fire Chick",
+    "builder": "chick",
+    "art": "phoenix",
+    "rarity": 1,
+    "habitat": "Sunny spots by the fence",
+    "blurb": "Round, warm and very sure it is a full-grown phoenix. Its tail fan glows when it is proud, which is always."
+  },
+  {
+    "id": "ember_rooster",
+    "name": "Ember Rooster",
+    "builder": "rooster",
+    "art": "phoenix",
+    "rarity": 2,
+    "habitat": "The barn roof at dawn",
+    "blurb": "Crows the sun up whether the sun is ready or not. The comb stays warm enough to toast bread."
   }
 ]
