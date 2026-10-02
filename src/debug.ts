@@ -50,6 +50,15 @@ export function captureHook(world: World, extra: object) {
       const buf = (await new GLTFExporter().parseAsync(o as never, { binary: true })) as ArrayBuffer;
       return post(`${name}.glb`, new Blob([buf]));
     },
+    /** Rough allocation check: bytes of JS heap allocated per frame, averaged over `n` undrawn frames (only meaningful as a before/after comparison). */
+    alloc(n = 2000) {
+      world.stop();
+      const heap = () => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
+      let t = performance.now() / 1000;
+      let grown = 0, prev = heap(); // sum of the rises only, so a garbage collection in the middle does not hide the allocation
+      for (let i = 0; i < n; i++) { world.step(1 / 30, (t += 1 / 30), false); const h = heap(); if (h > prev) grown += h - prev; prev = h; }
+      return Math.round(grown / n);
+    },
     /** Average CPU milliseconds per frame over `n` frames (simulation and draw submission; the GPU's own time is not included). */
     bench(n = 150) {
       world.stop();
