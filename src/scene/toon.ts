@@ -14,8 +14,9 @@ ink.onBeforeCompile = (s) => {
 };
 
 const unit = {
-  sph: new THREE.SphereGeometry(1, 14, 10),
-  cone: new THREE.ConeGeometry(1, 1, 10),
+  sph: new THREE.SphereGeometry(1, 12, 8), // 168 triangles: bodies and other big round things
+  dot: new THREE.SphereGeometry(1, 6, 5), // 48: eyes, cheeks, buds, anything small
+  cone: new THREE.ConeGeometry(1, 1, 10, 1, true), // open underneath: the base always sits inside something or on the ground
   cyl: new THREE.CylinderGeometry(1, 1, 1, 8),
   box: new THREE.BoxGeometry(1, 1, 1),
   oct: mergeVertices(new THREE.OctahedronGeometry(1)), // indexed like the others so they can be merged
@@ -48,9 +49,9 @@ export function inked(geo: THREE.BufferGeometry): THREE.Mesh {
 export function face(y: number, z: number, spread: number, size = 0.07): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
-    out.push(part('sph', '#4a3b2d', [s * spread, y, z], [size, size * 1.25, size * 0.6]));
-    out.push(part('sph', '#ffffff', [s * spread + size * 0.3, y + size * 0.4, z + size * 0.35], [size * 0.32, size * 0.32, size * 0.2]));
-    out.push(part('sph', '#ff9db0', [s * (spread + size * 2.2), y - size * 1.3, z - size * 0.6], [size * 1.2, size * 0.7, size * 0.4]));
+    out.push(part('dot', '#4a3b2d', [s * spread, y, z], [size, size * 1.25, size * 0.6]));
+    out.push(part('oct', '#ffffff', [s * spread + size * 0.3, y + size * 0.4, z + size * 0.35], [size * 0.32, size * 0.32, size * 0.2]));
+    out.push(part('dot', '#ff9db0', [s * (spread + size * 2.2), y - size * 1.3, z - size * 0.6], [size * 1.2, size * 0.7, size * 0.4]));
   }
   return out;
 }

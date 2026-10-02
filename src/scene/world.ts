@@ -19,6 +19,16 @@ export interface World {
   toScreen(p: THREE.Vector3): { x: number; y: number };
   /** 2 = shadows and full resolution, 1 = no shadows, 0 = also lower resolution. Drops by itself if the phone struggles. */
   quality(): number;
+  canvas: HTMLCanvasElement;
+  /** The barn (see Env): door position for effects, a bounce when tapped, eggs waiting beside the door. */
+  barnPoint: THREE.Vector3;
+  barnHop(): void;
+  setBarnEggs(total: number, ready: number): void;
+  /** Stops the frame loop for good (frozen screenshots); `step` then advances by hand. */
+  stop(): void;
+  step(dt: number, t?: number, render?: boolean): void;
+  /** What the last frame cost: draw calls and triangles (shadow pass included), live textures and geometries, CPU ms per frame (smoothed). */
+  info(): { calls: number; triangles: number; textures: number; geometries: number; ms: number };
 }
 
 function groundTexture(): THREE.CanvasTexture {
@@ -38,11 +48,11 @@ function groundTexture(): THREE.CanvasTexture {
   return t;
 }
 
-export function createWorld(host: HTMLElement, blocked: (x: number, z: number) => boolean): World {
+export function createWorld(host: HTMLElement, blocked: (x: number, z: number) => boolean, forceDpr?: number): World {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = forceDpr ?? Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // filtered (soft) in this three.js version; the old PCFSoft type is gone
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -92,7 +102,14 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
   setLevel(level);
 
   // loop: 30 fps cap, stops while the page is hidden
-  let raf = 0, last = 0, slow = 0;
+  let raf = 0, last = 0, slow = 0, clock = 0, ms = 0, stopped = false;
+  const tick = (dt: number, t = clock, render = true) => {
+    clock = t;
+    rig.update(dt);
+    for (const u of updaters) u(dt, t);
+    env.update(dt, t, { night, wet });
+    if (render) renderer.render(scene, camera);
+  };
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     if (now - last < 33) return;
@@ -100,12 +117,10 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
     if (dt > 0.045 && last > 0) slow++; else slow = Math.max(0, slow - 2);
     if (slow > 90 && level > 0) { setLevel(level - 1); slow = 0; console.info('quality lowered to', level); }
     last = now;
-    rig.update(dt);
-    for (const u of updaters) u(dt, now / 1000);
-    env.update(dt, now / 1000, { night, wet });
-    renderer.render(scene, camera);
+    tick(dt, now / 1000);
+    ms += (performance.now() - now - ms) * 0.1;
   };
-  const start = () => { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); };
+  const start = () => { cancelAnimationFrame(raf); if (stopped) return; last = performance.now(); raf = requestAnimationFrame(loop); };
   start();
   document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : start()));
 
@@ -139,5 +154,10 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },
     quality: () => level,
+    canvas: renderer.domElement,
+    barnPoint: env.barnPoint, barnHop: env.barnHop, setBarnEggs: env.setEggs,
+    stop() { stopped = true; cancelAnimationFrame(raf); },
+    step: tick,
+    info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms }),
   };
 }

@@ -3,3 +3,4 @@ dist
 design/mockups/out
 design/mockups/*.html
 .claude/settings.local.json
+design/shots

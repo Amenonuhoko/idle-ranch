@@ -83,3 +83,39 @@ Owner approved parts 1 and 2 (pacing 4 of 5, "yes talk to fable running 3d desig
 - **Bred creatures earn.** They are rows in `producers.json` with `kind` equal to the species id and `bred: true` (hidden from the shop, income about 1x to 2x the tier they belong to). Owned counts live in `state.owned` under the species id; bought species stay under their shop producer id. A species id that the model builders do not know yet falls back to the builder it varies (a safety net while the 3D branch lands).
 - **Agreed with the 3D session:** it supplies `new Walker(id)` for any `creatures.json` id, `userData.barn`, `world.barnPoint`, `world.barnHop()`, `world.setBarnEggs(total, ready)` and `fx.hatch(at)`. I use `fx.burst` at a placeholder door position until its branch is merged.
 - **Verified in the browser at phone size** with an injected level-9 save: the barn lists owned creatures, pairing dragon + slime started a 2:00 egg, a ready egg showed Hatch, hatching produced "Frost Drake" with a discovery toast and a new creature in the field, the Book shows it. `npm test` covers recipes, same-species and unrelated pairs, who can be paired, the single-egg limit, timing, hatching (once, and "new to the Book" only the first time) and a missing egg.
+
+## 2026-10-02: the big 3D batch (branch `3d-batch`, from `HANDOFF-3D.md`)
+
+Seven items, one commit and one wall card each. Built on a separate branch and folder (`.claude/worktrees/3d-batch`, dev server on port 5175) because the gamification work was being built in the main folder at the same time. Summary of what shipped and the numbers: see the end of this section.
+
+### Review harness (groundwork, used by every item)
+
+- **What.** `?shot=<name>` shows a frozen, repeatable picture: fixed random seed, a demo ranch (12 plots, every crop at every stage, 3 of each creature), a named camera view, no HUD, drawn at 2x. Names: `corner-day`, `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`. `?demo` is the same ranch, live and never saved. `?stats` shows fps, draw calls, triangles, textures and JS heap.
+- **Why.** WebGL screenshots from the preview lag behind and creatures spawn at random, so two screenshots were never comparable. Wall cards need the same picture before and after.
+- **How.** The frame loop gained `step` and `stop`; a shot simulates 20 seconds without drawing, then draws one frame. On the dev server only, `__ranch.snap('name')`, `__ranch.rec('name', seconds)` and `__ranch.bench()` save a PNG, a video or frame timings into `design/shots/` (not committed) through a small local-only endpoint in `vite.config.ts`. None of it is in the production build.
+- **Baseline before the batch** (demo ranch, Corner view, 375x812): 277 draw calls and 658,000 triangles with shadows; about 160 calls and 490,000 triangles without.
+
+### Item 1: real models, creatures and now crops
+
+- **State of the models.** `public/models/` does not exist: the modeler session has not delivered anything, and no model cards were accepted on the wall. So the game still shows the placeholders. This item makes the swap ready and proven.
+- **Crops load from `.glb` too.** `loadPlantGeometry` (`src/scene/models.ts`) flattens a crop model into one vertex-coloured geometry (node transforms and material colours baked in) and `usePlantModel` puts it where the placeholder was. A plot then draws it exactly like a placeholder: one shared geometry, one draw call per plant, the same growth from 0.15 to 1.0 and the same harvest pop. Crops get no outline, same as the placeholders.
+- **Model check.** `scripts/check-models.ts` (part of `npm test`) reads every `public/models/*.glb` and reports triangles against the budget (creatures 1500, crops 400), the moving parts it found (`leg_*`, `wing_*`, `ear_*`, `tail`), required compression extensions (not supported) and textures (ignored). Over budget or no legs fails the test.
+- **Offline.** `.glb` files are now precached by the service worker.
+- **Verified.** The eight placeholders were exported as `.glb` (tinted pink, crops 1.6x wide, so the swap is visible), dropped into `public/models/`: all four creatures and four crops rendered, walked with moving legs and wings, cast shadows, slept at night; draw calls went from 277 to 290 (each leg and wing gets an outline). The check correctly failed them for size (placeholders were 1,000 to 4,100 triangles). With the files removed the frozen shot is identical to the baseline (277 calls, 658,262 triangles).
+- **Limit.** Not tested with a real Blender export yet; the first real model should go through `npm test` and a `?shot=corner-day` look.
+
+### Item 2: more creatures, data-driven, and a gallery
+
+- **What.** Ten creatures now exist in 3D: Moon Slime, Ember Drake, Pearl Unicorn, Cinder Phoenix, plus the six variants designed in 2D (Frost Drake, Moss Drake, Sun Unicorn, Ash Phoenix, Mint Slime, Rose Slime). `?gallery` shows them all on turntables with names and triangle counts.
+- **Data.** `src/content/creatures.json` is shared with the gamification work (which added it for the Creature Book: id, name, builder, art, rarity, habitat, blurb). The 3D side reads `builder` (species shape), and adds four optional fields: `palette` (species colour to this creature's colour), `shape` (`horn`, `wing`, `tail` as multipliers), `size`, and `model` (the `.glb` name when it is not the id; the Ember Drake uses `drake.glb`). A new variant is one row of JSON, no code. `rarity` is in the file for the Creature Book.
+- **Code.** `SPECS` builders in `src/scene/creatures.ts` take a look (recolour function plus feature scales) instead of fixed colours; `specOf(id)` accepts any creature id. Moving parts are one list of named limbs (`leg_*`, `wing_*`, `tail`, `ear_*`), found by name the same way in a `.glb`. The shop portrait now comes from the creature row. Producers still map by `kind` = creature id.
+- **Lighter shapes (the big saving).** The unit shapes were heavier than they needed to be: every eye, cheek and wildflower petal was a 252-triangle sphere. Now: big round things 168, small ones 48 (`dot`), petals and highlights 8 (`oct`), cones open underneath. Placeholder creatures went from 2,300 to 4,100 triangles down to 600 to 1,452 (budget 1,500); placeholder crops from 1,000 to 3,800 down to under 400. Only the body of a creature casts a shadow (limbs are small and each was a draw call in the shadow pass).
+- **Numbers** (demo ranch, Corner view): triangles 658,000 to 94,000 with shadows, 498,000 to 65,000 without; draw calls 277 to 227 with shadows, 167 to 159 without. The picture is the same to the eye.
+- **Limits.** The variants are not purchasable (no economy rows; breeding will bring them in). They are recolours with small shape changes, not new species. The gallery shows placeholders only, never `.glb` models.
+- **Verified.** `?gallery` at 375x812: ten creatures, each about 45 to 50 px wide and readable; console lists every triangle count, none over 1,500. `?shot=corner-day` compared with the baseline picture.
+
+### Barn hooks (for breeding, built early at the breeding session's request)
+
+- The barn is tappable: its mesh carries `userData.barn`, a tap makes it bounce (`world.barnHop()`) and opens a stub sheet (one marked line in `main.ts` that the Breed sheet replaces). `world.barnPoint` is the door position for effects. `world.setBarnEggs(total, ready)` shows up to two eggs beside the door, glowing and wobbling when ready; `fx.hatch(at)` is the hatch burst.
+- This is also the "hub building you can tap" from item 5, done ahead of the rest of that item. Cost: one draw call per visible egg plus its outline; nothing when there are no eggs.
+- Verified: a synthetic tap on the barn in `?shot=front-day` opened the sheet; `world.pick` found the barn; eggs and hatch bits show in the picture.
