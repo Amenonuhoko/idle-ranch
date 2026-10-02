@@ -90,6 +90,6 @@ Level-up fanfare overlay with sparkles, a reward sheet for goals and gifts, ligh
 | 8 | Skill tree | Built (compact sheet); the ranch tree in the field is pending the 3D side |
 | 9 | Retirement and villages | |
 | 10 | Seasons and weekly challenge | |
-| 11 | Reward feel | |
+| 11 | Reward feel | Built (sounds, vibration, confetti) |
 
 Each group is committed, documented in `DECISIONS.md`, tested (pure logic lives in `src/game/` and is covered by `npm test`), and shown on the wall before the next group.

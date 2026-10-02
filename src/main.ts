@@ -11,6 +11,7 @@ import { createSheet } from './ui/sheet.ts';
 import { setupProgress, unlocks, species, breedCfg, skillDefs } from './progress-ui.ts';
 import { skillEffects } from './game/skills.ts';
 import { setupBarn } from './breeding-ui.ts';
+import { audio } from './audio.ts';
 import { plotCap, unlockLevel } from './game/progress.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
@@ -167,6 +168,7 @@ async function main() {
     views[i]?.pop();
     for (const w of walkers) if (Math.hypot(w.group.position.x - x, w.group.position.z - z) < (tapped ? 5 : 3.2)) w.cheer(); // creatures close by are happy about it
     popup(`+${fmt(coins)}`, plotPoint(i));
+    audio.sfx(tapped ? 'harvest' : 'coin');
     flyCoins(plotPoint(i), tapped ? 5 : 2);
   };
 
@@ -177,6 +179,8 @@ async function main() {
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
   const sheet = createSheet(root, (act, d) => {
+    if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
+    audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
     if (prog.handle(act, d) || barn.handle(act)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
@@ -221,6 +225,7 @@ async function main() {
   const tapCreature = (w: Walker) => {
     w.hop = 1;
     prog.petted();
+    audio.note(tag.get(w) ?? w.kind);
     if (pairing || !barn.unlocked()) return;
     if (picked === w) { clearPick(); return; }
     if (!picked) {
@@ -312,6 +317,17 @@ async function main() {
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), world.camera);
     return ray.ray.intersectPlane(plane, hitPt) ? { x: hitPt.x, z: hitPt.z } : { x: 0, z: 0 };
   };
+
+  // sound and feel: one button on the main screen opens the two switches (sound is off until the player turns it on)
+  const soundBtn = document.getElementById('sound')!;
+  const soundView = () => '<h2>Sound and feel</h2>' +
+    '<div class="toggle"><span>Sound<small>Soft effects, off by default</small></span><button data-act="toggle" data-what="sound" aria-pressed="' + audio.sound + '">' + (audio.sound ? 'On' : 'Off') + '</button></div>' +
+    '<div class="toggle"><span>Vibration<small>Little buzzes on rewards, where supported</small></span><button data-act="toggle" data-what="haptics" aria-pressed="' + audio.haptics + '">' + (audio.haptics ? 'On' : 'Off') + '</button></div>' +
+    '<p class="soon">Everything is quiet while the app is in the background.</p>';
+  const paintSound = () => soundBtn.classList.toggle('on', audio.sound);
+  audio.onChange(paintSound);
+  paintSound();
+  soundBtn.addEventListener('click', () => sheet.open(soundView));
 
   // view button: cycles Front, Corner, Top down, Low
   const viewBtn = document.getElementById('view')!;

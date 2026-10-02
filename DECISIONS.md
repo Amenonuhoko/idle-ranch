@@ -165,3 +165,13 @@ Done after the owner rejected the menu version. The 3D session supplied the scen
 - **Nothing is consumed or lost.** The egg is only created on arrival, so closing the app mid-walk just sends the creatures back to wandering.
 - **The Breed tab** is now a small status note (how to breed, the egg and its timer, a Hatch button as a fallback). The pair-picking chips are gone.
 - **Verified in the browser** by driving the frames (the preview pane is hidden, so the game loop is paused there): two taps, the pair walked to the barn, "An egg appeared in the barn!", an egg in state; with the egg ready a tap on the barn gave "Hatched: Sun Unicorn!" plus the discovery toast and an eleventh walker. `npm test` passes.
+
+## 2026-10-02: reward feel (sound, vibration, confetti)
+
+The owner approved in-world breeding and picked reward feel next.
+
+- **Sound** (`src/audio.ts`): every sound is synthesised with WebAudio, so there are no audio files to download. Sound is **off until the player turns it on** (as chosen earlier), the audio context starts only from a tap (browser rule), and it suspends while the app is in the background. Fourteen small sounds: click, plant, harvest, coin, buy, level up (arpeggio), claim, sticker, discovery, heart, hatch, egg ready (a bell), error and the daily gift. Each creature species has its own pentatonic note, so tapping creatures plays little tunes (the earlier "species as notes" idea). No music.
+- **Vibration** is a separate switch (default on, only where the device supports it): short buzzes on level-ups, claims, discoveries, hatching, an egg becoming ready. Stored with the sound switch in `localStorage` (`idle-ranch-settings`, wrapped in try/catch).
+- **Controls:** one round button under the camera button (a speaker, accent coloured when sound is on) opens a small "Sound and feel" sheet with the two switches. No sliders and no music, as chosen.
+- **Confetti** (CSS only, no images): a burst on level-up, a smaller one when a goal is claimed, a hatch, and the daily gift. The level-up fanfare now also shows what unlocked.
+- **Verified in the browser at phone size:** claiming a finished goal gave the level-up fanfare with 50 confetti pieces, the sound button turned accent-coloured when switched on, the setting persisted. Actual audio output cannot be heard in the preview, so the sounds themselves are untested by ear: please judge them on the phone.
