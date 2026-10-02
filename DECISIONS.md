@@ -86,7 +86,18 @@ Owner approved parts 1 and 2 (pacing 4 of 5, "yes talk to fable running 3d desig
 
 ## 2026-10-02: the big 3D batch (branch `3d-batch`, from `HANDOFF-3D.md`)
 
-Seven items, one commit and one wall card each. Built on a separate branch and folder (`.claude/worktrees/3d-batch`, dev server on port 5175) because the gamification work was being built in the main folder at the same time. Summary of what shipped and the numbers: see the end of this section.
+Seven items, one commit and one wall card each. Built on a separate branch and folder (`.claude/worktrees/3d-batch`, dev server on port 5175) because the gamification work was being built in the main folder at the same time. 
+**Summary (written at the end).** All seven items shipped, one commit and one wall card each, plus work the owner or the gamification session asked for on the way.
+1. Models: crops load from `.glb` like creatures, a model check runs in `npm test`. No real models were delivered, so the game still shows placeholders.
+2. Twelve creatures from `creatures.json` (palette, shape, size), `?gallery`, and much lighter shapes.
+3. Emotes and smoother walking; no per-frame allocation in the scene code.
+4. Crops grow in three stages; soil reacts to harvest, planting and rain; an apple tree and orchard plots (preview only).
+5. Hills, a stream with a bridge and a path, a roped-off second paddock, a tappable barn and a ranch tree that grows in six stages.
+6. Repeatable shots, stats, and the numbers table below: draw calls 277 to 177, triangles 658,000 to 100,000.
+7. Double-tap focus, camera limits, a haptic tick, the last view remembered.
+Extras: barn eggs and hatch, in-world breeding hooks (select, walk to the barn through a new back gate, hearts, hatchlings), the phoenix redesign the owner asked for (they chose the firebird and kept all three birds).
+Owner verdicts on the wall so far: item 1 approved, item 2 "tweak" (the phoenix shapes, since redone), item 3 approved (feel 4 of 5, "the more the better"), item 4 keep, item 5 keep ("add more").
+**Next.** Real models when the modeler delivers; more world detail (a scope card is on the wall); obtaining the Fire Chick and Ember Rooster; the ranch tree wired to skills and the orchard made plantable (gamification and balance); a frame-rate check on the phone.
 
 ### Review harness (groundwork, used by every item)
 
@@ -147,15 +158,6 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 - The Zs and hearts share one small sprite-pool helper in `fx.ts`.
 - Verified in `?demo`: two creatures sent to the barn door both arrived and called back; after `release` they walked back in through the gate; an `emerge` hatchling walked into the field.
 
-## 2026-10-02: owner feedback on breeding, skill tree, and publishing
-
-- **Breeding feedback (wall card, rejected):** "its too much in the menu and not in the game". Breeding will become an in-world interaction: tap one creature (a ring and a bounce), tap a second, the two walk to the barn, hearts, an egg appears by the door, it glows when ready, tap the barn to hatch and the new creature pops out. The Breed tab shrinks to a small status note. The scene side (select ring, walk-to, hearts, emerge) is requested from the 3D session; the logic in `src/game/breeding.ts` stays. The pair-picking sheet in `src/breeding-ui.ts` stays until the world version replaces it. Egg wait scored 3 of 5 (about right).
-- **Rejected:** a hidden test switch for levels and coins. Not built.
-- **Skill tree** (`src/game/skills.ts`, `src/content/skills.json`): 11 skills in three branches. Farming: Green Thumb (+10% yield), Quick Roots (6% shorter growth), Helpful Breeze (auto-harvest 2 s sooner), Gentle Touch (+10% tap bonus). Creatures: Warm Hearts (+10% income), Bigger Barn (+1 egg slot), Warm Nest (10% faster eggs), Open Paddock (+1 visible creature per kind). Cosy: Long Naps (+2 h offline cap), Daily Cheer (+20% gift), Good Plans (+10% goal coins). Rank cost is `base * 1.5^rank` reputation rounded up; ranks are capped, and floors keep growth time at 40% or more and the auto-harvest delay at 2 s or more. Skills will survive Retirement.
-- **How effects reach the game:** crop maths takes an optional `Mods` object (yield, growth, auto-harvest delay, tap bonus; defaults are the plain game, so old call sites and tests are unchanged). `main.ts` computes the effects once per use from the bought skills and passes them to harvest, ripeness, income, offline cap, visible creatures, goal claims, the daily gift and the egg timer. The Skills tab (unlocks at ranch level 5) shows a compact list for now. The owner dislikes menu-only systems, so the plan is a real ranch tree in the field that grows with the ranks bought (`totalRanks`), asked of the 3D session as `world.setRanchTree(stage)`.
-- **Verified in the browser:** the Skills sheet lists all skills with costs, buying Warm Hearts twice spent 3 reputation and raised the income from 294 to 353 per second. `npm test` covers costs, buying limits, effect floors, crop modifiers, goal, gift and egg multipliers.
-- **Publishing:** the owner asked (wall note) to get it "functional and up on vercel with a link". The owner's other apps (mini-mixer, froggy-and-fairy, jannah and others) are Vercel projects built from GitHub repos. A private GitHub repo `Amenonuhoko/idle-ranch` was created and `main` pushed. Creating the Vercel project was blocked by the session's permission check (it was not accepted as requested), so it is waiting for an explicit yes in chat. Nothing else was published.
-
 ### Phoenix redesign options (owner feedback on cards 2 and 3: "work on phoenix model its too ai generated", both phoenixes pinned)
 
 - Three designs that differ in body shape, not size, are built as temporary species (`phoenix_a` fire chick, `phoenix_b` firebird, `phoenix_c` ember rooster) and posted as a choice card with front, back and turntable views. `?gallery=phoenix,phoenix_a,phoenix_b,phoenix_c` shows them. The pick replaces `SPECS.phoenix`; the other two are deleted. Until then the game still uses the old phoenix.
@@ -171,6 +173,51 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 - **Numbers** (demo ranch, Corner view): 168 draw calls without shadows (167 before the batch, so +0.6%, inside the +15% limit) and 198 with shadows (277 before); 112,000 triangles with shadows (658,000 before). The quality ladder is untouched and still works (`?q=1` shot taken).
 - **Limits.** The paddock and the far trees are outside the sun's shadow area (blob-less: they cast no shadow). The water does not move. The sign text is only readable when zoomed in; from the default view it reads as a sign.
 - **Verified.** `?shot=corner-day`, `corner-night`, `front-day`, `top-day`, `low-day` at 375x812: nothing floats, clips or shows a seam; the tree is found by `world.pick(..., ['tree'])`; no creature stood in the pond after 20 simulated seconds.
+
+### Phoenix: the owner's pick
+
+- On the choice card the owner picked **B, the firebird**, wrote "use all", and asked the wall to allow choosing all or some (recorded as wall feedback, accepted). So the firebird is now the Cinder Phoenix (`SPECS.phoenix`), the Ash Phoenix variant follows it, and the other two designs stay as species of their own: **Fire Chick** (`builder: chick`) and **Ember Rooster** (`builder: rooster`), with rows in `creatures.json`. The old ball-with-cones phoenix is deleted.
+- The two new birds have Book text and reuse the phoenix portrait for now. How they are obtained (breeding recipes) is the gamification side's call; until then they show in `?gallery` only.
+- Verified: `?gallery` shows twelve creatures, 600 to 1,452 triangles each.
+
+### Item 7: camera polish
+
+- **Double-tap the grass** to glide in on that spot (zoom 0.5); double-tap again to glide back to where the view was. Works with touch and mouse (it is built on the same tap detection). A double-tap on a plot, creature, barn or tree does what a tap does.
+- **Limits.** The pan was already clamped to the field and the tilt to 14 to 78 degrees; with the closest zoom that keeps the camera 4.3 units above the ground at its lowest. A hard floor of 2.5 was added as a guard, and the hills were sized so that the camera is always above them (item 5). A stored view is clamped to the same limits when restored.
+- **Haptic tick** (8 ms) when the view button changes the view, where the browser supports it.
+- **The last view is remembered** (`localStorage` key `idle-ranch-view`, written when the app is hidden or closed, wrapped in try/catch, not used in `?demo` or `?shot`).
+- **Verified** with synthetic taps in the preview: focus set the zoom to 0.5 and the second double-tap returned it to 0.85; forcing tilt 0 and zoom 0.01 gave tilt 14 degrees, zoom 0.45 and a camera height of 4.28; the view chosen with the button came back after a reload. Not verified on a real phone: the haptic tick (the preview blocks vibration).
+
+### Item 6: visual QA and performance harness, final numbers
+
+- The harness was built first (see "Review harness"): `?shot=<name>`, `?demo`, `?stats`, `?gallery`, and the dev-only `__ranch.snap`, `rec`, `bench`, `alloc`. Shots added along the way: `crops`, `orchard`, `front-night`.
+- **Numbers.** Demo ranch (12 plots, 12 creatures), Corner view, 375x812 at 2x. Draw calls and triangles are from the frozen `?shot=corner-day` (exact, repeatable; the shadow pass is included at quality 2). Frame time is CPU time per frame on this PC over 200 frames, median of five runs (the "before" timings were single runs and noisy; treat them as rough). The frame budget at 30 fps is 33 ms.
+
+| | Before the batch | After |
+|---|---|---|
+| Draw calls, quality 2 (shadows) | 277 | 177 |
+| Draw calls, quality 1 and 0 (no shadows) | 167 | 143 |
+| Triangles, quality 2 | 658,262 | 100,528 |
+| Triangles, quality 1 and 0 | 498,190 | 71,464 |
+| Textures on the GPU (quality 2 / 1) | 5 / 3 | 6 / 4 |
+| Geometries on the GPU | 50 | 66 |
+| CPU ms per frame, quality 2 / 1 / 0 | about 9 / 1 / 6 (single runs) | 1.4 / 1.0 / 1.1 |
+| JS heap on the dev server | 22 to 34 MB | 38 to 57 MB |
+| Script, gzipped (production build) | 175 KB | 195 KB |
+| Precached for offline (production build) | 728 KB | 789 KB |
+
+- **Reading them.** Everything is inside the budget: draw calls fell by a third even though the world, the tails and ears, the paddock and the ranch tree were added; triangles fell to a sixth. The script and precache grew because the gamification code and data were merged into this branch meanwhile; both are far below the 2 MB first-load limit. The heap figure moves with garbage collection and includes the dev server's unminified modules and the gamification code; it was not investigated further and should be re-measured on a production build on a phone.
+- **Not measured.** GPU time and real phone frame rate. The owner rated smoothness 4 of 5 on their phone before the batch; the scene now asks less of the GPU than it did then.
+- `npm test` and `npm run build` pass.
+
+## 2026-10-02: owner feedback on breeding, skill tree, and publishing
+
+- **Breeding feedback (wall card, rejected):** "its too much in the menu and not in the game". Breeding will become an in-world interaction: tap one creature (a ring and a bounce), tap a second, the two walk to the barn, hearts, an egg appears by the door, it glows when ready, tap the barn to hatch and the new creature pops out. The Breed tab shrinks to a small status note. The scene side (select ring, walk-to, hearts, emerge) is requested from the 3D session; the logic in `src/game/breeding.ts` stays. The pair-picking sheet in `src/breeding-ui.ts` stays until the world version replaces it. Egg wait scored 3 of 5 (about right).
+- **Rejected:** a hidden test switch for levels and coins. Not built.
+- **Skill tree** (`src/game/skills.ts`, `src/content/skills.json`): 11 skills in three branches. Farming: Green Thumb (+10% yield), Quick Roots (6% shorter growth), Helpful Breeze (auto-harvest 2 s sooner), Gentle Touch (+10% tap bonus). Creatures: Warm Hearts (+10% income), Bigger Barn (+1 egg slot), Warm Nest (10% faster eggs), Open Paddock (+1 visible creature per kind). Cosy: Long Naps (+2 h offline cap), Daily Cheer (+20% gift), Good Plans (+10% goal coins). Rank cost is `base * 1.5^rank` reputation rounded up; ranks are capped, and floors keep growth time at 40% or more and the auto-harvest delay at 2 s or more. Skills will survive Retirement.
+- **How effects reach the game:** crop maths takes an optional `Mods` object (yield, growth, auto-harvest delay, tap bonus; defaults are the plain game, so old call sites and tests are unchanged). `main.ts` computes the effects once per use from the bought skills and passes them to harvest, ripeness, income, offline cap, visible creatures, goal claims, the daily gift and the egg timer. The Skills tab (unlocks at ranch level 5) shows a compact list for now. The owner dislikes menu-only systems, so the plan is a real ranch tree in the field that grows with the ranks bought (`totalRanks`), asked of the 3D session as `world.setRanchTree(stage)`.
+- **Verified in the browser:** the Skills sheet lists all skills with costs, buying Warm Hearts twice spent 3 reputation and raised the income from 294 to 353 per second. `npm test` covers costs, buying limits, effect floors, crop modifiers, goal, gift and egg multipliers.
+- **Publishing:** the owner asked (wall note) to get it "functional and up on vercel with a link". The owner's other apps (mini-mixer, froggy-and-fairy, jannah and others) are Vercel projects built from GitHub repos. A private GitHub repo `Amenonuhoko/idle-ranch` was created and `main` pushed. Creating the Vercel project was blocked by the session's permission check (it was not accepted as requested), so it is waiting for an explicit yes in chat. Nothing else was published.
 
 ## 2026-10-02: breeding moved into the world
 

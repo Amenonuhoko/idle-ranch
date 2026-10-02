@@ -48,11 +48,12 @@ Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler
 ## Controls
 
 - **One finger** turns the view (flick to coast), **two fingers** pinch to zoom, twist to rotate, drag to pan. Mouse: drag, wheel to zoom, shift-drag to pan.
-- **Round button, top right**: cycles the views (Front, Corner, Top down, Low). Double-tap to reset.
+- **Round button, top right**: cycles the views (Front, Corner, Top down, Low). Double-tap to reset. The view you leave is the view you come back to.
+- **Double-tap the grass** to zoom in on that spot; double-tap again to go back.
 - **Tap** a ripe plot to harvest, an empty plot to plant, the dashed square to buy land, a creature to make it hop. Tapping the grass makes nearby creatures look over. Tap the barn or the ranch tree (back-left corner) to open what lives there.
 
 ## Test switches (add to the address)
 
 `?hour=22` night, `?weather=rain`, `?weather=rainbow`, `?q=0|1|2` forces the quality level (2 shadows, 1 none, 0 lower resolution).
 
-`?gallery` every creature on a turntable, `?demo` a full ranch that is never saved, `?stats` a readout of fps, draw calls and triangles, `?shot=corner-day` (also `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`, `crops`, `orchard`) a frozen, repeatable picture for review.
+`?gallery` every creature on a turntable (`?gallery=phoenix,ash_phoenix` for a close look at some), `?demo` a full ranch that is never saved, `?stats` a readout of fps, draw calls and triangles, `?shot=corner-day` (also `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`, `crops`, `orchard`, `front-night`) a frozen, repeatable picture for review.

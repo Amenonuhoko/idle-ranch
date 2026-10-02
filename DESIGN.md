@@ -1113,7 +1113,7 @@ The ranch is now a 3D scene. The flat path map and the Pixi renderer are retired
 
 ### Model contract for the modeler (project `model-pipeline`)
 
-`public/models/<id>.glb` for drake, unicorn, phoenix, slime, daisy, strawberry, pumpkin, sunflower. +Y up, facing +Z, feet at the origin, flat colours or vertex colours, no textures, uncompressed. Creatures: 1500 triangles or fewer; crops 400 or fewer. Animated nodes named `leg_fl`, `leg_fr`, `leg_bl`, `leg_br` (or `leg_l`, `leg_r` for the phoenix) and `wing_l`, `wing_r`, with pivots at the joints. The game dresses them in toon shading and an outline itself.
+`public/models/<id>.glb` for drake, unicorn, phoenix, slime, daisy, strawberry, pumpkin, sunflower. +Y up, facing +Z, feet at the origin, flat colours or vertex colours, no textures, uncompressed. Creatures: 1500 triangles or fewer; crops 400 or fewer. Animated nodes named `leg_fl`, `leg_fr`, `leg_bl`, `leg_br` (or `leg_l`, `leg_r` for the phoenix) and `wing_l`, `wing_r`, with pivots at the joints. Optional and animated when present: `tail`, `ear_l`, `ear_r`. `npm test` checks every file in `public/models/` against this contract. The game dresses them in toon shading and an outline itself.
 
 ### Not built yet (next candidates)
 
@@ -1122,6 +1122,21 @@ Breeding, the skill tree, the Creature Book screen, crop models from `.glb` (cro
 ## Appendix K: 3D view pass (2026-10-02)
 
 Camera, harvest effects, richer field, creature life, night, weather and shadows were added on top of appendix J. Details, limits and the reasons are in `DECISIONS.md`; the controls are in `README.md`. Summary of the player-facing behaviour: orbit and pinch camera with four preset views; harvest bursts and flying coins; a fenced field with barn, windmill, wildflowers, pond and lanterns; creatures that graze, watch each other, notice taps, leave footprints and sleep at night; fireflies, stars and a moon; occasional rain with puddles and a rainbow; soft sun shadows that switch off by themselves on slow phones.
+
+## Appendix L: the big 3D batch (2026-10-02)
+
+Seven items on top of appendices J and K; the reasons, limits and measurements are in `DECISIONS.md` ("the big 3D batch").
+
+| Area | What is in the game now |
+|---|---|
+| Models | Creatures and crops both load `public/models/<id>.glb` when present and fall back to the placeholders. `npm test` checks triangle budgets (creatures 1,500, crops 400) and the named moving parts |
+| Creatures | Twelve, described in `src/content/creatures.json` (shared with the Creature Book): Moon, Mint and Rose Slime; Ember, Frost and Moss Drake; Pearl and Sun Unicorn; Cinder and Ash Phoenix (the firebird the owner chose); Fire Chick; Ember Rooster. A variant is a row of data: `builder`, `palette`, `shape`, `size` |
+| Animation | Happy hop when a plot nearby is harvested, sit-and-yawn before sleep, stretch after waking, one idle fidget per species (wag, ruffle, jiggle), eased walking with body roll, swaying tails and ears |
+| Crops | Three stages each: a shared sprout, a growing shape, a fuller and brighter ripe shape. Soil darkens after a harvest or a planting and in rain. An apple tree (three stages) for a future orchard plot |
+| World | Hills on the horizon, a stream with a bridge, a path from the front gate, a roped-off second paddock with the orchard, a back gate to the barn. The barn (breeding) and the ranch tree (grows in six stages, for skills) are tappable |
+| Camera | Double-tap the grass to zoom in and again to return; the last view is remembered; a haptic tick on view change |
+| Review tools | `?shot=<name>` frozen repeatable pictures, `?demo`, `?stats`, `?gallery` (also `?gallery=id,id` for a close look) |
+| Budget | Demo ranch, Corner view: 177 draw calls and 100,000 triangles with shadows (277 and 658,000 before the batch); 195 KB of script gzipped, 789 KB precached |
 
 
 | Question | Value | Source |
