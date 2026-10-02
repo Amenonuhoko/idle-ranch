@@ -1,6 +1,6 @@
 # Decisions
 
-A running log of what was decided while building Idle Ranch, newest first, with the reason. Design intent lives in `DESIGN.md`; this file records what changed and why. Tuning numbers live in `src/content/*.json`.
+A running log of what was decided while building Idle Ranch, in the order they happened (the 3D pivot is the first section, later sections follow), with the reason. Design intent lives in `DESIGN.md`; this file records what changed and why. Tuning numbers live in `src/content/*.json`.
 
 ## 2026-10-02: the ranch becomes a 3D grassy field (supersedes the flat 2D path map)
 
