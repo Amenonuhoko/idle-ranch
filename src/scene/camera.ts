@@ -66,10 +66,10 @@ export class CameraRig {
   }
 
   /** Cuts straight to preset `i`, no glide (screenshots). */
-  setView(i: number, zoom = VIEWS[i].zoom) {
+  setView(i: number, zoom = VIEWS[i].zoom, at: [number, number] = [0, 0.3]) {
     const v = VIEWS[this.viewIndex = i];
     this.yaw = this.tYaw = v.yaw; this.pitch = this.tPitch = v.pitch; this.zoom = this.tZoom = zoom;
-    this.target.set(0, 0, 0.3); this.tTarget.copy(this.target);
+    this.target.set(at[0], 0, at[1]); this.tTarget.copy(this.target);
     this.apply();
   }
 

@@ -30,19 +30,19 @@ const VISIBLE_PER_KIND = 3; // mobile budget: more owned creatures than this sti
 const params = new URLSearchParams(location.search);
 
 // ?shot=<name>: a frozen, repeatable picture for review (fixed random seed, demo ranch, named camera view, no HUD). `view` indexes VIEWS in camera.ts.
-const SHOTS: Record<string, { view: number; hour: number; rain?: boolean; burst?: boolean }> = {
+const SHOTS: Record<string, { view: number; hour: number; rain?: boolean; burst?: boolean; zoom?: number; at?: [number, number] }> = {
   'corner-day': { view: 1, hour: 12 }, 'corner-night': { view: 1, hour: 22 }, rain: { view: 1, hour: 14, rain: true },
   'front-day': { view: 0, hour: 12 }, 'top-day': { view: 2, hour: 12 }, 'low-day': { view: 3, hour: 12 }, 'low-sleep': { view: 3, hour: 23 },
-  'harvest-burst': { view: 1, hour: 12, burst: true },
+  'harvest-burst': { view: 1, hour: 12, burst: true }, crops: { view: 1, hour: 12, zoom: 0.5 }, orchard: { view: 1, hour: 12, zoom: 0.8, at: [-14, -17] },
 };
 const shot = SHOTS[params.get('shot') ?? ''] as (typeof SHOTS)[string] | undefined;
-/** ?demo (and every ?shot): a full ranch that is never saved, 12 plots with each crop at each stage and 3 of every creature. */
+/** ?demo (and every ?shot): a full ranch that is never saved, 12 plots with each crop at each stage and 3 of each shop creature. */
 const demo = shot !== undefined || params.has('demo');
 if (shot) { let s = 7; Math.random = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 function demoState(now: number): State {
   const s = newState(producers, config, now);
   s.coins = 1e6;
-  for (const p of producers) s.owned[p.id] = 3;
+  for (const p of producers) s.owned[p.id] = p.bred ? 0 : 3; // the four shop creatures; bred variants would crowd the picture
   s.plots = Array.from({ length: MAX_PLOTS }, (_, i) => {
     const c = crops[i % crops.length];
     return { crop: c.id, plantedAt: now - c.growSec * 1000 * [0.12, 0.55, 1.02][((i >> 2) + i) % 3] };
@@ -168,6 +168,9 @@ async function main() {
     flyCoins(plotPoint(i), tapped ? 5 : 2);
   };
 
+  /** A new planting gets watered: droplets fly and the soil goes dark for a few seconds. */
+  const plantFx = (i: number) => { const [x, z] = slotPos(i); fx.burst(new THREE.Vector3(x, 0.5, z), [0x8fd3e8, 0xbfe6f5, 0xffffff], 14); views[i]?.water(); };
+
   let shopTab = 'land';
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
@@ -182,7 +185,7 @@ async function main() {
       syncWalkers();
     } else if (act === 'plot') {
       if (buyPlot(state, Date.now(), prog.plotCap())) { prog.plotBought(); syncPlots(); save(state); hud(); openPlot(state.plots.length - 1); return; }
-    } else if (act === 'plant') { if (prog.isCropUnlocked(d.crop!) && plant(state, crops, Number(d.i), d.crop!, Date.now())) prog.planted(); }
+    } else if (act === 'plant') { if (prog.isCropUnlocked(d.crop!) && plant(state, crops, Number(d.i), d.crop!, Date.now())) { prog.planted(); plantFx(Number(d.i)); } }
     else if (act === 'edit') { openPlot(Number(d.i)); return; }
     save(state); hud(); sheet.refresh();
   });
@@ -305,7 +308,7 @@ async function main() {
     advance(now);
     for (let i = 0; i < state.plots.length; i++) {
       const p = state.plots[i], cr = cropOf(crops, p);
-      views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt);
+      views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt, weather.rain);
     }
     acc += dt; saveAcc += dt;
     if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
@@ -317,9 +320,9 @@ async function main() {
   if (shot) { // settle for 20 simulated seconds (creatures spread out, rain builds, sleepers lie down), then hold one frame
     world.stop();
     document.body.classList.add('shot');
-    world.rig.setView(shot.view);
     let t = 100;
     for (let i = 0; i < 600; i++) world.step(1 / 30, (t += 1 / 30), false);
+    world.rig.setView(shot.view, shot.zoom, shot.at); // after settling: a live camera would drift back inside its pan limits
     if (shot.burst) {
       const [x, z] = slotPos(0);
       fx.burst(new THREE.Vector3(x, 0.7, z), HARVEST_COLORS.flower, 28);

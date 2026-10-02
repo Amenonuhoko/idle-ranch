@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { inked, merge, part, toon, bands } from './toon.ts';
 import { glowSprite, glowTexture } from './fx.ts';
+import { orchardPreview } from './plants.ts';
 
 export const FENCE = { x: 7.3, z0: -8.7, z1: 9.2, gate: 1.5 };
 export const POND = { x: -5.2, z: 7, rx: 1.9, rz: 1.3 };
+/** Centre and half-size of the roped-off second paddock (visible at the top of the Corner view). */
+export const PADDOCK = { x: -14, z: -17, hx: 5.8, hz: 3.4 };
 
 const C = (h: string) => new THREE.Color(h);
 const WHITE = C('#ffffff'), CLOUD_NIGHT = C('#7d89c0'), CLOUD_WET = C('#9aa4b4'), LAMP_OFF = C('#b79c6a'), LAMP_ON = C('#ffd27a');
@@ -140,6 +143,11 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   blades.add(new THREE.Mesh(merge([0, 1, 2, 3].map((k) => part('box', '#ffffff', [0, 1.1, 0], [0.32, 2.2, 0.05]).rotateZ((k * Math.PI) / 2))), toon));
   tower.add(blades);
   scene.add(tower);
+
+  // ---- the second paddock, behind and to the left of the field: an orchard that is not open yet ----
+  const orchard = orchardPreview();
+  orchard.position.set(PADDOCK.x, 0, PADDOCK.z);
+  scene.add(orchard);
 
   // ---- clouds ----
   const cloudGeo = merge([part('sph', '#ffffff', [0, 0, 0], [3, 1.1, 1.6]), part('sph', '#ffffff', [2.2, 0.2, 0], [2.2, 1.0, 1.4]), part('sph', '#ffffff', [-2.2, 0.1, 0.2], [2.0, 0.9, 1.3]), part('sph', '#ffffff', [0.6, 0.8, 0], [1.8, 1.0, 1.2])]);

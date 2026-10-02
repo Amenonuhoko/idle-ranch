@@ -37,7 +37,7 @@ DESIGN.md              the full game design document
 
 ## Adding things
 
-- **A crop**: add a row to `src/content/crops.json` and a builder with the same id in `PLANTS` (`src/scene/plants.ts`), or drop a `.glb` named for it in `public/models/`.
+- **A crop**: add a row to `src/content/crops.json` and an entry with the same id in `PLANTS` (`src/scene/plants.ts`) with a `grow` and a `ripe` shape, or drop a `.glb` named for it in `public/models/`.
 - **A creature**: add a row to `src/content/creatures.json`. A variant of an existing species needs only `builder`, `palette` (species colour to new colour) and optionally `shape` and `size`; a new species also needs a builder in `SPECS` (`src/scene/creatures.ts`) or a `.glb` in `public/models/`. To sell it in the shop add a row to `src/content/producers.json` whose `kind` is the creature id. See them all at `?gallery`.
 - **Tuning**: edit the numbers in `src/content/*.json`; nothing else needs to change.
 
@@ -55,4 +55,4 @@ Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler
 
 `?hour=22` night, `?weather=rain`, `?weather=rainbow`, `?q=0|1|2` forces the quality level (2 shadows, 1 none, 0 lower resolution).
 
-`?gallery` every creature on a turntable, `?demo` a full ranch that is never saved, `?stats` a readout of fps, draw calls and triangles, `?shot=corner-day` (also `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`) a frozen, repeatable picture for review.
+`?gallery` every creature on a turntable, `?demo` a full ranch that is never saved, `?stats` a readout of fps, draw calls and triangles, `?shot=corner-day` (also `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`, `crops`, `orchard`) a frozen, repeatable picture for review.
