@@ -51,3 +51,23 @@ Scope chosen by the owner on the wall: camera, harvest effects, richer field, cr
 - **Quality adjusts itself.** Even though a quality setting was not chosen, the game protects low-end phones: if frames keep taking longer than about 45 ms it turns the shadows off, then drops to 1x resolution. `?q=0|1|2` forces a level for testing.
 - **Verified at phone size in the browser:** orbit drag, the preset button (toast shows the view name), day, night with lanterns and sleeping creatures, rain turning the light grey, harvest popup and flying coins. The petal burst is a WebGL effect that the preview cannot capture in time, so it is checked by the code path only. A first load on the dev server takes several seconds because it compiles on demand; the production build is faster.
 - **Size:** 175 KB of script gzipped, 728 KB precached in total.
+
+## 2026-10-02: the big 3D batch (branch `3d-batch`, from `HANDOFF-3D.md`)
+
+Seven items, one commit and one wall card each. Built on a separate branch and folder (`.claude/worktrees/3d-batch`, dev server on port 5175) because the gamification work was being built in the main folder at the same time. Summary of what shipped and the numbers: see the end of this section.
+
+### Review harness (groundwork, used by every item)
+
+- **What.** `?shot=<name>` shows a frozen, repeatable picture: fixed random seed, a demo ranch (12 plots, every crop at every stage, 3 of each creature), a named camera view, no HUD, drawn at 2x. Names: `corner-day`, `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`. `?demo` is the same ranch, live and never saved. `?stats` shows fps, draw calls, triangles, textures and JS heap.
+- **Why.** WebGL screenshots from the preview lag behind and creatures spawn at random, so two screenshots were never comparable. Wall cards need the same picture before and after.
+- **How.** The frame loop gained `step` and `stop`; a shot simulates 20 seconds without drawing, then draws one frame. On the dev server only, `__ranch.snap('name')`, `__ranch.rec('name', seconds)` and `__ranch.bench()` save a PNG, a video or frame timings into `design/shots/` (not committed) through a small local-only endpoint in `vite.config.ts`. None of it is in the production build.
+- **Baseline before the batch** (demo ranch, Corner view, 375x812): 277 draw calls and 658,000 triangles with shadows; about 160 calls and 490,000 triangles without.
+
+### Item 1: real models, creatures and now crops
+
+- **State of the models.** `public/models/` does not exist: the modeler session has not delivered anything, and no model cards were accepted on the wall. So the game still shows the placeholders. This item makes the swap ready and proven.
+- **Crops load from `.glb` too.** `loadPlantGeometry` (`src/scene/models.ts`) flattens a crop model into one vertex-coloured geometry (node transforms and material colours baked in) and `usePlantModel` puts it where the placeholder was. A plot then draws it exactly like a placeholder: one shared geometry, one draw call per plant, the same growth from 0.15 to 1.0 and the same harvest pop. Crops get no outline, same as the placeholders.
+- **Model check.** `scripts/check-models.ts` (part of `npm test`) reads every `public/models/*.glb` and reports triangles against the budget (creatures 1500, crops 400), the moving parts it found (`leg_*`, `wing_*`, `ear_*`, `tail`), required compression extensions (not supported) and textures (ignored). Over budget or no legs fails the test.
+- **Offline.** `.glb` files are now precached by the service worker.
+- **Verified.** The eight placeholders were exported as `.glb` (tinted pink, crops 1.6x wide, so the swap is visible), dropped into `public/models/`: all four creatures and four crops rendered, walked with moving legs and wings, cast shadows, slept at night; draw calls went from 277 to 290 (each leg and wing gets an outline). The check correctly failed them for size (placeholders were 1,000 to 4,100 triangles). With the files removed the frozen shot is identical to the baseline (277 calls, 658,262 triangles).
+- **Limit.** Not tested with a real Blender export yet; the first real model should go through `npm test` and a `?shot=corner-day` look.

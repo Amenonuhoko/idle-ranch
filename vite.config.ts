@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Dev server only: the page POSTs a canvas capture to /__save?name=x.png (or .webm, .mp4) and it lands in design/shots/.
+/** Dev server only: the page POSTs a canvas capture to /__save?name=x.png (or .webm, .mp4, .glb) and it lands in design/shots/.
  *  Used for repeatable wall screenshots (see ?shot in README). Refuses anything that is not from this PC. */
 const saveShots = (): Plugin => ({
   name: 'save-shots',
@@ -11,7 +11,7 @@ const saveShots = (): Plugin => ({
     server.middlewares.use('/__save', (req, res) => {
       const name = new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '';
       const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
-      if (req.method !== 'POST' || !local || !/^[\w-]+\.(png|webm|mp4)$/.test(name)) { res.statusCode = 400; res.end(); return; }
+      if (req.method !== 'POST' || !local || !/^[\w-]+\.(png|webm|mp4|glb)$/.test(name)) { res.statusCode = 400; res.end(); return; }
       const chunks: Buffer[] = [];
       req.on('data', (c: Buffer) => chunks.push(c)).on('end', () => {
         mkdirSync('design/shots', { recursive: true });
@@ -42,7 +42,7 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest,glb}'] },
     }),
   ],
 });

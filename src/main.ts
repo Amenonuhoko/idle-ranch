@@ -11,8 +11,9 @@ import { createSheet } from './ui/sheet.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
 import { Walker, type Life } from './scene/walker.ts';
-import { forSaleMarker, onPlot, PlotView, slotPos } from './scene/plants.ts';
-import { loadModel } from './scene/models.ts';
+import { specOf } from './scene/creatures.ts';
+import { forSaleMarker, geoOf, onPlot, PlotView, slotPos, usePlantModel } from './scene/plants.ts';
+import { loadModel, loadPlantGeometry } from './scene/models.ts';
 import { createFx } from './scene/fx.ts';
 import { FENCE } from './scene/env.ts';
 import { captureHook, statsOverlay } from './debug.ts';
@@ -93,7 +94,8 @@ async function main() {
   syncWalkers();
   const life: Life = { night: 0, walkers, attention: null, fx };
 
-  // ---- plots ----
+  // ---- plots (crop models swap in the same way as creature models) ----
+  await Promise.all(crops.map(async (c) => { const g = await loadPlantGeometry(c.id); if (g) usePlantModel(c.id, g); }));
   const views: PlotView[] = [];
   const marker = forSaleMarker();
   world.scene.add(marker);
@@ -270,7 +272,7 @@ async function main() {
   });
 
   if (params.has('stats')) statsOverlay(root, world);
-  if (import.meta.env.DEV) captureHook(world, { state, walkers, fx });
+  if (import.meta.env.DEV) captureHook(world, { state, walkers, fx, THREE, specOf, geoOf });
   if (shot) { // settle for 20 simulated seconds (creatures spread out, rain builds, sleepers lie down), then hold one frame
     world.stop();
     document.body.classList.add('shot');

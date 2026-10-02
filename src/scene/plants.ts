@@ -43,7 +43,9 @@ const PLANTS: Record<string, () => THREE.BufferGeometry> = {
   ]),
 };
 const plantGeo = new Map<string, THREE.BufferGeometry>();
-const geoOf = (id: string) => plantGeo.get(id) ?? plantGeo.set(id, PLANTS[id]()).get(id)!;
+export const geoOf = (id: string) => plantGeo.get(id) ?? plantGeo.set(id, PLANTS[id]()).get(id)!;
+/** Swaps a crop's placeholder for a real model (see loadPlantGeometry). Call before the plots are built. */
+export const usePlantModel = (id: string, geo: THREE.BufferGeometry) => void plantGeo.set(id, geo);
 
 const soilGeo = merge([
   part('box', '#a9794f', [0, 0.08, 0], [2.5, 0.16, 2.5]),

@@ -7,7 +7,7 @@ A cozy idle game for your phone: a 3D grassy field where mythical creatures wand
 ```bash
 npm install
 npm run dev      # http://localhost:5174 (use the printed network address on your phone)
-npm test         # type-check plus the economy and crop tests
+npm test         # type-check, the economy and crop tests, and a check of any .glb models
 npm run build    # production build into dist/ (with the service worker)
 ```
 
@@ -37,7 +37,7 @@ DESIGN.md              the full game design document
 
 ## Adding things
 
-- **A crop**: add a row to `src/content/crops.json` and a builder with the same id in `PLANTS` (`src/scene/plants.ts`).
+- **A crop**: add a row to `src/content/crops.json` and a builder with the same id in `PLANTS` (`src/scene/plants.ts`), or drop a `.glb` named for it in `public/models/`.
 - **A creature**: add a row to `src/content/producers.json` and a builder in `SPECS` (`src/scene/creatures.ts`), or drop a `.glb` named for it in `public/models/`.
 - **Tuning**: edit the numbers in `src/content/*.json`; nothing else needs to change.
 
@@ -54,3 +54,5 @@ Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler
 ## Test switches (add to the address)
 
 `?hour=22` night, `?weather=rain`, `?weather=rainbow`, `?q=0|1|2` forces the quality level (2 shadows, 1 none, 0 lower resolution).
+
+`?demo` a full ranch that is never saved, `?stats` a readout of fps, draw calls and triangles, `?shot=corner-day` (also `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`) a frozen, repeatable picture for review.

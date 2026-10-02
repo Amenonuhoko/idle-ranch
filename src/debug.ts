@@ -44,6 +44,12 @@ export function captureHook(world: World, extra: object) {
       await done;
       return post(`${name}.${type.slice(6)}`, new Blob(parts, { type }));
     },
+    /** Saves any object as design/shots/name.glb (used to test the model path with the placeholders). */
+    async exportGlb(name: string, o: object) {
+      const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+      const buf = (await new GLTFExporter().parseAsync(o as never, { binary: true })) as ArrayBuffer;
+      return post(`${name}.glb`, new Blob([buf]));
+    },
     /** Average CPU milliseconds per frame over `n` frames (simulation and draw submission; the GPU's own time is not included). */
     bench(n = 150) {
       world.stop();
