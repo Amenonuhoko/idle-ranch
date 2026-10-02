@@ -178,7 +178,7 @@ async function main() {
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
   const sheet = createSheet(root, (act, d) => {
-    if (prog.handle(act, d) || barn.handle(act, d)) return;
+    if (prog.handle(act, d) || barn.handle(act)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
@@ -197,7 +197,14 @@ async function main() {
   document.querySelector('#tabs [data-nav="creatures"]')!.addEventListener('click', () => prog.openBook());
   barn = setupBarn({
     state, species, cfg: breedCfg, unlocks, sheet, effects: fxs, toast: prog.toast, save: () => save(state),
-    onHatched: (child, isNew) => { prog.hatched(child, isNew); syncWalkers(); fx.hatch(world.barnPoint); hud(); },
+    onHatched: (child, isNew) => {
+      prog.hatched(child, isNew);
+      const before = walkers.length;
+      syncWalkers();
+      walkers.slice(before).find((w) => tag.get(w) === child)?.emerge(world.barnPoint); // the hatchling walks out of the barn door
+      fx.hatch(world.barnPoint);
+      hud();
+    },
   });
   document.querySelector('#tabs [data-nav="breed"]')!.addEventListener('click', () => barn.openBarn());
   document.querySelector('#tabs [data-nav="skills"]')!.addEventListener('click', () => prog.openSkills());
@@ -207,6 +214,41 @@ async function main() {
     if (key !== eggKey) { eggKey = key; world.setBarnEggs(state.eggs.length, ready); }
   };
   syncEggs();
+
+  // ---- breeding in the field: tap one creature, then another; they walk to the barn together and an egg appears ----
+  let picked: Walker | null = null;
+  let pairing = false;
+  const clearPick = () => { picked?.select(false); picked = null; };
+  const tapCreature = (w: Walker) => {
+    w.hop = 1;
+    prog.petted();
+    if (pairing || !barn.unlocked()) return;
+    if (picked === w) { clearPick(); return; }
+    if (!picked) {
+      if (!barn.canStart()) { prog.toast(barn.status()); return; }
+      picked = w;
+      w.select(true);
+      prog.toast('Now tap another creature to pair them.');
+      return;
+    }
+    const first = picked, a = tag.get(first)!, b = tag.get(w)!;
+    clearPick();
+    if (!barn.canPair(a, b)) { prog.toast(a === b ? 'Two of the same kind need two creatures.' : 'You need to own both to pair them.'); return; }
+    pairing = true;
+    first.select(true);
+    w.select(true);
+    const door = world.barnPoint;
+    let arrived = 0;
+    const done = () => { pairing = false; first.select(false); w.select(false); first.release(); w.release(); };
+    const arrive = () => {
+      if (++arrived < 2) return;
+      if (barn.startPair(a, b)) { world.barnHop(); fx.hearts(door); syncEggs(); }
+      done();
+    };
+    first.goTo(door.x - 0.6, door.z + 0.7, arrive);
+    w.goTo(door.x + 0.6, door.z + 0.7, arrive);
+    window.setTimeout(() => { if (pairing) done(); }, 60_000); // safety: never leave them stuck
+  };
 
   // ---- weather: now and then it rains; a rainbow follows ----
   const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0 };
@@ -252,8 +294,8 @@ async function main() {
     life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
     const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker', 'barn', 'tree']);
     if (!hit) return;
-    if (hit.userData.walker) { (hit.userData.walker as Walker).hop = 1; prog.petted(); return; }
-    if (hit.userData.barn) { world.barnHop(); return barn.openBarn(); }
+    if (hit.userData.walker) return tapCreature(hit.userData.walker as Walker);
+    if (hit.userData.barn) { world.barnHop(); if (barn.hatchReady()) return; return prog.toast(barn.status()); }
     // The ranch tree grows with the skills bought (world.setRanchTree). A stub for now: SKILLS replaces the sheet in this line.
     if (hit.userData.tree) { world.treeHop(); return sheet.open(() => '<h2>The ranch tree</h2><p class="soon">It grows as your ranch learns new skills. Skills will open from here soon.</p>'); }
     if (hit.userData.forSale) return openShop('land');

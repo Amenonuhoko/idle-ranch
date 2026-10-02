@@ -171,3 +171,13 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 - **Numbers** (demo ranch, Corner view): 168 draw calls without shadows (167 before the batch, so +0.6%, inside the +15% limit) and 198 with shadows (277 before); 112,000 triangles with shadows (658,000 before). The quality ladder is untouched and still works (`?q=1` shot taken).
 - **Limits.** The paddock and the far trees are outside the sun's shadow area (blob-less: they cast no shadow). The water does not move. The sign text is only readable when zoomed in; from the default view it reads as a sign.
 - **Verified.** `?shot=corner-day`, `corner-night`, `front-day`, `top-day`, `low-day` at 375x812: nothing floats, clips or shows a seam; the tree is found by `world.pick(..., ['tree'])`; no creature stood in the pond after 20 simulated seconds.
+
+## 2026-10-02: breeding moved into the world
+
+Done after the owner rejected the menu version. The 3D session supplied the scene pieces (`Walker.select`, `goTo`, `release`, `emerge`, `fx.hearts`, a gate in the back fence), merged from `3d-batch`.
+
+- **Flow:** tap one creature (a ring appears, a toast says to tap another), tap a second; the pair is checked (you own both; two of a kind need two creatures; the barn has a free egg slot; Breed is unlocked at level 8). Both walk to the barn door (`goTo`, through the back gate), and on arrival the egg starts (`startPair`), the barn hops, hearts float up and the egg shows by the door. Tapping the same creature again cancels. A 60 s safety timer releases them if they never arrive.
+- **Hatching:** the egg glows when ready (and a toast says so); tap the barn to hatch it. The Book gets the new species, and the hatchling walks out of the barn door (`emerge`) with the hatch burst. Tapping the barn with nothing ready says what it is waiting for.
+- **Nothing is consumed or lost.** The egg is only created on arrival, so closing the app mid-walk just sends the creatures back to wandering.
+- **The Breed tab** is now a small status note (how to breed, the egg and its timer, a Hatch button as a fallback). The pair-picking chips are gone.
+- **Verified in the browser** by driving the frames (the preview pane is hidden, so the game loop is paused there): two taps, the pair walked to the barn, "An egg appeared in the barn!", an egg in state; with the egg ready a tap on the barn gave "Hatched: Sun Unicorn!" plus the discovery toast and an eleventh walker. `npm test` passes.
