@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { inked, merge, part, toon, bands } from './toon.ts';
+import { hull, inked, merge, part, toon, bands } from './toon.ts';
 import { glowSprite, glowTexture } from './fx.ts';
 import { orchardPreview } from './plants.ts';
 
@@ -107,7 +107,7 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
         transformed.x += sin(uTime * 1.8 + ph) * position.y * 0.5 * uWind;
         transformed.z += cos(uTime * 1.3 + ph) * position.y * 0.3 * uWind;`);
   };
-  const tuft = merge([part('cone', '#a9c98a', [0, 0.14, 0], [0.05, 0.28, 0.05], [0.1, 0, 0.15]), part('cone', '#9bbf7c', [0.06, 0.1, 0.02], [0.045, 0.2, 0.045], [0, 0, -0.3]), part('cone', '#b5d296', [-0.05, 0.11, -0.03], [0.045, 0.22, 0.045], [0, 0, 0.3])]);
+  const tuft = merge([part('blade', '#a9c98a', [0, 0.14, 0], [0.05, 0.28, 0.05], [0.1, 0, 0.15]), part('blade', '#9bbf7c', [0.06, 0.1, 0.02], [0.045, 0.2, 0.045], [0, 0, -0.3]), part('blade', '#b5d296', [-0.05, 0.11, -0.03], [0.045, 0.22, 0.045], [0, 0, 0.3])]);
   const tufts = new THREE.InstancedMesh(tuft, grassMat, 520);
   for (let i = 0, n = 0; n < 520 && i < 4000; i++) {
     const x = rnd(-11, 11), z = rnd(-12, 13);
@@ -118,7 +118,7 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   scene.add(tufts);
 
   // ---- wildflowers: three colours, one draw call each ----
-  const flowerGeo = (petal: string) => merge([part('cone', '#7fb069', [0, 0.12, 0], [0.016, 0.24, 0.016]), ...[0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.28; return part('oct', petal, [Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [0.05, 0.02, 0.05]); }), part('oct', '#ffd166', [0, 0.275, 0], [0.03, 0.03, 0.03])]);
+  const flowerGeo = (petal: string) => merge([part('blade', '#7fb069', [0, 0.12, 0], [0.016, 0.24, 0.016]), ...[0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.28; return part('oct', petal, [Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [0.05, 0.02, 0.05]); }), part('oct', '#ffd166', [0, 0.275, 0], [0.03, 0.03, 0.03])]);
   for (const petal of ['#f4b6d2', '#ffffff', '#b9a4f0']) {
     const f = new THREE.InstancedMesh(flowerGeo(petal), toon, 60);
     for (let i = 0, n = 0; n < 60 && i < 1000; i++) {
@@ -298,7 +298,8 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
       const s = Math.max(0, Math.min(5, Math.round(stage)));
       if (s === treeStage) return;
       treeStage = s;
-      ranch.geometry = (ranch.children[0] as THREE.Mesh).geometry = treeGeos[s] ??= ranchTree(s);
+      ranch.geometry = treeGeos[s] ??= ranchTree(s);
+      (ranch.children[0] as THREE.Mesh).geometry = hull(ranch.geometry);
       treeHop = 1; // a little shake as it grows
     },
     setEggs(total, ready) { eggs.forEach(({ egg, glow }, i) => { egg.visible = i < total; glow.visible = i < ready; }); },

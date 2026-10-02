@@ -66,5 +66,12 @@ export function gallery(host: HTMLElement) {
     fxState.night = life.night;
     fx.update(dt, t, fxState);
   });
-  if (import.meta.env.DEV) captureHook(world, { walkers });
+  /** Clipping check: plays `sec` seconds of the emote loop and returns the lowest point each creature reached (below 0 is underground). */
+  const lowest = (sec = 14) => {
+    const box = new THREE.Box3(), low = SHOWN.map(() => 0);
+    world.stop();
+    for (let i = 0, t = 0; i < sec * 30; i++) { world.step(1 / 30, (t += 1 / 30), false); walkers.forEach((w, k) => { low[k] = Math.min(low[k], box.setFromObject(w.group, true).min.y); }); }
+    return Object.fromEntries(SHOWN.map((c, k) => [c.id, +low[k].toFixed(3)]));
+  };
+  if (import.meta.env.DEV) captureHook(world, { walkers, lowest });
 }

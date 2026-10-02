@@ -33,6 +33,7 @@ export class Walker {
   /** Seconds left standing still before the next walk (Infinity keeps it in place, as the gallery does). */
   rest = Math.random() * 2;
   private rig = new THREE.Group();
+  private torso: THREE.Object3D = this.rig; // what tilts when it grazes, yawns or stretches (everything but the legs)
   private legs: THREE.Object3D[] = [];
   private wings: { o: THREE.Object3D; side: number }[] = [];
   private ears: { o: THREE.Object3D; side: number }[] = [];
@@ -58,17 +59,21 @@ export class Walker {
       else if (o.name.startsWith('ear_')) this.ears.push({ o, side });
       else if (o.name === 'tail') this.tail = o;
     };
-    if (model) { // a real .glb replaces the placeholder
+    if (model) { // a real .glb replaces the placeholder (it tilts as a whole: its parts are not known)
       this.rig.add(model);
+      this.torso = model;
       model.traverse((o) => { adopt(o); const m = o as THREE.Mesh; if (m.isMesh && m.material !== ink) m.castShadow = true; });
     } else {
-      const body = inked(this.spec.body);
+      const hip = this.spec.hip, body = inked(this.spec.body), torso = this.torso = new THREE.Group();
       body.castShadow = true; // only the body: limbs are small, and each one would be another draw call in the shadow pass
-      this.rig.add(body);
+      body.position.y = -hip; torso.position.y = hip; // the body tilts about hip height, so the legs stay planted and no foot sinks into the ground
+      torso.add(body);
+      this.rig.add(torso);
       for (const l of this.spec.limbs) {
-        const m = l.name === 'tail' ? inked(l.geo) : new THREE.Mesh(l.geo, toon);
-        m.name = l.name; m.position.set(...l.pos);
-        this.rig.add(m);
+        const isLeg = l.name.startsWith('leg_');
+        const m = l.name === 'tail' || l.name.startsWith('wing_') ? inked(l.geo) : new THREE.Mesh(l.geo, toon); // the big parts get an outline
+        m.name = l.name; m.position.set(l.pos[0], l.pos[1] - (isLeg ? 0 : hip), l.pos[2]);
+        (isLeg ? this.rig : torso).add(m);
         adopt(m);
       }
     }
@@ -236,7 +241,7 @@ export class Walker {
     this.rig.rotation.y = this.hop > 0 ? (1 - this.hop) * Math.PI * 2 : 0;
     // grazing: head down, nibbling
     this.graze += ((this.grazing && this.rest > 0 && !asleep ? 1 : 0) - this.graze) * Math.min(1, 6 * dt);
-    this.rig.rotation.x = this.graze * (0.42 + Math.sin(t * 7 + ph) * 0.06) + stretch * 0.22 - yawn * 0.3;
+    this.torso.rotation.x = sp.hops ? 0 : this.graze * (0.42 + Math.sin(t * 7 + ph) * 0.06) + stretch * 0.22 - yawn * 0.3; // a slime has no hips to tilt on: it only squashes
     this.rig.rotation.z = s * amp * (this.bird ? 0.09 : 0.045) + (this.bird ? Math.sin(t * 38) * 0.05 * f : 0); // body roll (a waddle for birds), a shiver in a ruffle
 
     const four = this.legs.length === 4;
@@ -251,7 +256,7 @@ export class Walker {
     if (this.tail) {
       const wag = this.bird ? 0 : Math.sin(t * 16) * 0.55 * f;
       this.tail.rotation.y = asleep ? 0 : Math.sin(t * 2.2 + ph) * 0.14 * (1 - f) + s * 0.25 * amp + wag;
-      this.tail.rotation.x = stretch * 0.3 - yawn * 0.2 + (this.bird ? Math.sin(t * 30) * 0.1 * f : 0);
+      this.tail.rotation.x = stretch * 0.3 + yawn * 0.35 + (this.bird ? Math.sin(t * 30) * 0.1 * f : 0); // lifts as the body leans back, so long plumes clear the ground
     }
     for (const ear of this.ears) ear.o.rotation.x = asleep ? -0.35 : Math.sin(t * 3 + ph + ear.side) * 0.07 + Math.sin(f * Math.PI * 3) * 0.35 * f - yawn * 0.4;
     if (asleep && (this.zT -= dt) <= 0) { this.zT = 2.6; life.fx.zzz(zAt.set(p.x, 1.5, p.z)); }

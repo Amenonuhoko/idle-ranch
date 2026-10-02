@@ -15,8 +15,10 @@ ink.onBeforeCompile = (s) => {
 
 const unit = {
   sph: new THREE.SphereGeometry(1, 12, 8), // 168 triangles: bodies and other big round things
+  ball: new THREE.SphereGeometry(1, 8, 6), // 80: middling round things (snouts, wings)
   dot: new THREE.SphereGeometry(1, 6, 5), // 48: eyes, cheeks, buds, anything small
-  cone: new THREE.ConeGeometry(1, 1, 10, 1, true), // open underneath: the base always sits inside something or on the ground
+  cone: new THREE.ConeGeometry(1, 1, 8), // 16: closed, so its outline is clean where it meets a body (horns, spikes, beaks)
+  blade: new THREE.ConeGeometry(1, 1, 10, 1, true), // 10: open underneath, for the hundreds of grass blades and flower stems that stand on the ground
   cyl: new THREE.CylinderGeometry(1, 1, 1, 8),
   box: new THREE.BoxGeometry(1, 1, 1),
   oct: mergeVertices(new THREE.OctahedronGeometry(1)), // indexed like the others so they can be merged
@@ -38,10 +40,34 @@ export function part(shape: Shape, color: THREE.ColorRepresentation, pos: V3 = [
 
 export const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(parts)!;
 
+const hulls = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** The outline's own copy of a shape. Corners are welded and each gets one averaged normal, lengthened at sharp corners so every
+ *  face still moves out by about the line width. Without this the pushed-out shell tears open at tips and edges (cone points,
+ *  feather rims, box corners) and the outline looks scratchy. Built once per geometry. */
+export function hull(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  let h = hulls.get(geo);
+  if (h) return h;
+  const bare = new THREE.BufferGeometry();
+  bare.setAttribute('position', geo.attributes.position);
+  bare.setIndex(geo.index);
+  h = mergeVertices(bare);
+  h.computeVertexNormals();
+  const pos = h.attributes.position, nor = h.attributes.normal, idx = h.index!, least = new Float32Array(pos.count).fill(1);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), f = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < idx.count; i += 3) { // how squarely each corner's normal faces the flattest of its faces
+    a.fromBufferAttribute(pos, idx.getX(i)); b.fromBufferAttribute(pos, idx.getX(i + 1)); c.fromBufferAttribute(pos, idx.getX(i + 2));
+    f.subVectors(b, a).cross(c.sub(a)).normalize();
+    for (let k = 0; k < 3; k++) { const v = idx.getX(i + k); least[v] = Math.min(least[v], n.fromBufferAttribute(nor, v).dot(f)); }
+  }
+  for (let v = 0; v < pos.count; v++) { n.fromBufferAttribute(nor, v).multiplyScalar(Math.min(1.6, 1 / Math.max(least[v], 0.01))); nor.setXYZ(v, n.x, n.y, n.z); }
+  hulls.set(geo, h);
+  return h;
+}
+
 /** A mesh with its outline attached as a child. */
 export function inked(geo: THREE.BufferGeometry): THREE.Mesh {
   const m = new THREE.Mesh(geo, toon);
-  m.add(new THREE.Mesh(geo, ink));
+  m.add(new THREE.Mesh(hull(geo), ink));
   return m;
 }
 

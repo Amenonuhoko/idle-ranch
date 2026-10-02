@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bands, ink } from './toon.ts';
+import { bands, hull, ink } from './toon.ts';
 import { creatureOf } from './creatures.ts';
 
 const base = import.meta.env.BASE_URL;
@@ -23,7 +23,7 @@ export async function loadModel(id: string): Promise<THREE.Object3D | null> {
   for (const m of meshes) {
     const src = m.material as THREE.MeshStandardMaterial;
     m.material = new THREE.MeshToonMaterial({ color: src.color, vertexColors: !!m.geometry.attributes.color, gradientMap: bands });
-    m.add(new THREE.Mesh(m.geometry, ink));
+    m.add(new THREE.Mesh(hull(m.geometry), ink));
   }
   return root;
 }

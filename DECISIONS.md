@@ -210,6 +210,21 @@ Owner verdicts on the wall so far: item 1 approved, item 2 "tweak" (the phoenix 
 - **Not measured.** GPU time and real phone frame rate. The owner rated smoothness 4 of 5 on their phone before the batch; the scene now asks less of the GPU than it did then.
 - `npm test` and `npm run build` pass.
 
+### Creature model upgrade (owner, in chat: "use the base model as inspiration and add detail, keep it clean, consider clipping issues, make it cute, make it whimsical")
+
+- **Same creatures, more character.** Each species keeps its base shape and palette and gains a few deliberate details:
+  - Moon Slime: a skirt of soft drips where it meets the ground, a small happy mouth with a tongue, a second glint, and its star now bobs on a little stalk.
+  - Ember Drake: a striped tummy, nostrils, one tooth showing, rounded paddle wings with a pale patch of skin, toe pads, and a tail with two spikes and a spade tip.
+  - Pearl Unicorn: a neck, a candy band on the horn, a forelock, a mane of three curls, white ears with pink insides, a longer curled tail and a gold star on each flank.
+  - Cinder Phoenix, Fire Chick, Ember Rooster: a bib of chest feathers each; otherwise as the owner approved them.
+  - The six variants follow automatically (same builders, their own palettes).
+- **Clean outlines.** The outline used to be the same mesh pushed out along its normals; at sharp tips and edges (cone points, feather rims, box corners) that shell tore open and looked scratchy. The outline now has its own copy of each shape with welded corners and one averaged normal per corner, lengthened at sharp corners (`hull` in `toon.ts`). Horns, spikes, feathers, fences and plots all outline cleanly. Cones on creatures are closed again; only grass blades and flower stems use the open kind. Wings are outlined now, like tails.
+- **Clipping.** (1) Grazing, yawning and stretching used to tilt the whole creature about its feet, which pushed the front or back feet about 15 cm into the ground. The body now tilts about hip height (`Spec.hip`) and the legs stay planted. (2) The tail lifts as a creature leans back to yawn, so the phoenix's long plumes no longer dip under the ground. (3) Slimes no longer tilt at all (they have no hips), they only squash. (4) Design rule for parts: moving parts start at the body's surface and point away from it, and flat parts are thin plates in the plane they swing in. A first try at three-panel bat wings and fin ears on the drake broke that (flat diamonds read as clutter from the side) and was replaced by the rounded paddle wing; the fin ears were dropped.
+- **Check.** In `?gallery`, `__ranch.lowest(14)` plays the whole emote loop and reports the lowest point each creature reaches: 0.6 to 2.4 cm below the ground for the legged ones (the rim of a tilted leg), 4 to 5 cm for slimes (their flat base, by design). Nothing visible.
+- **Cost.** 1,032 to 1,456 triangles per creature (budget 1,500; a new 80-triangle `ball` shape pays for rounder snouts and wings). Demo ranch, Corner view: 178 draw calls with shadows (177 before the upgrade), 144 without (143 before), 110,000 triangles (100,000 before).
+- **Verified.** Close-ups of every species from the front and back, the twelve-creature gallery, `?shot=corner-day` at game size, and a 14.5 s video of the emote loop.
+- **Limits.** Still placeholders made from primitives, not sculpted models. Details such as the tooth and nostrils only show close up (Book, gallery), not at the 50 px game size.
+
 ## 2026-10-02: owner feedback on breeding, skill tree, and publishing
 
 - **Breeding feedback (wall card, rejected):** "its too much in the menu and not in the game". Breeding will become an in-world interaction: tap one creature (a ring and a bounce), tap a second, the two walk to the barn, hearts, an egg appears by the door, it glows when ready, tap the barn to hatch and the new creature pops out. The Breed tab shrinks to a small status note. The scene side (select ring, walk-to, hearts, emerge) is requested from the 3D session; the logic in `src/game/breeding.ts` stays. The pair-picking sheet in `src/breeding-ui.ts` stays until the world version replaces it. Egg wait scored 3 of 5 (about right).
