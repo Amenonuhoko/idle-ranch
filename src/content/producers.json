@@ -85,5 +85,23 @@
     "baseIncome": 1,
     "growth": 1.12,
     "bred": true
+  },
+  {
+    "id": "fire_chick",
+    "name": "Fire Chick",
+    "kind": "fire_chick",
+    "baseCost": 1000000,
+    "baseIncome": 80,
+    "growth": 1.12,
+    "bred": true
+  },
+  {
+    "id": "ember_rooster",
+    "name": "Ember Rooster",
+    "kind": "ember_rooster",
+    "baseCost": 1000000,
+    "baseIncome": 700,
+    "growth": 1.12,
+    "bred": true
   }
 ]
