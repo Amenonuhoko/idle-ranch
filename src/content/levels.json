@@ -1,0 +1,6 @@
+{
+  "crops": { "daisy": 1, "strawberry": 3, "pumpkin": 6, "sunflower": 10 },
+  "producers": { "slime": 1, "drake": 2, "unicorn": 5, "phoenix": 9 },
+  "features": { "goals": 1, "book": 2, "skills": 5, "breeding": 8, "retire": 15 },
+  "plots": { "base": 4, "perLevel": 1 }
+}

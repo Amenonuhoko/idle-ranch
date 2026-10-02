@@ -8,6 +8,8 @@ import { autoHarvest, buyPlot, cropOf, isRipe, MAX_PLOTS, plant, plotsRate, prog
 import { fmt, fmtRate } from './game/format.ts';
 import { load, save } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
+import { setupProgress, unlocks } from './progress-ui.ts';
+import { plotCap, unlockLevel } from './game/progress.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
 import { Walker, type Life } from './scene/walker.ts';
@@ -45,7 +47,16 @@ async function main() {
   const host = document.getElementById('stage')!;
   const state: State = load(() => newState(producers, config, Date.now()));
   const live = { ...config, offlineEfficiency: 1 }; // while playing, harvests pay in full
-  const ctx: Ctx = { state, producers, crops, now: Date.now };
+  let prog!: ReturnType<typeof setupProgress>; // ranch level, goals and celebrations (progress-ui.ts), created once the sheet exists
+  const ctx: Ctx = {
+    state, producers, crops, now: Date.now,
+    gate: {
+      producer: (id) => (prog.isProducerUnlocked(id) ? 0 : unlockLevel(unlocks.producers, id)),
+      crop: (id) => (prog.isCropUnlocked(id) ? 0 : unlockLevel(unlocks.crops, id)),
+      plotCap: () => prog.plotCap(),
+      plotLevel: (n) => { let l = 1; while (plotCap(unlocks, l) < n && l < 50) l++; return l; },
+    },
+  };
   const rate = () => totalIncome(producers, state) + plotsRate(crops, state);
 
   const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3) || Math.abs(x) > FENCE.x + 0.5);
@@ -127,17 +138,21 @@ async function main() {
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
   const sheet = createSheet(root, (act, d) => {
+    if (prog.handle(act, d)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
-      buy(producers, state, p.id, d.k === 'max' ? maxAffordable(p, state.owned[p.id] ?? 0, state.coins) : Number(d.k));
+      if (!prog.isProducerUnlocked(p.id)) return;
+      const bought = buy(producers, state, p.id, d.k === 'max' ? maxAffordable(p, state.owned[p.id] ?? 0, state.coins) : Number(d.k));
+      if (bought > 0) prog.creaturesBought(bought);
       syncWalkers();
     } else if (act === 'plot') {
-      if (buyPlot(state, Date.now())) { syncPlots(); save(state); hud(); openPlot(state.plots.length - 1); return; }
-    } else if (act === 'plant') plant(state, crops, Number(d.i), d.crop!, Date.now());
+      if (buyPlot(state, Date.now(), prog.plotCap())) { prog.plotBought(); syncPlots(); save(state); hud(); openPlot(state.plots.length - 1); return; }
+    } else if (act === 'plant') { if (prog.isCropUnlocked(d.crop!) && plant(state, crops, Number(d.i), d.crop!, Date.now())) prog.planted(); }
     else if (act === 'edit') { openPlot(Number(d.i)); return; }
     save(state); hud(); sheet.refresh();
   });
+  prog = setupProgress({ root, state, crops, producers, sheet, rate, save: () => save(state), hud });
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
 
   // ---- weather: now and then it rains; a rainbow follows ----
@@ -162,9 +177,10 @@ async function main() {
     state.plots.forEach((p, i) => {
       const cr = cropOf(crops, p);
       if (!cr) return;
-      const g = autoHarvest(p, cr, now, cfg);
-      gain += g;
-      if (g > 0 && !offline) harvestFx(i, g, false);
+      const h = autoHarvest(p, cr, now, cfg);
+      gain += h.coins;
+      if (h.cycles > 0) prog.harvested(cr, h.cycles, false);
+      if (h.coins > 0 && !offline) harvestFx(i, h.coins, false);
     });
     state.coins += gain; state.lifetime += gain; state.t = now;
     if (offline && dt > 60_000 && gain > 0) sheet.welcome(gain, dt);
@@ -187,6 +203,7 @@ async function main() {
     if (cr && isRipe(p, cr, Date.now())) {
       const g = tapHarvest(p, cr, Date.now());
       state.coins += g; state.lifetime += g;
+      prog.harvested(cr, 1, true);
       harvestFx(i, g, true);
       save(state); hud();
     } else openPlot(i);
@@ -242,7 +259,7 @@ async function main() {
       views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt);
     });
     acc += dt; saveAcc += dt;
-    if (acc > 0.25) { acc = 0; hud(); if (sheet.isOpen()) sheet.refresh(); }
+    if (acc > 0.25) { acc = 0; hud(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }
   });
 
