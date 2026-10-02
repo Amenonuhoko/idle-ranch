@@ -3,18 +3,20 @@ export interface Producer {
   id: string;
   name: string;
   kind: string; // creature art key
-  stop: string; // ranch stop this producer belongs to
   baseCost: number;
   baseIncome: number; // coins per second for one unit
   growth: number; // cost multiplier per unit owned
   start?: number; // units owned in a new game
 }
+/** A bought piece of land. `crop` null = bare soil; `plantedAt` (ms epoch) restarts on every harvest. */
+export interface Plot { crop: string | null; plantedAt: number }
 export interface State {
   v: 1;
   t: number; // ms epoch of the last update
   coins: number;
   lifetime: number;
   owned: Record<string, number>;
+  plots: Plot[];
 }
 export interface Config { startCoins: number; offlineCapHours: number; offlineEfficiency: number }
 
@@ -44,7 +46,7 @@ export const incomeOf = (p: Producer, owned: number) => owned * p.baseIncome * m
 export const totalIncome = (ps: Producer[], s: State) => ps.reduce((a, p) => a + incomeOf(p, s.owned[p.id] ?? 0), 0);
 
 export function newState(ps: Producer[], cfg: Config, now: number): State {
-  return { v: 1, t: now, coins: cfg.startCoins, lifetime: 0, owned: Object.fromEntries(ps.map((p) => [p.id, p.start ?? 0])) };
+  return { v: 1, t: now, coins: cfg.startCoins, lifetime: 0, owned: Object.fromEntries(ps.map((p) => [p.id, p.start ?? 0])), plots: [] };
 }
 
 /** Buys up to k units (fewer if unaffordable). Returns how many were bought. */

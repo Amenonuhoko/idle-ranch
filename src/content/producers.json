@@ -1,6 +1,6 @@
 [
-  { "id": "slime", "name": "Moon Slime", "kind": "slime", "stop": "Ember Roost", "baseCost": 10, "baseIncome": 0.2, "growth": 1.12, "start": 1 },
-  { "id": "drake", "name": "Ember Drake", "kind": "dragon", "stop": "Dragon Den", "baseCost": 110, "baseIncome": 2, "growth": 1.12 },
-  { "id": "unicorn", "name": "Pearl Unicorn", "kind": "unicorn", "stop": "Unicorn Meadow", "baseCost": 1200, "baseIncome": 22, "growth": 1.12 },
-  { "id": "phoenix", "name": "Cinder Phoenix", "kind": "phoenix", "stop": "Ember Roost", "baseCost": 13000, "baseIncome": 240, "growth": 1.12 }
+  { "id": "slime", "name": "Moon Slime", "kind": "slime", "baseCost": 10, "baseIncome": 0.2, "growth": 1.12, "start": 1 },
+  { "id": "drake", "name": "Ember Drake", "kind": "dragon", "baseCost": 110, "baseIncome": 2, "growth": 1.12 },
+  { "id": "unicorn", "name": "Pearl Unicorn", "kind": "unicorn", "baseCost": 1200, "baseIncome": 22, "growth": 1.12 },
+  { "id": "phoenix", "name": "Cinder Phoenix", "kind": "phoenix", "baseCost": 13000, "baseIncome": 240, "growth": 1.12 }
 ]

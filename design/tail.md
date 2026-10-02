@@ -142,7 +142,7 @@ Each milestone ends in a wall card (accept, redo or reject) before the next begi
 
 Generated from the wall by `build.py answers`. Open items show the recommendation that applies by default.
 
-## Appendix I: Locked art direction (confirmed on the wall, 2026-10-02)
+## Appendix I: Locked 2D art direction (confirmed on the wall, 2026-10-02; superseded by appendix J)
 
 | Decision | Value |
 |---|---|
@@ -156,3 +156,27 @@ Generated from the wall by `build.py answers`. Open items show the recommendatio
 | Creature Book | Grid of cards (3 columns, silhouettes for unfound); tapping opens a field-guide page with breeding hints |
 
 Reference mockups: `design/mockups/out/ranch-day.png`, `ranch-night.png`. Source: `design/mockups/gen.py`.
+
+## Appendix J: 3D grassy field (supersedes appendix I, 2026-10-02)
+
+The ranch is now a 3D scene. The flat path map and the Pixi renderer are retired. Reasoning and the running log are in `DECISIONS.md`.
+
+| Decision | Value |
+|---|---|
+| Engine | three.js 0.186 (same version as the owner's `feather`), WebGL, no shadow maps |
+| View | Fixed 3/4 camera, 40 degrees above the ground, field fitted to the phone width; drag pans slightly |
+| Look | Peach and lavender palette, three-band cel shading, inked outlines (back faces pushed out along normals), blob shadows |
+| Field | Grass plane with a tiling mottled texture, 520 instanced grass tufts, 12 instanced trees, a pond, four lanterns that light at night |
+| Creatures | Placeholder models built from primitives (slime, drake, unicorn, phoenix). They wander, rest, hop when tapped; legs swing with distance walked, wings flap. Real `.glb` models from the modeler replace them by id (`public/models/<id>.glb`) |
+| Land | Shop, Land tab: plots cost 50 x 1.5^n coins, up to 12, filled from the middle row outward. The next free slot shows a dashed "+" square; tapping it opens the shop |
+| Crops | Daisy, Strawberry, Pumpkin, Sunflower (two fruits, two flowers), values in `src/content/crops.json` |
+| Harvest | Tap a ripe plot for an instant harvest, 25% more. Untouched, a ripe crop is harvested automatically 10 s later and the plot replants itself, also while the app is closed (offline cap 12 h) |
+| Mobile budget | 30 fps cap, pixel ratio at most 2, at most 3 visible creatures per kind, shared geometries, instanced grass and trees, render loop stops when hidden. First load about 170 KB of script gzipped, 706 KB precached in total |
+
+### Model contract for the modeler (project `model-pipeline`)
+
+`public/models/<id>.glb` for drake, unicorn, phoenix, slime, daisy, strawberry, pumpkin, sunflower. +Y up, facing +Z, feet at the origin, flat colours or vertex colours, no textures, uncompressed. Creatures: 1500 triangles or fewer; crops 400 or fewer. Animated nodes named `leg_fl`, `leg_fr`, `leg_bl`, `leg_br` (or `leg_l`, `leg_r` for the phoenix) and `wing_l`, `wing_r`, with pivots at the joints. The game dresses them in toon shading and an outline itself.
+
+### Not built yet (next candidates)
+
+Breeding, the skill tree, the Creature Book screen, crop models from `.glb` (crops still use the placeholder shapes), a pinch-to-zoom camera, and the font choice.

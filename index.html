@@ -50,6 +50,17 @@
     .welcome .gain { font-size: 30px; font-weight: 800; color: var(--accent); margin: 8px 0 16px; }
     .collect { width: 100%; flex: none; font-size: 17px; font-weight: 800; padding: 12px; }
     .soon { color: var(--muted); }
+    .seg { display: flex; background: var(--g2); border-radius: 14px; padding: 3px; margin-bottom: 12px; }
+    .seg button { flex: 1; border: 0; border-radius: 11px; padding: 9px; background: none; font: inherit; font-weight: 700; color: var(--text); }
+    .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 4px #0002; }
+    h3 { margin: 14px 0 8px; font-size: 14px; color: var(--muted); }
+    .plotrow { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: var(--card); border-radius: 14px;
+      padding: 12px; margin-bottom: 8px; font: inherit; color: var(--text); text-align: left; min-height: 44px; }
+    .plotrow span { color: var(--muted); font-size: 12.5px; }
+    .tag { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--g2); border-radius: 8px; padding: 1px 7px; margin-left: 4px; }
+    .pop { position: absolute; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; font-weight: 900; font-size: 18px; color: #fff;
+      text-shadow: 0 2px 0 #5b4636, 0 0 6px #5b4636, 0 0 2px #5b4636; animation: floatup 1s ease-out forwards; }
+    @keyframes floatup { to { transform: translate(-50%, -150%); opacity: 0; } }
   </style>
 </head>
 <body>
@@ -61,11 +72,11 @@
       <div class="pill muted" id="clock">Day</div>
     </div>
     <nav id="tabs" aria-label="Main">
-      <button aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
+      <button aria-current="page" data-nav="ranch"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
       <button disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/><path d="M8 6 6 3M16 6l2-3"/></svg>Creatures</button>
       <button disabled><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Breed</button>
       <button disabled><svg viewBox="0 0 24 24"><path d="M12 21V11M12 11 7 6M12 11l5-5M12 16l-4-3M12 16l4-3"/><circle cx="7" cy="5" r="1.6"/><circle cx="17" cy="5" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/></svg>Skills</button>
-      <button disabled><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button>
+      <button data-nav="shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button>
     </nav>
   </div>
   <script type="module" src="/src/main.ts"></script>

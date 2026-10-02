@@ -1,0 +1,46 @@
+# Idle Ranch
+
+A cozy idle game for your phone: a 3D grassy field where mythical creatures wander, you buy plots of land to grow fruit and flowers, and the ranch keeps earning while the app is closed. Installable PWA, works offline.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5174 (use the printed network address on your phone)
+npm test         # type-check plus the economy and crop tests
+npm run build    # production build into dist/ (with the service worker)
+```
+
+Add `?hour=22` to the address to preview night.
+
+## How it plays
+
+- Coins come from **creatures** (buy more in Shop, Creatures) and from **crops**.
+- **Shop, Land**: buy plots, then plant a flower or fruit on each. A plot replants itself after every harvest.
+- **Tap a ripe plot** (a gold star floats above it) for an instant harvest worth 25% more; otherwise it harvests itself 10 seconds after ripening.
+- Close the app and come back: offline earnings (up to 12 hours) show in a welcome sheet.
+
+## Where things are
+
+```
+src/main.ts            wiring: state, input, loop
+src/game/              pure logic (economy.ts, crops.ts, save.ts, format.ts), no DOM
+src/scene/             three.js: world.ts (field, camera, light), creatures.ts, plants.ts, toon.ts, models.ts
+src/ui/                bottom sheets (sheet.ts) and their HTML (views.ts)
+src/content/           producers.json, crops.json, game.json: all tuning numbers
+public/models/         .glb models from the modeler (optional, placeholders are used when missing)
+design/                design doc sources (build.py renders ../DESIGN.md), mockups, art tokens
+scripts/economy-test.ts   the tests `npm test` runs
+DECISIONS.md           what was decided and why, newest first
+DESIGN.md              the full game design document
+```
+
+## Adding things
+
+- **A crop**: add a row to `src/content/crops.json` and a builder with the same id in `PLANTS` (`src/scene/plants.ts`).
+- **A creature**: add a row to `src/content/producers.json` and a builder in `SPECS` (`src/scene/creatures.ts`), or drop a `.glb` named for it in `public/models/`.
+- **Tuning**: edit the numbers in `src/content/*.json`; nothing else needs to change.
+
+## Hosting
+
+Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler.jsonc`, `.github/workflows/check.yml`). Not connected yet.

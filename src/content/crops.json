@@ -1,0 +1,6 @@
+[
+  { "id": "daisy", "name": "Daisy", "kind": "flower", "seedCost": 5, "growSec": 20, "yield": 8 },
+  { "id": "strawberry", "name": "Strawberry", "kind": "fruit", "seedCost": 60, "growSec": 40, "yield": 110 },
+  { "id": "pumpkin", "name": "Pumpkin", "kind": "fruit", "seedCost": 700, "growSec": 80, "yield": 1500 },
+  { "id": "sunflower", "name": "Sunflower", "kind": "flower", "seedCost": 8000, "growSec": 150, "yield": 30000 }
+]
