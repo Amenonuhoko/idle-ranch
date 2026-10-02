@@ -22,6 +22,8 @@ const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 export interface Fx {
   /** Petals, berries and sparkles flying out of a harvest. */
   burst(at: THREE.Vector3, colors: number[], n: number): void;
+  /** A few hearts floating up (two creatures pairing). */
+  hearts(at: THREE.Vector3): void;
   /** An egg hatching: shell bits and sparkles. */
   hatch(at: THREE.Vector3): void;
   footprint(x: number, z: number, yaw: number): void;
@@ -50,14 +52,28 @@ export function createFx(scene: THREE.Scene): Fx {
   scene.add(prints);
   let fi = 0, side = 1;
 
-  // ---- sleepy Zs ----
-  const zc = document.createElement('canvas');
-  zc.width = zc.height = 64;
-  const zg = zc.getContext('2d')!;
-  zg.font = 'bold 52px sans-serif'; zg.fillStyle = '#ffffff'; zg.strokeStyle = '#5b4636'; zg.lineWidth = 6; zg.textAlign = 'center'; zg.textBaseline = 'middle';
-  zg.strokeText('Z', 32, 34); zg.fillText('Z', 32, 34);
-  const zTex = new THREE.CanvasTexture(zc);
-  const zs = Array.from({ length: 6 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return { s, age: 9 }; });
+  // ---- sleepy Zs and hearts: small pools of sprites that drift up and fade ----
+  const floaters = (glyph: string, fill: string, n: number) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    g.font = 'bold 52px sans-serif'; g.fillStyle = fill; g.strokeStyle = '#5b4636'; g.lineWidth = 6; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeText(glyph, 32, 34); g.fillText(glyph, 32, 34);
+    const tex = new THREE.CanvasTexture(c);
+    return Array.from({ length: n }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return { s, age: 9 }; });
+  };
+  const zs = floaters('Z', '#ffffff', 6), hearts = floaters('\u2665', '#ff8fb0', 6);
+  const drift = (pool: typeof zs, dt: number) => {
+    for (const z of pool) {
+      if (!z.s.visible) continue;
+      z.age += dt;
+      if (z.age > 2.2) { z.s.visible = false; continue; }
+      if (z.age < 0) continue; // waiting its turn
+      z.s.position.y += dt * 0.5; z.s.position.x += Math.sin(z.age * 3) * dt * 0.2;
+      z.s.scale.setScalar(0.35 + z.age * 0.12);
+      (z.s.material as THREE.SpriteMaterial).opacity = 1 - z.age / 2.2;
+    }
+  };
 
   // ---- fireflies: glowing points drifting around at night ----
   const FF = 30;
@@ -106,6 +122,9 @@ export function createFx(scene: THREE.Scene): Fx {
       }
       gems.instanceColor!.needsUpdate = true;
     },
+    hearts(at) { // a little cluster, each starting a moment after the last
+      hearts.forEach((h, i) => { h.age = -i * 0.12; h.s.position.set(at.x + (Math.random() - 0.5) * 0.9, at.y + Math.random() * 0.4, at.z + (Math.random() - 0.5) * 0.9); h.s.scale.setScalar(0.01); (h.s.material as THREE.SpriteMaterial).opacity = 0; h.s.visible = true; });
+    },
     hatch(at) { this.burst(at, [0xfff4e0, 0xffffff, 0xffd166, 0xf4b6d2, 0xb9a4f0], 26); },
     footprint(x, z, yaw) {
       const f = fp[fi++ % F];
@@ -135,14 +154,7 @@ export function createFx(scene: THREE.Scene): Fx {
       }
       prints.instanceMatrix.needsUpdate = true;
 
-      for (const z of zs) {
-        if (!z.s.visible) continue;
-        z.age += dt;
-        if (z.age > 2.2) { z.s.visible = false; continue; }
-        z.s.position.y += dt * 0.5; z.s.position.x += Math.sin(z.age * 3) * dt * 0.2;
-        z.s.scale.setScalar(0.35 + z.age * 0.12);
-        (z.s.material as THREE.SpriteMaterial).opacity = 1 - z.age / 2.2;
-      }
+      drift(zs, dt); drift(hearts, dt);
 
       ffMat.opacity = Math.max(0, (o.night - 0.35) * 1.5) * (1 - o.rain);
       fireflies.visible = ffMat.opacity > 0.01;

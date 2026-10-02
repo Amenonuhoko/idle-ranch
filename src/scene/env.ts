@@ -4,6 +4,8 @@ import { glowSprite, glowTexture } from './fx.ts';
 import { orchardPreview } from './plants.ts';
 
 export const FENCE = { x: 7.3, z0: -8.7, z1: 9.2, gate: 1.5 };
+/** Where the gap in the back fence is (x): in front of the barn door, so creatures can walk to the barn. */
+export const BACK_GATE = -4.4;
 export const POND = { x: -5.2, z: 7, rx: 1.9, rz: 1.3 };
 /** Centre and half-size of the roped-off second paddock (visible at the top of the Corner view). */
 export const PADDOCK = { x: -14, z: -17, hx: 5.8, hz: 3.4 };
@@ -97,15 +99,15 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
     for (let i = 0; i <= n; i++) post(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n);
     rail(x0, z0, x1, z1);
   };
-  run(-F.x, F.z0, F.x, F.z0); run(-F.x, F.z0, -F.x, F.z1); run(F.x, F.z0, F.x, F.z1);
+  run(-F.x, F.z0, BACK_GATE - 1.1, F.z0); run(BACK_GATE + 1.1, F.z0, F.x, F.z0); run(-F.x, F.z0, -F.x, F.z1); run(F.x, F.z0, F.x, F.z1);
   run(-F.x, F.z1, -F.gate, F.z1); run(F.gate, F.z1, F.x, F.z1);
   const fence = inked(merge(fp));
   fence.castShadow = true;
   scene.add(fence);
 
   // ---- stepping stones from the gate to the plots ----
-  const stones = new THREE.InstancedMesh(merge([part('cyl', '#c9c1cf', [0, 0.04, 0], [0.5, 0.08, 0.4])]), toon, 5);
-  [[0.1, 8.7], [-0.2, 7.8], [0.2, 6.9], [-0.1, 6.1], [0.15, 5.4]].forEach(([x, z], i) => stones.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0, z), q.setFromEuler(e.set(0, rnd(0, 3), 0)), new THREE.Vector3(1, 1, 1))));
+  const stones = new THREE.InstancedMesh(merge([part('cyl', '#c9c1cf', [0, 0.04, 0], [0.5, 0.08, 0.4])]), toon, 8);
+  [[0.1, 8.7], [-0.2, 7.8], [0.2, 6.9], [-0.1, 6.1], [0.15, 5.4], [BACK_GATE + 0.1, -8.1], [BACK_GATE - 0.15, -9], [BACK_GATE + 0.1, -9.9]].forEach(([x, z], i) => stones.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0, z), q.setFromEuler(e.set(0, rnd(0, 3), 0)), new THREE.Vector3(1, 1, 1))));
   scene.add(stones);
 
   // ---- trees: sides and corners, leaving the back clear for the barn and windmill ----

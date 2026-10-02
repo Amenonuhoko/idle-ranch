@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { ink, inked, toon } from './toon.ts';
 import { shadowGeo, shadowMat, specOf, wrap, type Spec } from './creatures.ts';
 
-export interface Field { minX: number; maxX: number; minZ: number; maxZ: number; blocked: (x: number, z: number) => boolean }
+export interface Field {
+  minX: number; maxX: number; minZ: number; maxZ: number; blocked: (x: number, z: number) => boolean;
+  /** The gap in the back fence. A creature sent to (or coming back from) somewhere behind the fence walks through it. */
+  backGate?: [number, number];
+}
 
 /** What a creature can see of the world each frame. */
 export interface Life {
@@ -15,6 +19,8 @@ export interface Life {
 
 type Emote = '' | 'stretch' | 'yawn';
 const zAt = new THREE.Vector3();
+const ringGeo = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, depthWrite: false });
 
 /** One wandering creature: walks to a spot, rests (grazes, watches a neighbour, fidgets, or looks at a tap), repeats.
  *  It yawns and settles down at night, stretches when it wakes, hops when tapped and cheers when a plot nearby is harvested.
@@ -38,6 +44,9 @@ export class Walker {
   private amp = 0; // how much it is walking, eased 0 to 1, so legs and bob start and stop softly
   private emote: Emote = ''; private emoteT = 0; private emoteLen = 1;
   private fidgetT = 0; private fidgetIn = 2 + Math.random() * 5; private cheerIn = 0;
+  private path: [number, number][] = []; private hold = false; private onArrive: (() => void) | null = null; // being sent somewhere (goTo)
+  private ring: THREE.Mesh | null = null;
+  private born = 1; // 0 to 1 while popping into the world (emerge)
 
   constructor(kind: string, private field: Field, model?: THREE.Object3D) {
     this.kind = kind;
@@ -80,6 +89,45 @@ export class Walker {
   /** Its idle habit right now: tail wag (drake, unicorn), feather ruffle (phoenix) or jiggle (slime). */
   fidget() { this.fidgetT = 1; }
 
+  /** Marks it as chosen: a gold ring on the ground and a little bounce. */
+  select(on: boolean) {
+    if (on && !this.ring) {
+      this.ring = new THREE.Mesh(ringGeo, ringMat);
+      this.ring.position.y = 0.04;
+      this.ring.scale.setScalar(this.spec.radius * this.spec.size * 1.25);
+      this.ring.userData.walker = this;
+      this.group.add(this.ring);
+    }
+    if (this.ring) this.ring.visible = on;
+    if (on && !this.sleeping) this.hop = Math.max(this.hop, 0.55);
+  }
+
+  /** Sends it to a point: it wakes, walks there (round plots, through the back gate if the point is behind the fence), then waits
+   *  there and calls `onArrive`. `release` lets it wander again. */
+  goTo(x: number, z: number, onArrive?: () => void) {
+    this.sleeping = false; this.emote = ''; this.grazing = false;
+    this.route(x, z);
+    this.hold = true; this.onArrive = onArrive ?? null;
+  }
+  /** Back to normal wandering (walking back in through the gate first if it is outside the field). */
+  release() {
+    this.hold = false; this.onArrive = null; this.path.length = 0; this.rest = 0.4;
+    const g = this.field.backGate;
+    if (g && this.group.position.z < g[1]) this.path.push([g[0], g[1]], [g[0], g[1] + 1.2]);
+  }
+  /** Pops into the world at `from` (growing from nothing with a hop), then walks into the field. */
+  emerge(from: THREE.Vector3) {
+    this.group.position.set(from.x, 0, from.z);
+    this.born = 0; this.hop = 1; this.sleeping = false;
+    this.release();
+  }
+  private route(x: number, z: number) {
+    const g = this.field.backGate;
+    this.path.length = 0;
+    if (g && (z < g[1]) !== (this.group.position.z < g[1])) this.path.push([g[0], g[1]]);
+    this.path.push([x, z]);
+  }
+
   private play(e: Emote, len: number) { this.emote = e; this.emoteT = 0; this.emoteLen = len; this.grazing = false; this.rest = Math.max(this.rest, len + 0.3); }
 
   private place() {
@@ -106,7 +154,7 @@ export class Walker {
 
     // night and morning: a sit-and-yawn before sleeping (the next time it rests), a stretch after waking when the sun is well up
     if (this.sleeping && life.night < 0.4) { this.sleeping = false; this.rest = 1 + Math.random() * 2; this.play('stretch', 1.3); }
-    if (!this.sleeping && !this.emote && life.night > 0.65 && this.rest > 0) this.play('yawn', 1.9);
+    if (!this.sleeping && !this.emote && life.night > 0.65 && this.rest > 0 && !this.path.length && !this.hold) this.play('yawn', 1.9);
     if (this.emote && (this.emoteT += dt / this.emoteLen) >= 1) { if (this.emote === 'yawn') this.sleeping = true; this.emote = ''; }
     if (this.cheerIn > 0 && (this.cheerIn -= dt) <= 0 && !this.sleeping) this.hop = 1;
 
@@ -121,7 +169,23 @@ export class Walker {
       }
     }
 
-    if (this.sleeping) { /* stays put */ }
+    if (this.path.length) { // sent somewhere: straight there, sliding along any plot in the way
+      const g = this.path[0], dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz);
+      if (d < 0.25) {
+        this.path.shift();
+        if (!this.path.length) { if (this.hold) this.rest = Infinity; const cb = this.onArrive; this.onArrive = null; cb?.(); }
+      } else {
+        const step = Math.min(d, sp.speed * 1.5 * dt), nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
+        if (!this.field.blocked(nx, nz)) { p.x = nx; p.z = nz; }
+        else if (!this.field.blocked(nx, p.z) && Math.abs(dx) > 0.02) p.x += Math.sign(dx) * step;
+        else if (!this.field.blocked(p.x, nz) && Math.abs(dz) > 0.02) p.z += Math.sign(dz) * step;
+        else { p.x = nx; p.z = nz; }
+        moving = true; this.walked += step;
+        this.turnTo(Math.atan2(dx, dz), dt);
+        this.printAcc += step;
+        if (this.printAcc > 0.55) { this.printAcc = 0; life.fx.footprint(p.x, p.z, this.group.rotation.y); }
+      }
+    } else if (this.sleeping) { /* stays put */ }
     else if (this.rest > 0) {
       this.rest -= dt;
       if (t < this.lookUntil) this.turnTo(this.heading, dt);
@@ -165,7 +229,9 @@ export class Walker {
       sx = sz = 1 - Math.abs(s) * 0.05 * amp - j * 0.6;
     }
     sz += stretch * 0.16; sy += yawn * 0.07 - stretch * 0.1; sx += yawn * 0.05; // stretch: long and low. yawn: sits back and puffs up
-    this.rig.scale.set(sx, sy, sz).multiplyScalar(sp.size);
+    if (this.born < 1) this.born = Math.min(1, this.born + dt / 0.5);
+    this.rig.scale.set(sx, sy, sz).multiplyScalar(sp.size * this.born);
+    if (this.ring?.visible) this.ring.rotation.y = t * 1.5;
     this.rig.position.y = y + Math.sin(this.hop * Math.PI) * 0.8;
     this.rig.rotation.y = this.hop > 0 ? (1 - this.hop) * Math.PI * 2 : 0;
     // grazing: head down, nibbling

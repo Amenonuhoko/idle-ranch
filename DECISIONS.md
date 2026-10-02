@@ -139,3 +139,10 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 - **Fewer draw calls.** The four plants of a plot are one instanced mesh instead of four meshes, in the main pass and the shadow pass. Demo ranch, Corner view: 154 draw calls with shadows (277 before the batch), 122 without (167 before); 88,000 triangles.
 - **Limits.** The sprout is the same for every crop. The orchard is outside the sun's shadow area, so its trees cast no shadow. Growing plants are redrawn only when their size changes; ripe ones every frame (four small matrices per plot).
 - **Verified.** `?shot=crops`, `?shot=corner-day` and `?shot=rain` at 375x812: each crop shows three clearly different silhouettes; wet soil reads at a glance.
+
+### In-world breeding hooks (at the breeding session's request, after the owner said breeding was "too much in the menu and not in the game")
+
+- `Walker.select(on)`: a gold ring under the creature and a small bounce. `Walker.goTo(x, z, onArrive?)`: it wakes, walks there at 1.5x speed (sliding round plots), waits, and calls back; `Walker.release()` lets it wander again. `Walker.emerge(from)`: a new creature grows from nothing at a point with a hop, then walks into the field. `fx.hearts(at)`: six hearts drifting up.
+- **A back gate.** The back fence now has a gap in front of the barn door (`BACK_GATE`, with three stepping stones), and `FIELD.backGate` routes any walk that crosses the back fence through it, so creatures never walk through the fence on their way to the barn or back.
+- The Zs and hearts share one small sprite-pool helper in `fx.ts`.
+- Verified in `?demo`: two creatures sent to the barn door both arrived and called back; after `release` they walked back in through the gate; an `emerge` hatchling walked into the field.

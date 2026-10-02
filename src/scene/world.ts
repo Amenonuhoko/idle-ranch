@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { CameraRig } from './camera.ts';
-import { createEnv } from './env.ts';
+import { BACK_GATE, createEnv, FENCE } from './env.ts';
 
-export const FIELD = { minX: -6.5, maxX: 6.5, minZ: -8, maxZ: 8.5 };
+export const FIELD = { minX: -6.5, maxX: 6.5, minZ: -8, maxZ: 8.5, backGate: [BACK_GATE, FENCE.z0] as [number, number] };
 
 const DAY = { sky: new THREE.Color('#ffffff'), ground: new THREE.Color('#c9b8a8'), sun: new THREE.Color('#fff0d8'), hemi: 1.9, sunI: 1.7 };
 const NIGHT = { sky: new THREE.Color('#6f84d8'), ground: new THREE.Color('#2a2f55'), sun: new THREE.Color('#9fb2ff'), hemi: 1.3, sunI: 0.8 };
