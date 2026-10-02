@@ -1,0 +1,18 @@
+{
+  "eggSecondsPerRarity": 60,
+  "variantChance": 0.25,
+  "recipes": [
+    { "a": "dragon", "b": "slime", "child": "frost_drake" },
+    { "a": "dragon", "b": "unicorn", "child": "moss_drake" },
+    { "a": "unicorn", "b": "phoenix", "child": "sun_unicorn" },
+    { "a": "phoenix", "b": "slime", "child": "ash_phoenix" },
+    { "a": "slime", "b": "unicorn", "child": "mint_slime" },
+    { "a": "phoenix", "b": "dragon", "child": "rose_slime" }
+  ],
+  "variants": {
+    "dragon": ["frost_drake", "moss_drake"],
+    "unicorn": ["sun_unicorn"],
+    "phoenix": ["ash_phoenix"],
+    "slime": ["mint_slime", "rose_slime"]
+  }
+}

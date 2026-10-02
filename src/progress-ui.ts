@@ -4,6 +4,8 @@ import goalsJson from './content/goals.json';
 import levelsJson from './content/levels.json';
 import creaturesJson from './content/creatures.json';
 import achievementsJson from './content/achievements.json';
+import breedingJson from './content/breeding.json';
+import { partners, type BreedCfg } from './game/breeding.ts';
 import { type Producer, type State } from './game/economy.ts';
 import { type Crop } from './game/crops.ts';
 import { ensureGoals, claimGoal, progressOf, textOf, tickGoals, type GoalTpl } from './game/goals.ts';
@@ -20,6 +22,7 @@ export const tpls = goalsJson as GoalTpl[];
 export const unlocks = levelsJson as Unlocks;
 export const species = creaturesJson as unknown as Species[];
 export const achievementDefs = achievementsJson as Achievement[];
+export const breedCfg = breedingJson as BreedCfg;
 
 export interface ProgressDeps {
   root: HTMLElement;
@@ -35,7 +38,7 @@ export interface ProgressDeps {
 export function setupProgress(d: ProgressDeps) {
   const { root, state, sheet } = d;
   const $ = (id: string) => document.getElementById(id)!;
-  const bookCtx: BookCtx = { state, species, achievements: achievementDefs };
+  const bookCtx: BookCtx = { state, species, achievements: achievementDefs, partners: (id) => partners(breedCfg, id) };
 
   // ---- toasts and the level-up fanfare ----
   const toasts = document.createElement('div');
@@ -186,6 +189,13 @@ export function setupProgress(d: ProgressDeps) {
       if (rainbow < 0.1) wasRainbow = false;
     },
     openBook,
+    toast,
+    /** A creature was hatched: celebrates a Book discovery (toast, XP) if it was new to the Book. */
+    hatched(id: string, isNew: boolean) {
+      const sp = species.find((s) => s.id === id);
+      if (isNew && sp) { toast('New creature discovered: ' + sp.name + '!'); levelsGained(addXp(state, XP_PER_DISCOVERY)); }
+      buzz(30); checkGoals(); render();
+    },
     /** Called a few times a second: counts a night watched and refreshes the HUD, goals, discoveries and stickers. */
     tick(night: number, someoneSleeping: boolean) {
       const today = dayKey(new Date());

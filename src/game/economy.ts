@@ -9,6 +9,7 @@ export interface Producer {
   baseIncome: number; // coins per second for one unit
   growth: number; // cost multiplier per unit owned
   start?: number; // units owned in a new game
+  bred?: boolean; // earns like the others but cannot be bought, only hatched in the barn
 }
 /** A bought piece of land. `crop` null = bare soil; `plantedAt` (ms epoch) restarts on every harvest. */
 export interface Plot { crop: string | null; plantedAt: number }

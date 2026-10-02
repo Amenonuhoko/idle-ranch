@@ -8,7 +8,8 @@ import { autoHarvest, buyPlot, cropOf, isRipe, MAX_PLOTS, plant, plotsRate, prog
 import { fmt, fmtRate } from './game/format.ts';
 import { load, save } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
-import { setupProgress, unlocks } from './progress-ui.ts';
+import { setupProgress, unlocks, species, breedCfg } from './progress-ui.ts';
+import { setupBarn } from './breeding-ui.ts';
 import { plotCap, unlockLevel } from './game/progress.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
@@ -40,6 +41,7 @@ const hourNow = () => {
   return d.getHours() + d.getMinutes() / 60;
 };
 const ORIGIN = new THREE.Vector3();
+const BARN_DOOR = new THREE.Vector3(-4.6, 1.2, -10.8); // where the barn is (placeholder until the scene exposes world.barnPoint)
 const HARVEST_COLORS = { flower: [0xffffff, 0xf4b6d2, 0xffd166, 0xb9a4f0], fruit: [0xe8604c, 0xf2a65a, 0x8ce99a, 0xffd166] };
 
 async function main() {
@@ -47,6 +49,7 @@ async function main() {
   const host = document.getElementById('stage')!;
   const state: State = load(() => newState(producers, config, Date.now()));
   const live = { ...config, offlineEfficiency: 1 }; // while playing, harvests pay in full
+  let barn!: ReturnType<typeof setupBarn>; // the breeding barn (breeding-ui.ts)
   let prog!: ReturnType<typeof setupProgress>; // ranch level, goals and celebrations (progress-ui.ts), created once the sheet exists
   const ctx: Ctx = {
     state, producers, crops, now: Date.now,
@@ -67,12 +70,17 @@ async function main() {
   const kinds = [...new Set(producers.map((p) => p.kind))];
   const models = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await loadModel(k)] as const)));
   const walkers: Walker[] = [];
+  // a species the model builders do not know yet (a bred colour variant) is drawn as the species it is a variant of
+  const builderOf = (k: string) => species.find((s) => s.id === k)?.builder ?? k;
+  const tag = new WeakMap<Walker, string>();
+  const makeWalker = (k: string) => { try { return new Walker(k, field, models[k]?.clone(true)); } catch { return new Walker(builderOf(k), field, models[builderOf(k)]?.clone(true)); } };
   const ownedOfKind = (k: string) => producers.filter((p) => p.kind === k).reduce((a, p) => a + (state.owned[p.id] ?? 0), 0);
   const syncWalkers = () => {
     for (const k of kinds) {
-      let have = walkers.filter((w) => w.kind === k).length;
+      let have = walkers.filter((w) => tag.get(w) === k).length;
       for (; have < Math.min(ownedOfKind(k), VISIBLE_PER_KIND); have++) {
-        const w = new Walker(k, field, models[k]?.clone(true));
+        const w = makeWalker(k);
+        tag.set(w, k);
         walkers.push(w);
         world.scene.add(w.group);
       }
@@ -138,7 +146,7 @@ async function main() {
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
   const sheet = createSheet(root, (act, d) => {
-    if (prog.handle(act, d)) return;
+    if (prog.handle(act, d) || barn.handle(act, d)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
@@ -155,6 +163,11 @@ async function main() {
   prog = setupProgress({ root, state, crops, producers, sheet, rate, save: () => save(state), hud });
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
   document.querySelector('#tabs [data-nav="creatures"]')!.addEventListener('click', () => prog.openBook());
+  barn = setupBarn({
+    state, species, cfg: breedCfg, unlocks, sheet, toast: prog.toast, save: () => save(state),
+    onHatched: (child, isNew) => { prog.hatched(child, isNew); syncWalkers(); fx.burst(BARN_DOOR, [0xffe9a8, 0xffffff, 0xf4b6d2, 0x8fd3e8], 34); hud(); },
+  });
+  document.querySelector('#tabs [data-nav="breed"]')!.addEventListener('click', () => barn.openBarn());
 
   // ---- weather: now and then it rains; a rainbow follows ----
   const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0 };
@@ -260,7 +273,7 @@ async function main() {
       views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt);
     });
     acc += dt; saveAcc += dt;
-    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
+    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }
   });
 

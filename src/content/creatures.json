@@ -7,10 +7,7 @@
     "rarity": 1,
     "producer": "slime",
     "habitat": "Soft grass under open sky",
-    "blurb": "Wobbles when happy and glows faintly at night. Mostly harmless, entirely lovable.",
-    "hints": [
-      "dragon"
-    ]
+    "blurb": "Wobbles when happy and glows faintly at night. Mostly harmless, entirely lovable."
   },
   {
     "id": "dragon",
@@ -20,11 +17,7 @@
     "rarity": 1,
     "producer": "drake",
     "habitat": "Sunny meadows",
-    "blurb": "Hums when content and sneezes sparks near dry wheat. Its tiny wings are mostly for show.",
-    "hints": [
-      "slime",
-      "unicorn"
-    ]
+    "blurb": "Hums when content and sneezes sparks near dry wheat. Its tiny wings are mostly for show."
   },
   {
     "id": "unicorn",
@@ -34,11 +27,7 @@
     "rarity": 2,
     "producer": "unicorn",
     "habitat": "Flower fields at dawn",
-    "blurb": "Leaves a faint rainbow shimmer where it walks. Will accept compliments in the form of snacks.",
-    "hints": [
-      "dragon",
-      "phoenix"
-    ]
+    "blurb": "Leaves a faint rainbow shimmer where it walks. Will accept compliments in the form of snacks."
   },
   {
     "id": "phoenix",
@@ -48,10 +37,7 @@
     "rarity": 2,
     "producer": "phoenix",
     "habitat": "Warm ground near the barn",
-    "blurb": "Warms up the whole paddock on cold mornings. Naps in its own embers.",
-    "hints": [
-      "unicorn"
-    ]
+    "blurb": "Warms up the whole paddock on cold mornings. Naps in its own embers."
   },
   {
     "id": "frost_drake",
@@ -60,11 +46,7 @@
     "art": "dragon2",
     "rarity": 2,
     "habitat": "Cool shade by the pond",
-    "blurb": "A drake that sneezes snowflakes instead of sparks. Hates being called chilly.",
-    "hints": [
-      "dragon",
-      "slime"
-    ]
+    "blurb": "A drake that sneezes snowflakes instead of sparks. Hates being called chilly."
   },
   {
     "id": "moss_drake",
@@ -73,11 +55,7 @@
     "art": "dragon3",
     "rarity": 1,
     "habitat": "Mossy fence posts",
-    "blurb": "Grows tiny flowers on its back if it stays still long enough.",
-    "hints": [
-      "dragon",
-      "unicorn"
-    ]
+    "blurb": "Grows tiny flowers on its back if it stays still long enough."
   },
   {
     "id": "sun_unicorn",
@@ -86,11 +64,7 @@
     "art": "unicorn2",
     "rarity": 3,
     "habitat": "Golden afternoon light",
-    "blurb": "Its mane catches the sun and keeps it for later. Very proud of this.",
-    "hints": [
-      "unicorn",
-      "phoenix"
-    ]
+    "blurb": "Its mane catches the sun and keeps it for later. Very proud of this."
   },
   {
     "id": "ash_phoenix",
@@ -99,11 +73,7 @@
     "art": "phoenix2",
     "rarity": 3,
     "habitat": "Quiet corners after rain",
-    "blurb": "A phoenix that prefers soft grey embers and long thoughtful stares.",
-    "hints": [
-      "phoenix",
-      "slime"
-    ]
+    "blurb": "A phoenix that prefers soft grey embers and long thoughtful stares."
   },
   {
     "id": "mint_slime",
@@ -112,11 +82,7 @@
     "art": "slime2",
     "rarity": 1,
     "habitat": "Beside the herb patch",
-    "blurb": "Smells faintly of mint and leaves cool footprints. Great for hot days.",
-    "hints": [
-      "slime",
-      "unicorn"
-    ]
+    "blurb": "Smells faintly of mint and leaves cool footprints. Great for hot days."
   },
   {
     "id": "rose_slime",
@@ -125,10 +91,6 @@
     "art": "slime3",
     "rarity": 2,
     "habitat": "Wildflower corners",
-    "blurb": "Collects petals and wears them like tiny hats. Never keeps the same one twice.",
-    "hints": [
-      "slime",
-      "phoenix"
-    ]
+    "blurb": "Collects petals and wears them like tiny hats. Never keeps the same one twice."
   }
 ]

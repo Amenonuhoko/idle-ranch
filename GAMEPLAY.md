@@ -86,7 +86,7 @@ Level-up fanfare overlay with sparkles, a reward sheet for goals and gifts, ligh
 | 4 | Guided first minutes | Built, tested |
 | 5 | Achievements and stickers | Built, tested (30 stickers) |
 | 6 | Daily gift | Built, tested |
-| 7 | Breeding | |
+| 7 | Breeding | Built, tested |
 | 8 | Skill tree | |
 | 9 | Retirement and villages | |
 | 10 | Seasons and weekly challenge | |
