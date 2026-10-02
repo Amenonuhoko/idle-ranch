@@ -1,0 +1,5 @@
+node_modules
+dist
+design/mockups/out
+design/mockups/*.html
+.claude/settings.local.json

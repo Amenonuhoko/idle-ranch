@@ -1,0 +1,122 @@
+{
+ "vision": {
+  "core_loop": "collect",
+  "session": "medium",
+  "tone": "cozy",
+  "audience": "me",
+  "ending": "endless",
+  "pillars": [
+   "collection",
+   "discovery",
+   "relax"
+  ],
+  "name": "later",
+  "inspo": "Hate cookie clicker\nlove Rusty's retirement, animal crossing, monster rancher, pokemon",
+  "ending_comment": "Prestige style with more unlocks I think is the sweet spot",
+  "inspo_comment": "Collecting, skill trees, creatures, offline progression without constantly running the app"
+ },
+ "gameplay": {
+  "producers": [
+   "hands",
+   "crops",
+   "animals",
+   "quarry",
+   "workshop"
+  ],
+  "animal_depth": "breeding",
+  "active": [
+   "orders",
+   "tap"
+  ],
+  "automation": "early",
+  "layout": "scene",
+  "prestige": "one",
+  "offline": "generous",
+  "fail": "never",
+  "events": [
+   "weekly",
+   "weather",
+   "daily"
+  ],
+  "producers_comment": "Instead of classic farm animals how about monsters of whimsy and mythical origins like dragons and unicorns"
+ },
+ "economy": {
+  "numbers": "mid",
+  "length": "weeks",
+  "currencies": [
+   "coins",
+   "rep",
+   "legacy"
+  ],
+  "upgrades": "tree",
+  "money": "none",
+  "prestige_name": "Retirement"
+ },
+ "art": {
+  "style": "vector",
+  "art_source": "code",
+  "palette": "warm",
+  "time": "daynight",
+  "view": "top",
+  "animal_look": "kawaii",
+  "avatar": "none",
+  "ui_style": "flat",
+  "juice": "balanced",
+  "font": "round",
+  "art_refs": "Animal crossing, fantasy life, story of seasons"
+ },
+ "sound": {
+  "music": "none",
+  "audio_default": "off",
+  "audio_controls": [
+   "haptics",
+   "mute",
+   "bg"
+  ]
+ },
+ "ux": {
+  "orientation": "portrait",
+  "nav": "tabs",
+  "install": "delayed",
+  "notify": "none",
+  "offline_pwa": "full",
+  "a11y": [
+   "motion",
+   "text",
+   "flash",
+   "targets"
+  ],
+  "lang": "en",
+  "onboarding": "guided"
+ },
+ "story": {
+  "setting": "fantasy",
+  "voice": "flavour",
+  "humour": [
+   "wholesome",
+   "absurd"
+  ],
+  "npcs": [
+   "merchant"
+  ],
+  "collect": "dex",
+  "scale": "large"
+ },
+ "scope": {},
+ "tech": {
+  "render": "webgl"
+ },
+ "engine": {
+  "engine": "pixi",
+  "code_lang": "ts",
+  "ui": "preact",
+  "mobile": [
+   "battery",
+   "small",
+   "ios",
+   "lowend",
+   "offline"
+  ],
+  "engine_comment": "graphics is really big for idle games so we need it running well on mobile"
+ }
+}

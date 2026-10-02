@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#fff4ee" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>Idle Ranch</title>
+  <style>
+    :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ui); color: var(--text);
+      font-family: 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif; overscroll-behavior: none; touch-action: none; }
+    #app { position: relative; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--bg); }
+    #stage { position: absolute; inset: 0; }
+    #stage canvas { display: block; }
+    #hud { position: absolute; top: calc(var(--safe-top) + 10px); left: 14px; right: 14px; display: flex; gap: 10px; pointer-events: none; }
+    .pill { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 15px;
+      background: color-mix(in srgb, var(--card) 95%, transparent); font-weight: 800; font-size: 14.5px; }
+    .pill.muted { margin-left: auto; color: var(--muted); font-weight: 700; font-size: 13px; }
+    .pill svg { width: 18px; height: 18px; }
+    #tabs { position: absolute; left: 0; right: 0; bottom: 0; display: flex; height: calc(78px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom); background: var(--card); border-top: 2px solid var(--g2); }
+    #tabs button { flex: 1; border: 0; background: none; color: var(--muted); font: 600 11.5px inherit; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; }
+    #tabs button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #tabs button[aria-current] { color: var(--accent); font-weight: 800; }
+    #tabs button[aria-current]::before { content: ''; position: absolute; top: 2px; width: 32px; height: 4px; border-radius: 2px; background: currentColor; }
+    #tabs button:disabled { opacity: .85; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage"></div>
+    <div id="hud">
+      <div class="pill"><svg viewBox="-10 -10 20 20"><circle r="9" fill="#ffd166" stroke="#e9a23b" stroke-width="2"/><circle r="4.5" fill="none" stroke="#e9a23b" stroke-width="1.8"/></svg><span id="coins">12.4M</span></div>
+      <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">38</span></div>
+      <div class="pill muted" id="clock">Day</div>
+    </div>
+    <nav id="tabs" aria-label="Main">
+      <button aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
+      <button disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/><path d="M8 6 6 3M16 6l2-3"/></svg>Creatures</button>
+      <button disabled><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Breed</button>
+      <button disabled><svg viewBox="0 0 24 24"><path d="M12 21V11M12 11 7 6M12 11l5-5M12 16l-4-3M12 16l4-3"/><circle cx="7" cy="5" r="1.6"/><circle cx="17" cy="5" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/></svg>Skills</button>
+      <button disabled><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button>
+    </nav>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
