@@ -86,8 +86,8 @@ Level-up fanfare overlay with sparkles, a reward sheet for goals and gifts, ligh
 | 4 | Guided first minutes | Built, tested |
 | 5 | Achievements and stickers | Built, tested (30 stickers) |
 | 6 | Daily gift | Built, tested |
-| 7 | Breeding | Built, tested |
-| 8 | Skill tree | |
+| 7 | Breeding | Built, tested; owner wants it in the world, not a menu: being reworked |
+| 8 | Skill tree | Built (compact sheet); the ranch tree in the field is pending the 3D side |
 | 9 | Retirement and villages | |
 | 10 | Seasons and weekly challenge | |
 | 11 | Reward feel | |

@@ -1,0 +1,15 @@
+[
+  { "id": "green_thumb", "branch": "farming", "name": "Green Thumb", "desc": "Crops give more: +10% yield per rank.", "effect": "yield", "per": 0.1, "max": 5, "base": 1 },
+  { "id": "quick_roots", "branch": "farming", "name": "Quick Roots", "desc": "Crops grow faster: 6% shorter per rank.", "effect": "grow", "per": 0.06, "max": 5, "base": 1 },
+  { "id": "patient_hands", "branch": "farming", "name": "Helpful Breeze", "desc": "Ripe crops wait less before harvesting themselves: 2 s sooner per rank.", "effect": "autoDelay", "per": 2, "max": 4, "base": 1 },
+  { "id": "gentle_touch", "branch": "farming", "name": "Gentle Touch", "desc": "Tapping a ripe crop pays more: +10% per rank.", "effect": "tapBonus", "per": 0.1, "max": 5, "base": 2 },
+
+  { "id": "warm_hearts", "branch": "creatures", "name": "Warm Hearts", "desc": "Creatures earn more: +10% per rank.", "effect": "creatureIncome", "per": 0.1, "max": 8, "base": 1 },
+  { "id": "bigger_barn", "branch": "creatures", "name": "Bigger Barn", "desc": "One more egg at a time.", "effect": "barnSlots", "per": 1, "max": 2, "base": 5 },
+  { "id": "quick_hatch", "branch": "creatures", "name": "Warm Nest", "desc": "Eggs hatch sooner: 10% faster per rank.", "effect": "hatch", "per": 0.1, "max": 4, "base": 2 },
+  { "id": "open_paddock", "branch": "creatures", "name": "Open Paddock", "desc": "More of each creature walk about (more to watch, same earnings).", "effect": "visible", "per": 1, "max": 2, "base": 4 },
+
+  { "id": "long_naps", "branch": "cosy", "name": "Long Naps", "desc": "The ranch keeps working longer while you are away: +2 hours per rank.", "effect": "offlineCap", "per": 2, "max": 6, "base": 1 },
+  { "id": "daily_cheer", "branch": "cosy", "name": "Daily Cheer", "desc": "The daily gift is bigger: +20% per rank.", "effect": "daily", "per": 0.2, "max": 5, "base": 1 },
+  { "id": "good_plans", "branch": "cosy", "name": "Good Plans", "desc": "Goals pay more: +10% per rank.", "effect": "goalReward", "per": 0.1, "max": 5, "base": 2 }
+]

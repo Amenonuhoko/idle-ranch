@@ -1,5 +1,5 @@
 import { bulkCost, incomeOf, maxAffordable, unitCost, type Producer, type State } from '../game/economy.ts';
-import { cropOf, cropRate, cycleSec, MAX_PLOTS, plotCost, progress, type Crop } from '../game/crops.ts';
+import { cropOf, cropRate, cycleSec, MAX_PLOTS, plotCost, progress, type Crop, type Mods } from '../game/crops.ts';
 import { fmt, fmtRate } from '../game/format.ts';
 import creaturesJson from '../content/creatures.json';
 
@@ -9,7 +9,7 @@ const art = (p: Producer) => `${base}art/${(creaturesJson as { id: string; art: 
 
 /** Each gate returns the ranch level that unlocks the thing, or 0 when it is already available. */
 export interface Gate { producer(id: string): number; crop(id: string): number; plotCap(): number; plotLevel(n: number): number }
-export interface Ctx { state: State; producers: Producer[]; crops: Crop[]; now: () => number; gate?: Gate }
+export interface Ctx { state: State; producers: Producer[]; crops: Crop[]; now: () => number; gate?: Gate; mods?: () => Mods }
 
 const lockedRow = (img: string, name: string, level: number) =>
   `<div class="prod locked"><img src="${img}" alt="" /><div class="info"><b>${name}</b><span>Unlocks at ranch level ${level}</span></div></div>`;
@@ -42,7 +42,7 @@ function landTab(c: Ctx): string {
        <div class="buys">${buyBtn('plot', '', 'Buy plot', plotCost(n), c.state.coins >= plotCost(n))}</div></div>`;
   const rows = c.state.plots.map((p, i) => {
     const cr = cropOf(c.crops, p);
-    return `<button class="plotrow" data-act="edit" data-i="${i}"><b>Plot ${i + 1}</b><span>${cr ? `${cr.name} · ${fmtRate(cropRate(cr))}` : 'Bare soil, tap to plant'}</span></button>`;
+    return `<button class="plotrow" data-act="edit" data-i="${i}"><b>Plot ${i + 1}</b><span>${cr ? `${cr.name} · ${fmtRate(cropRate(cr, c.mods?.()))}` : 'Bare soil, tap to plant'}</span></button>`;
   }).join('');
   return next + (rows ? `<h3>Your plots</h3>${rows}` : '');
 }
@@ -56,10 +56,10 @@ export function plotView(c: Ctx, i: number): string {
   const p = c.state.plots[i];
   if (!p) return '';
   const cur = cropOf(c.crops, p);
-  const pct = cur ? Math.floor(progress(p, cur, c.now()) * 100) : 0;
+  const pct = cur ? Math.floor(progress(p, cur, c.now(), c.mods?.()) * 100) : 0;
   const head = cur ? `<p class="soon">${cur.name} is ${pct >= 100 ? 'ripe: tap the plot to harvest, or it harvests itself' : `growing, ${pct}%`}.</p>` : '<p class="soon">Pick something to plant. It replants itself after every harvest.</p>';
   const rows = c.crops.map((cr) => c.gate?.crop(cr.id) ? lockedRow('', cr.name, c.gate.crop(cr.id)) : `<div class="prod"><div class="info"><b>${cr.name} <i class="tag">${cr.kind}</i></b>
-    <span>${fmt(cr.yield)} every ${cycleSec(cr)}s · ${fmtRate(cropRate(cr))}</span></div>
+    <span>${fmt(cr.yield * (c.mods?.().yield ?? 1))} every ${Math.round(cycleSec(cr, c.mods?.()))}s · ${fmtRate(cropRate(cr, c.mods?.()))}</span></div>
     <div class="buys">${cur?.id === cr.id ? '<button disabled><b>Planted</b></button>' : buyBtn('plant', `data-i="${i}" data-crop="${cr.id}"`, cur ? 'Switch' : 'Plant', cr.seedCost, c.state.coins >= cr.seedCost)}</div></div>`).join('');
   return `<h2>Plot ${i + 1}</h2>${head}${rows}`;
 }

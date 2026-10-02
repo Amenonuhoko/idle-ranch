@@ -1,11 +1,12 @@
 // Run by `npm test` (node strips the types). Fails loudly if the economy maths or save parsing breaks.
 import assert from 'node:assert/strict';
 import { buy, bulkCost, maxAffordable, milestoneMult, newState, offlineGain, totalIncome, unitCost, type Config, type Producer } from '../src/game/economy.ts';
-import { autoHarvest, buyPlot, cropRate, isRipe, plant, plotCost, plotsRate, progress, tapHarvest, TAP_BONUS, type Crop } from '../src/game/crops.ts';
+import { autoHarvest, BASE_MODS, buyPlot, cropRate, cycleSec, isRipe, plant, plotCost, plotsRate, progress, tapHarvest, TAP_BONUS, type Crop } from '../src/game/crops.ts';
 import { addXp, isUnlocked, levelOf, plotCap, recordHarvest, xpForLevel } from '../src/game/progress.ts';
 import { claimGoal, ensureGoals, newGoal, progressOf, targetFor, textOf, tickGoals, type GoalTpl } from '../src/game/goals.ts';
 import { discover, isDiscovered, syncOwned, type Species } from '../src/game/book.ts';
 import { canPair, eggLeftMs, hatch, outcome, ownedCount, partners, startEgg, type BreedCfg } from '../src/game/breeding.ts';
+import { buySkill, rankOf, skillCost, skillEffects, totalRanks, type Skill } from '../src/game/skills.ts';
 import { achievementStat, checkAchievements, type Achievement } from '../src/game/achievements.ts';
 import { claimDaily, dayBefore, dayKey, giftCoins, isDue, nextStreak } from '../src/game/daily.ts';
 import { alreadyPlaying, currentStep, STEPS } from '../src/game/tutorial.ts';
@@ -366,5 +367,83 @@ startEgg(bs, bcfg, sp3, 'dragon', 'slime', 5000, seq(0.99));
 assert.deepEqual(hatch(bs, sp3, 0, 5000 + 120_000), { child: 'frost', isNew: false }); // already in the Book
 assert.equal(bs.owned.frost, 2);
 assert.equal(hatch(bs, sp3, 0, 9e9), null); // no egg left
+
+// ---- skill tree ----
+const skills: Skill[] = [
+  { id: 'yield', branch: 'farming', name: 'Y', desc: '', effect: 'yield', per: 0.1, max: 3, base: 1 },
+  { id: 'grow', branch: 'farming', name: 'G', desc: '', effect: 'grow', per: 0.3, max: 3, base: 2 },
+  { id: 'delay', branch: 'farming', name: 'D', desc: '', effect: 'autoDelay', per: 4, max: 4, base: 1 },
+  { id: 'tap', branch: 'farming', name: 'T', desc: '', effect: 'tapBonus', per: 0.1, max: 5, base: 2 },
+  { id: 'income', branch: 'creatures', name: 'I', desc: '', effect: 'creatureIncome', per: 0.1, max: 8, base: 1 },
+  { id: 'barn', branch: 'creatures', name: 'B', desc: '', effect: 'barnSlots', per: 1, max: 2, base: 5 },
+  { id: 'hatch', branch: 'creatures', name: 'H', desc: '', effect: 'hatch', per: 0.1, max: 4, base: 2 },
+  { id: 'cap', branch: 'cosy', name: 'C', desc: '', effect: 'offlineCap', per: 2, max: 6, base: 1 },
+  { id: 'daily', branch: 'cosy', name: 'Da', desc: '', effect: 'daily', per: 0.2, max: 5, base: 1 },
+  { id: 'goal', branch: 'cosy', name: 'Go', desc: '', effect: 'goalReward', per: 0.1, max: 5, base: 2 },
+  { id: 'paddock', branch: 'creatures', name: 'P', desc: '', effect: 'visible', per: 1, max: 2, base: 4 },
+];
+assert.deepEqual([0, 1, 2, 3, 4].map((r) => skillCost(skills[0], r)), [1, 2, 3, 4, 6]); // base 1: 1, 1.5, 2.25, 3.4, 5.06 rounded up
+assert.deepEqual([0, 1, 2].map((r) => skillCost(skills[1], r)), [2, 3, 5]);
+const sk = newState(ps, cfg, 0);
+assert.equal(buySkill(sk, skills, 'yield'), false); // no reputation yet
+sk.rep = 3;
+assert.equal(buySkill(sk, skills, 'yield'), true); // costs 1
+assert.equal(sk.rep, 2);
+assert.equal(rankOf(sk, 'yield'), 1);
+assert.equal(buySkill(sk, skills, 'yield'), true); // second rank costs 2
+assert.equal(sk.rep, 0);
+assert.equal(buySkill(sk, skills, 'yield'), false); // third would cost 3
+sk.rep = 99;
+assert.equal(buySkill(sk, skills, 'yield'), true);
+assert.equal(buySkill(sk, skills, 'yield'), false); // max rank 3
+assert.equal(buySkill(sk, skills, 'nothing'), false);
+assert.equal(totalRanks(sk), 3);
+// effects add up, with floors so nothing becomes silly
+const none = skillEffects(newState(ps, cfg, 0), skills);
+assert.deepEqual(none.mods, BASE_MODS);
+assert.equal(none.barnSlots, 1);
+const ef = skillEffects({ ...sk, skills: { yield: 3, grow: 3, delay: 4, tap: 2, income: 5, barn: 2, hatch: 4, cap: 3, daily: 2, goal: 5, paddock: 1 } } as typeof sk, skills);
+near(ef.mods.yield, 1.3);
+near(ef.mods.grow, 0.4); // 1 - 0.9 would be 0.1, floored at 0.4
+near(ef.mods.autoDelay, 2); // 10 - 16, floored at 2
+near(ef.mods.tapBonus, 1.45);
+near(ef.creatureIncome, 1.5);
+assert.equal(ef.barnSlots, 3);
+near(ef.hatch, 0.6);
+near(ef.offlineCapBonus, 6);
+near(ef.daily, 1.4);
+near(ef.goalReward, 1.5);
+assert.equal(ef.visibleBonus, 1);
+// the modifiers reach the crop maths
+const m2 = { yield: 1.5, grow: 0.5, autoDelay: 5, tapBonus: 2 };
+const daisy2 = cs[0]; // 20 s, yield 8
+near(cycleSec(daisy2, m2), 15);
+near(cropRate(daisy2, m2), (8 * 1.5) / 15);
+const pm = { crop: 'daisy', plantedAt: 0 };
+assert.equal(isRipe(pm, daisy2, 9_999, m2), false); // grows in 10 s now
+assert.equal(isRipe(pm, daisy2, 10_000, m2), true);
+near(tapHarvest(pm, daisy2, 10_500, m2), 8 * 1.5 * 2);
+pm.plantedAt = 0;
+const au = autoHarvest(pm, daisy2, 15_000, cfg, m2);
+near(au.coins, 8 * 1.5);
+assert.equal(au.cycles, 1);
+// the default modifiers are the plain game
+near(cycleSec(daisy2), 30);
+near(tapHarvest({ crop: 'daisy', plantedAt: 0 }, daisy2, 30_000), 8 * TAP_BONUS);
+// goal coins, daily gift and eggs honour their multipliers
+const gm = newState(ps, cfg, 0);
+gm.goals.push({ tpl: 'harvest_any', target: 1, base: 0, coins: 100, rep: 1, xp: 1, done: true });
+gm.goals.push({ tpl: 'harvest_any', target: 1, base: 0, coins: 10, rep: 1, xp: 1, done: false }, { tpl: 'own_plots', target: 3, base: 0, coins: 10, rep: 1, xp: 1, done: false });
+const before = gm.coins;
+assert.equal(claimGoal(gm, tpls, 0, 10, 1.5)!.coins, 150);
+near(gm.coins, before + 150);
+assert.equal(giftCoins(10, 1, 1.4), 4200);
+assert.equal(claimDaily(newState(ps, cfg, 0), 10, '2026-10-2', 2)!.coins, 6000);
+const em = newState(ps, cfg, 0);
+em.owned = { drake: 1, slime: 1 };
+const egg2 = startEgg(em, bcfg, sp3, 'dragon', 'slime', 0, seq(0.99), { slots: 2, hatch: 0.5 })!;
+assert.equal(egg2.readyAt, 60 * 2 * 0.5 * 1000); // frost rarity 2, half the time
+assert.ok(startEgg(em, bcfg, sp3, 'dragon', 'slime', 0, seq(0.99), { slots: 2, hatch: 0.5 })); // a second slot is free
+assert.equal(startEgg(em, bcfg, sp3, 'dragon', 'slime', 0, seq(0.99), { slots: 2 }), null); // but only two
 
 console.log('economy ok');
