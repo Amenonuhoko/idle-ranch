@@ -290,3 +290,10 @@ The owner rejected the reward-feel card with that note. Causes found and fixed: 
 ## 2026-10-02: sound review on the wall, speaker button moved
 
 The owner answered the sound-check card with "i cant see the sound review button here". Two lessons: I had asked them to find a small button in the game to judge something they could not hear on the wall, and the speaker button sat in the right-hand stack where it is easy to miss. Fixes: `design/mockups/render_sfx.py` renders every game sound (14 effects and the four creature notes) to WAV files from the same recipe as `src/audio.ts` (keep the two in step), and a wall card now lets the owner play each one and keep or discard it; the speaker button moved into the top-left row next to Level and Goals. Sound review cards from now on carry the audio on the card.
+
+## 2026-10-02: test fixes after the owner's phone test
+
+- **Sheets keep their scroll** when they redraw (they redraw four times a second); opening a sheet still starts at the top. Cause of "skills jumps to the top".
+- **Sleep goal** (owner picked "keep night-only", noting it did not work): it now counts seconds spent watching creatures sleep at night (`stats.sleepSeconds`, 20 s) instead of one count per calendar night, which could be used up before the goal appeared. Goal text says "At night, watch your creatures sleep for 20 seconds".
+- **Breeding menu** (owner picked the full menu to choose parents, reversing the earlier in-world-only call): the Breed tab now has two rows of species chips (first and second parent), a hint line that only names an outcome the player has already discovered, and "Send them to the barn", which walks one creature of each kind to the barn like the in-world pairing. Tapping two creatures on the ranch still works.
+- **iPhone "part of the screen went blank after the first planting"** is not reproduced yet; waiting for details from the owner.

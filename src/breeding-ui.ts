@@ -1,7 +1,7 @@
 // Breeding is played in the field: tap one creature, tap another, they walk to the barn and an egg appears; tap the barn when it glows.
 // This module holds the rules glue (start an egg, hatch it, announce it) and the small status sheet behind the Breed tab.
 import type { State } from './game/economy.ts';
-import { canPair, eggLeftMs, hatch, startEgg, type BreedCfg } from './game/breeding.ts';
+import { canPair, eggLeftMs, hatch, outcome, ownedCount, startEgg, type BreedCfg } from './game/breeding.ts';
 import type { Species } from './game/book.ts';
 import { levelOf, unlockLevel, type Unlocks } from './game/progress.ts';
 import type { Egg } from './game/types.ts';
@@ -20,6 +20,8 @@ export interface BarnDeps {
   /** Called after an egg hatched: the child species id and whether it was new to the Book. */
   onHatched: (child: string, isNew: boolean) => void;
   save: () => void;
+  /** The player chose a pair in the barn menu: send two such creatures to the barn. Returns false if they could not be found. */
+  onPair: (a: string, b: string) => boolean;
 }
 
 const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -27,6 +29,7 @@ const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor
 export function setupBarn(d: BarnDeps) {
   const { state, species, sheet } = d;
   let told = 0; // readyAt of the egg we already announced
+  const pick: { a: string; b: string } = { a: '', b: '' }; // the two parents chosen in the menu
 
   const name = (id: string) => species.find((s) => s.id === id)?.name ?? id;
   const need = unlockLevel(d.unlocks.features, 'breeding');
@@ -52,11 +55,30 @@ export function setupBarn(d: BarnDeps) {
       (left <= 0 ? '<button class="collect" data-act="hatch">Hatch</button>' : '') + '</div>';
   };
 
+  const chips = (slot: 'a' | 'b') => {
+    const mine = species.filter((s) => ownedCount(state, species, s.id) >= 1);
+    return '<div class="chips">' + mine.map((s) => {
+      const n = ownedCount(state, species, s.id);
+      return '<button class="chip' + (pick[slot] === s.id ? ' on' : '') + '" data-act="parent" data-slot="' + slot + '" data-id="' + s.id + '">' + s.name + ' <i>x' + n + '</i></button>';
+    }).join('') + '</div>';
+  };
+  const hint = () => {
+    if (!pick.a || !pick.b) return 'Pick two creatures.';
+    if (!canPair(state, species, pick.a, pick.b)) return pick.a === pick.b ? 'Two of the same kind need two creatures.' : 'You need to own both.';
+    const known = outcome(d.cfg, pick.a, pick.b, () => 1); // a fixed roll: only a recipe or the parent shows, never a colour variant
+    const seen = state.discovered[known] !== undefined && known !== pick.a && known !== pick.b;
+    return seen ? 'Last time this made a ' + name(known) + '.' : 'Nobody knows what it will be yet.';
+  };
+
   const view = () => {
-    if (!unlocked()) return '<h2>The Barn</h2><p class="soon">Breeding unlocks at ranch level ' + need + '. Then you tap two creatures on the ranch and they walk to the barn together.</p>';
-    return '<h2>The Barn</h2><p class="soon">To breed: tap one creature, then another. They walk to the barn and an egg appears by the door. Tap the barn when the egg glows.</p>' +
-      (state.eggs.length ? state.eggs.map(eggLine).join('') : '<p class="soon">No egg right now.</p>') +
-      '<p class="soon">Eggs at once: ' + state.eggs.length + ' of ' + slots() + '</p>';
+    if (!unlocked()) return '<h2>The Barn</h2><p class="soon">Breeding unlocks at ranch level ' + need + '.</p>';
+    const ok = !!pick.a && !!pick.b && canPair(state, species, pick.a, pick.b) && !full();
+    return '<h2>The Barn</h2>' +
+      (state.eggs.length ? state.eggs.map(eggLine).join('') : '') +
+      '<h3>First parent</h3>' + chips('a') + '<h3>Second parent</h3>' + chips('b') +
+      '<p class="soon">' + hint() + '</p>' +
+      '<button class="collect pair" data-act="pair"' + (ok ? '' : ' disabled') + '>' + (full() ? 'The barn is full' : 'Send them to the barn') + '</button>' +
+      '<p class="soon">Eggs at once: ' + state.eggs.length + ' of ' + slots() + '. You can also tap two creatures on the ranch.</p>';
   };
 
   return {
@@ -82,8 +104,10 @@ export function setupBarn(d: BarnDeps) {
       if (e) return 'An egg is hatching: ' + mmss(eggLeftMs(e, Date.now())) + ' left.';
       return 'Tap one creature, then another, to pair them.';
     },
-    handle(act: string): boolean {
+    handle(act: string, data?: DOMStringMap): boolean {
       if (act === 'hatch') { hatchFirstReady(); sheet.refresh(); return true; }
+      if (act === 'parent') { const o = data!; const slot = o.slot as 'a' | 'b'; pick[slot] = pick[slot] === o.id ? '' : o.id!; sheet.refresh(); return true; }
+      if (act === 'pair') { if (d.onPair(pick.a, pick.b)) { pick.a = pick.b = ''; sheet.close(); } else d.toast('Those two could not be found on the ranch.'); return true; }
       return false;
     },
     /** Announces an egg that has become ready. */

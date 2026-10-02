@@ -182,7 +182,7 @@ async function main() {
   const sheet = createSheet(root, (act, d) => {
     if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
     audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
-    if (prog.handle(act, d) || barn.handle(act)) return;
+    if (prog.handle(act, d) || barn.handle(act, d)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
@@ -200,7 +200,7 @@ async function main() {
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
   document.querySelector('#tabs [data-nav="creatures"]')!.addEventListener('click', () => prog.openBook());
   barn = setupBarn({
-    state, species, cfg: breedCfg, unlocks, sheet, effects: fxs, toast: prog.toast, save: () => save(state),
+    state, species, cfg: breedCfg, unlocks, sheet, effects: fxs, toast: prog.toast, save: () => save(state), onPair: (a, b) => pairKinds(a, b),
     onHatched: (child, isNew) => {
       prog.hatched(child, isNew);
       const before = walkers.length;
@@ -242,6 +242,11 @@ async function main() {
     const first = picked, a = tag.get(first)!, b = tag.get(w)!;
     clearPick();
     if (!barn.canPair(a, b)) { prog.toast(a === b ? 'Two of the same kind need two creatures.' : 'You need to own both to pair them.'); return; }
+    pairWalkers(first, w);
+  };
+  /** Sends two creatures to the barn door together; when both arrive an egg appears. */
+  const pairWalkers = (first: Walker, w: Walker) => {
+    const a = tag.get(first)!, b = tag.get(w)!;
     pairing = true;
     first.select(true);
     w.select(true);
@@ -256,6 +261,15 @@ async function main() {
     first.goTo(door.x - 0.6, door.z + 0.7, arrive);
     w.goTo(door.x + 0.6, door.z + 0.7, arrive);
     window.setTimeout(() => { if (pairing) done(); }, 60_000); // safety: never leave them stuck
+  };
+  /** From the barn menu: finds one walker of each chosen kind (two different ones when both are the same kind). */
+  const pairKinds = (a: string, b: string): boolean => {
+    if (pairing || !barn.canStart() || !barn.canPair(a, b)) return false;
+    const first = walkers.find((w) => tag.get(w) === a), second = walkers.find((w) => w !== first && tag.get(w) === b);
+    if (!first || !second) return false;
+    clearPick();
+    pairWalkers(first, second);
+    return true;
   };
 
   // ---- weather: now and then it rains; a rainbow follows ----
