@@ -54,6 +54,6 @@ Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler
 
 ## Test switches (add to the address)
 
-`?hour=22` night, `?weather=rain`, `?weather=rainbow`, `?q=0|1|2` forces the quality level (2 shadows, 1 none, 0 lower resolution).
+`?hour=22` night, `?weather=rain`, `?weather=rainbow`, `?weather=wind`, `?weather=mist`, `?season=spring|summer|autumn|winter`, `?q=0|1|2` forces the quality level (2 shadows, 1 none, 0 lower resolution).
 
 `?gallery` every creature on a turntable (`?gallery=phoenix,ash_phoenix` for a close look at some), `?demo` a full ranch that is never saved, `?stats` a readout of fps, draw calls and triangles, `?shot=corner-day` (also `corner-night`, `rain`, `front-day`, `top-day`, `low-day`, `low-sleep`, `harvest-burst`, `crops`, `orchard`, `front-night`) a frozen, repeatable picture for review.

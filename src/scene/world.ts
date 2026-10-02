@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CameraRig } from './camera.ts';
+import { LOOK } from './season.ts';
 import { BACK_GATE, createEnv, FENCE } from './env.ts';
 
 export const FIELD = { minX: -6.5, maxX: 6.5, minZ: -8, maxZ: 8.5, backGate: [BACK_GATE, FENCE.z0] as [number, number] };
@@ -11,8 +12,8 @@ export interface World {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   rig: CameraRig;
-  /** night 0 to 1, wet 0 to 1 (rain). */
-  setMood(night: number, wet: number): void;
+  /** night 0 to 1, wet 0 to 1 (rain), wind 0 to 1 (grass and windmill), mist 0 to 1 (morning fog close in). */
+  setMood(night: number, wet: number, wind?: number, mist?: number): void;
   onFrame(fn: (dt: number, t: number) => void): void;
   /** First object under the pointer that carries one of `keys` in userData, or null. */
   pick(x: number, y: number, keys: string[]): THREE.Object3D | null;
@@ -39,9 +40,9 @@ function groundTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#c9dbae'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = LOOK.ground[0]; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 70; i++) { // soft mottled patches; each is drawn wrapped around the edges so the texture tiles without seams
-    g.fillStyle = Math.random() < 0.5 ? '#c3d6a8' : '#cfe0b4';
+    g.fillStyle = Math.random() < 0.5 ? LOOK.ground[1] : LOOK.ground[2];
     const x = Math.random() * 256, y = Math.random() * 256, rx = 12 + Math.random() * 30, ry = 8 + Math.random() * 20, a = Math.random() * 3;
     for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, a, 0, 7); g.fill(); }
   }
@@ -81,7 +82,8 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const updaters: ((dt: number, t: number) => void)[] = [];
-  const mood = { night: 0, wet: 0 };
+  const mood = { night: 0, wet: 0, wind: 0 };
+  const MIST = new THREE.Color('#ffffff');
 
   const place = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
@@ -131,11 +133,13 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
   const grey = new THREE.Color('#aeb6c4');
   return {
     scene, camera, rig,
-    setMood(n, w) {
-      mood.night = n; mood.wet = w;
+    setMood(n, w, wind = 0, mist = 0) {
+      mood.night = n; mood.wet = w; mood.wind = wind;
       env.setNight(n, w);
       (scene.fog as THREE.Fog).color.copy(env.horizon);
-      (scene.fog as THREE.Fog).near = 55 - w * 25;
+      (scene.fog as THREE.Fog).color.lerp(MIST, mist * 0.45);
+      (scene.fog as THREE.Fog).near = 55 - w * 25 - mist * 42;
+      (scene.fog as THREE.Fog).far = 130 - mist * 72;
       hemi.color.copy(DAY.sky).lerp(NIGHT.sky, n);
       hemi.groundColor.copy(DAY.ground).lerp(NIGHT.ground, n);
       hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, NIGHT.hemi, n) * (1 - w * 0.2);

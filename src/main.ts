@@ -259,12 +259,16 @@ async function main() {
   };
 
   // ---- weather: now and then it rains; a rainbow follows ----
-  const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0 };
+  const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0, wind: 0, windTarget: 0, windNext: Date.now() + (2 + Math.random() * 5) * 60_000 };
   const wset = shot?.rain ? 'rain' : params.get('weather');
   if (wset === 'rain') { weather.target = 1; weather.until = Infinity; }
   if (wset === 'rainbow') { weather.rainbowUntil = Infinity; weather.rainbow = 1; }
+  if (wset === 'wind') { weather.windTarget = 1; weather.windNext = Infinity; }
+  /** Morning mist: thickest about six, gone by nine. */
+  const mistAt = (h: number) => (wset === 'mist' ? 1 : h >= 4.5 && h < 9 ? Math.max(0, Math.min(1, (h - 4.5) / 1.5, (9 - h) / 2)) : 0);
   const weatherTick = () => {
     const now = Date.now();
+    if (now > weather.windNext) { weather.windTarget = Math.random() < 0.4 ? 0.5 + Math.random() * 0.5 : 0; weather.windNext = now + (3 + Math.random() * 6) * 60_000; } // windy spells come and go
     if (weather.target === 1 && now > weather.until) { weather.target = 0; weather.rainbowUntil = now + 100_000; weather.next = now + 12 * 60_000 + Math.random() * 12 * 60_000; }
     else if (weather.target === 0 && now > weather.next) { if (Math.random() < 0.35) { weather.target = 1; weather.until = now + 60_000 + Math.random() * 60_000; } else weather.next = now + 8 * 60_000; }
   };
@@ -368,14 +372,16 @@ async function main() {
   hud();
 
   let acc = 0, saveAcc = 0;
-  const fxState = { night: 0, rain: 0, target: ORIGIN, rainbow: 0 };
+  const fxState = { night: 0, rain: 0, target: ORIGIN, rainbow: 0, wind: 0 };
   world.onFrame((dt, t) => {
     weather.rain += (weather.target - weather.rain) * Math.min(1, dt * 0.6);
     weather.rainbow += ((weather.rain < 0.1 && Date.now() < weather.rainbowUntil ? 1 : 0) - weather.rainbow) * Math.min(1, dt * 0.5);
-    world.setMood(night, weather.rain);
+    weather.wind += (weather.windTarget - weather.wind) * Math.min(1, dt * 0.4);
+    const wind = Math.max(weather.wind, weather.rain * 0.6);
+    world.setMood(night, weather.rain, wind, mistAt(hourNow()));
     life.night = night;
     for (const w of walkers) w.update(dt, t, life);
-    fxState.night = night; fxState.rain = weather.rain; fxState.rainbow = weather.rainbow;
+    fxState.night = night; fxState.rain = weather.rain; fxState.rainbow = weather.rainbow; fxState.wind = wind;
     fx.update(dt, t, fxState);
     const now = Date.now();
     advance(now);

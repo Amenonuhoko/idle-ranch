@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOOK, SEASON, SNOW } from './season.ts';
 
 /** Soft round glow: the cheap stand-in for bloom (additive sprites and points around bright things). */
 export const glowTexture = (() => {
@@ -28,7 +29,7 @@ export interface Fx {
   hatch(at: THREE.Vector3): void;
   footprint(x: number, z: number, yaw: number): void;
   zzz(at: THREE.Vector3): void;
-  update(dt: number, t: number, o: { night: number; rain: number; target: THREE.Vector3; rainbow: number }): void;
+  update(dt: number, t: number, o: { night: number; rain: number; target: THREE.Vector3; rainbow: number; wind?: number }): void;
 }
 
 export function createFx(scene: THREE.Scene): Fx {
@@ -89,7 +90,8 @@ export function createFx(scene: THREE.Scene): Fx {
   const R = 280, rainPos = new Float32Array(R * 6), drops = Array.from({ length: R }, () => [Math.random() * 20 - 10, Math.random() * 14, Math.random() * 20 - 10, 14 + Math.random() * 6]);
   const rainGeo = new THREE.BufferGeometry();
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  const rainMat = new THREE.LineBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0 });
+  const rainMat = new THREE.LineBasicMaterial({ color: SNOW ? 0xffffff : 0xcfe0ff, transparent: true, opacity: 0 });
+  const FALL = SNOW ? 0.14 : 1, STREAK = SNOW ? 0.07 : 0.55, SLANT = SNOW ? 0 : 0.05; // snowflakes are short and slow
   const rain = new THREE.LineSegments(rainGeo, rainMat);
   rain.frustumCulled = false;
   scene.add(rain);
@@ -111,6 +113,23 @@ export function createFx(scene: THREE.Scene): Fx {
   });
   rb.position.set(0, -2, -48);
   scene.add(rb);
+
+  // ---- things on the wing: one small flat shape, instanced. Leaves (or petals, or snowflakes) drift when it is windy; butterflies
+  // potter about by day; a few birds cross high over the field. One draw call each, and only while they are showing. ----
+  const flake = new THREE.OctahedronGeometry(1).scale(0.09, 0.008, 0.06);
+  const flock = (n: number, colors: string[]) => {
+    const m = new THREE.InstancedMesh(flake, new THREE.MeshLambertMaterial({ color: 0xffffff }), n);
+    for (let i = 0; i < n; i++) { m.setColorAt(i, tint.set(colors[i % colors.length])); m.setMatrixAt(i, HIDE); }
+    m.frustumCulled = false; m.visible = false; m.raycast = () => {};
+    scene.add(m);
+    return m;
+  };
+  const LEAVES = 26, leaves = flock(LEAVES, LOOK.drift);
+  const lf = Array.from({ length: LEAVES }, () => ({ x: Math.random() * 26 - 13, y: Math.random() * 5, z: Math.random() * 24 - 12, p: Math.random() * 6.28, s: 0.7 + Math.random() * 0.8 }));
+  const FLIES = 10, flies = flock(FLIES, ['#ffffff', '#f4b6d2', '#ffd166', '#b9a4f0', '#8fd3e8']);
+  const bf = Array.from({ length: FLIES }, () => ({ x: Math.random() * 18 - 9, z: Math.random() * 20 - 10, p: Math.random() * 6.28 }));
+  const BIRDS = 5, birds = flock(BIRDS, ['#fbf6ee', '#f1e6d6']);
+  const calm = SEASON === 'autumn' ? 0.4 : SEASON === 'spring' ? 0.2 : 0; // autumn leaves and spring petals fall even on a still day
 
   return {
     burst(at, colors, n) {
@@ -173,9 +192,9 @@ export function createFx(scene: THREE.Scene): Fx {
         const n = Math.floor(R * (0.4 + 0.6 * o.rain));
         for (let i = 0; i < R; i++) {
           const d = drops[i];
-          d[1] -= d[3] * dt; if (d[1] < 0) d[1] += 14;
+          d[1] -= d[3] * dt * FALL; if (d[1] < 0) d[1] += 14;
           const x = o.target.x + d[0], z = o.target.z + d[2], y = i < n ? d[1] : -50, k = i * 6;
-          rainPos[k] = x; rainPos[k + 1] = y; rainPos[k + 2] = z; rainPos[k + 3] = x - 0.05; rainPos[k + 4] = y + 0.55; rainPos[k + 5] = z;
+          rainPos[k] = x; rainPos[k + 1] = y; rainPos[k + 2] = z; rainPos[k + 3] = x - SLANT; rainPos[k + 4] = y + STREAK; rainPos[k + 5] = z;
         }
         rainGeo.attributes.position.needsUpdate = true;
       }
@@ -185,6 +204,36 @@ export function createFx(scene: THREE.Scene): Fx {
       if (puddles.visible) {
         for (let i = 0; i < P; i++) { const d = pd[i]; puddles.setMatrixAt(i, m4.compose(v3.set(d.x, 0.035, d.z), q.setFromEuler(e.set(0, d.a, 0)), s3.set(d.r * wetness * 1.4, 1, d.r * wetness))); }
         puddles.instanceMatrix.needsUpdate = true;
+      }
+
+      const blow = Math.max(o.wind ?? 0, calm), day = o.night < 0.4 && o.rain < 0.3;
+      leaves.visible = blow > 0.15;
+      if (leaves.visible) {
+        const shown = Math.ceil(LEAVES * Math.min(1, blow));
+        for (let i = 0; i < LEAVES; i++) {
+          const l = lf[i];
+          l.x += (0.6 + blow * 3.2) * l.s * dt; l.y -= 0.35 * l.s * dt; l.z += Math.sin(t * 0.7 + l.p) * 0.4 * dt;
+          if (l.x > 13 || l.y < 0.05) { l.x = l.y < 0.05 ? Math.random() * 26 - 13 : -13; l.y = 2 + Math.random() * 4; }
+          leaves.setMatrixAt(i, i < shown ? m4.compose(v3.set(l.x, l.y, l.z), q.setFromEuler(e.set(t * 2.1 * l.s + l.p, t * 1.3 + l.p, 0)), s3.setScalar(1.3 * l.s)) : HIDE);
+        }
+        leaves.instanceMatrix.needsUpdate = true;
+      }
+      flies.visible = day && !SNOW;
+      if (flies.visible) {
+        for (let i = 0; i < FLIES; i++) {
+          const b = bf[i], a = t * 0.5 + b.p, x = b.x + Math.sin(a) * 1.3 + Math.sin(a * 2.3) * 0.4, z = b.z + Math.cos(a * 0.8) * 1.3;
+          flies.setMatrixAt(i, m4.compose(v3.set(x, 0.55 + Math.sin(t * 1.7 + b.p) * 0.22, z), q.setFromEuler(e.set(0, Math.atan2(Math.cos(a), -Math.sin(a * 0.8)), 0)), s3.set(0.25 + Math.abs(Math.sin(t * 13 + b.p)) * 0.95, 1, 1.2)));
+        }
+        flies.instanceMatrix.needsUpdate = true;
+      }
+      birds.visible = day;
+      if (birds.visible) {
+        const a = t * 0.11;
+        for (let i = 0; i < BIRDS; i++) { // a loose V circling wide over the ranch
+          const back = Math.ceil(i / 2) * 0.09, side = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.1, r = 17 + side;
+          birds.setMatrixAt(i, m4.compose(v3.set(Math.cos(a - back) * r, 7.5 + Math.sin(t * 0.6 + i) * 0.3, Math.sin(a - back) * r), q.setFromEuler(e.set(0, -a + back, 0)), s3.set(1.6 + Math.sin(t * 7 + i) * 1.5, 3, 4.5)));
+        }
+        birds.instanceMatrix.needsUpdate = true;
       }
 
       rb.visible = o.rainbow > 0.01;

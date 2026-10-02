@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { hull, inked, merge, part, toon, bands } from './toon.ts';
 import { glowSprite, glowTexture } from './fx.ts';
 import { orchardPreview } from './plants.ts';
+import { LOOK } from './season.ts';
 
 export const FENCE = { x: 7.3, z0: -8.7, z1: 9.2, gate: 1.5 };
 /** Where the gap in the back fence is (x): in front of the barn door, so creatures can walk to the barn. */
@@ -58,7 +59,7 @@ export interface Env {
   setNight(n: number, wet: number): void;
   /** Colour at the horizon: the fog and the ground far away fade into it. */
   horizon: THREE.Color;
-  update(dt: number, t: number, o: { night: number; wet: number }): void;
+  update(dt: number, t: number, o: { night: number; wet: number; wind: number }): void;
   /** The barn door, about a metre up: where hatch effects and popups go. */
   barnPoint: THREE.Vector3;
   /** A small squash and bounce, for when the barn is tapped. */
@@ -85,8 +86,8 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   }));
   sky.renderOrder = -10;
   scene.add(sky);
-  const starPos = new Float32Array(220 * 3);
-  for (let i = 0; i < 220; i++) { const a = Math.random() * 6.28, y = 0.08 + Math.random() * 0.9, r = Math.sqrt(1 - y * y); starPos.set([Math.cos(a) * r * 170, y * 170, Math.sin(a) * r * 170], i * 3); }
+  const starPos = new Float32Array(420 * 3);
+  for (let i = 0; i < 420; i++) { const a = Math.random() * 6.28, y = 0.08 + Math.random() * 0.9, r = Math.sqrt(1 - y * y); starPos.set([Math.cos(a) * r * 170, y * 170, Math.sin(a) * r * 170], i * 3); }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
@@ -107,7 +108,7 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
         transformed.x += sin(uTime * 1.8 + ph) * position.y * 0.5 * uWind;
         transformed.z += cos(uTime * 1.3 + ph) * position.y * 0.3 * uWind;`);
   };
-  const tuft = merge([part('blade', '#a9c98a', [0, 0.14, 0], [0.05, 0.28, 0.05], [0.1, 0, 0.15]), part('blade', '#9bbf7c', [0.06, 0.1, 0.02], [0.045, 0.2, 0.045], [0, 0, -0.3]), part('blade', '#b5d296', [-0.05, 0.11, -0.03], [0.045, 0.22, 0.045], [0, 0, 0.3])]);
+  const tuft = merge([part('blade', LOOK.grass[0], [0, 0.14, 0], [0.05, 0.28, 0.05], [0.1, 0, 0.15]), part('blade', LOOK.grass[1], [0.06, 0.1, 0.02], [0.045, 0.2, 0.045], [0, 0, -0.3]), part('blade', LOOK.grass[2], [-0.05, 0.11, -0.03], [0.045, 0.22, 0.045], [0, 0, 0.3])]);
   const tufts = new THREE.InstancedMesh(tuft, grassMat, 520);
   for (let i = 0, n = 0; n < 520 && i < 4000; i++) {
     const x = rnd(-11, 11), z = rnd(-12, 13);
@@ -120,8 +121,9 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   // ---- wildflowers: three colours, one draw call each ----
   const flowerGeo = (petal: string) => merge([part('blade', '#7fb069', [0, 0.12, 0], [0.016, 0.24, 0.016]), ...[0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.28; return part('oct', petal, [Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [0.05, 0.02, 0.05]); }), part('oct', '#ffd166', [0, 0.275, 0], [0.03, 0.03, 0.03])]);
   for (const petal of ['#f4b6d2', '#ffffff', '#b9a4f0']) {
-    const f = new THREE.InstancedMesh(flowerGeo(petal), toon, 60);
-    for (let i = 0, n = 0; n < 60 && i < 1000; i++) {
+    if (!LOOK.flowers) break; // none in winter
+    const f = new THREE.InstancedMesh(flowerGeo(petal), toon, LOOK.flowers);
+    for (let i = 0, n = 0; n < LOOK.flowers && i < 1500; i++) {
       const x = rnd(-10.5, 10.5), z = rnd(-11, 12);
       if (taken(x, z)) continue;
       const s = rnd(0.9, 1.5);
@@ -179,7 +181,7 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
     [43, 25, 14, 4, '#bcd5a2'], [-47, 4, 15, 5, '#b4cf99'], [-43, 28, 14, 4, '#bcd5a2'], [-22, 46, 16, 4, '#b9d39e'], [17, 47, 18, 4.5, '#aecb93'], [0, 66, 24, 6, '#a4c38a'],
   ];
   const hills = new THREE.InstancedMesh(part('sph', '#ffffff'), toon, HILLS.length);
-  HILLS.forEach(([x, z, r, h, c], i) => { hills.setMatrixAt(i, m4.compose(new THREE.Vector3(x, -0.2, z), q.identity(), new THREE.Vector3(r, h, r))); hills.setColorAt(i, new THREE.Color(c)); });
+  HILLS.forEach(([x, z, r, h, c], i) => { hills.setMatrixAt(i, m4.compose(new THREE.Vector3(x, -0.2, z), q.identity(), new THREE.Vector3(r, h, r))); hills.setColorAt(i, new THREE.Color(c).lerp(new THREE.Color(LOOK.hillTint), LOOK.hillMix)); });
   hills.raycast = () => {};
   scene.add(hills);
 
@@ -212,7 +214,8 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   scene.add(stones);
 
   // ---- trees: sides and corners, leaving the back clear for the barn and windmill ----
-  const tree = merge([part('cyl', '#9c7a5a', [0, 0.5, 0], [0.16, 1, 0.16]), part('sph', '#8db58a', [0, 1.5, 0], [0.8, 0.75, 0.8]), part('sph', '#76a07a', [0.2, 2.05, 0.1], [0.55, 0.5, 0.55])]);
+  const tree = merge([part('cyl', '#9c7a5a', [0, 0.5, 0], [0.16, 1, 0.16]), part('sph', LOOK.crown[0], [0, 1.5, 0], [0.8, 0.75, 0.8]), part('sph', LOOK.crown[1], [0.2, 2.05, 0.1], [0.55, 0.5, 0.55]),
+    ...(LOOK.blossom ? [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9; return part('oct', LOOK.blossom, [Math.cos(a) * 0.72, 1.45 + Math.sin(i * 2.1) * 0.45, Math.sin(a) * 0.72], [0.13, 0.11, 0.13]); }) : [])]); // spring: blossom on every tree
   const spots: [number, number, number][] = [[-9, -8, 1.2], [-9.6, -3.5, 1], [-9, 1.5, 1.3], [-9.4, 6, 1.1], [-9.2, 14.4, 1.2], [9.2, -8, 1.1], [9.6, -2.5, 1.3], [9, 3.5, 1], [9.4, 8, 1.2], [9.2, 14.8, 1.1], [-5.2, 15, 1], [4.6, 15.4, 1.3], [-14, -2, 1.5], [14, 3, 1.4],
     [-23, -11, 1.4], [-19, -25, 1.5], [-5, -21, 1.2], [13, -18, 1.3], [19, -7, 1.2], [-21, 9, 1.3], [-12, 21, 1.2], [14, 22, 1.4]];
   const trees = new THREE.InstancedMesh(tree, toon, spots.length);
@@ -285,6 +288,25 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
     scene.add(p);
   }
 
+  // ---- a shooting star now and then, and an owl on the back fence post, both only at night ----
+  const streak = glowSprite(0xffffff, 1);
+  streak.scale.set(16, 0.7, 1);
+  streak.visible = false;
+  scene.add(streak);
+  let streakT = 9, streakIn = 6 + Math.random() * 14;
+  const streakFrom = new THREE.Vector3(), streakDir = new THREE.Vector3();
+  const owl = new THREE.Mesh(merge([
+    part('ball', '#9c7a5a', [0, 0.17, 0], [0.15, 0.19, 0.14]), part('ball', '#b08968', [0, 0.36, 0.01], [0.14, 0.12, 0.13]),
+    part('dot', '#f1deb0', [0, 0.15, 0.09], [0.09, 0.11, 0.07]),
+    part('cone', '#9c7a5a', [-0.09, 0.47, 0], [0.035, 0.09, 0.035], [0, 0, 0.3]), part('cone', '#9c7a5a', [0.09, 0.47, 0], [0.035, 0.09, 0.035], [0, 0, -0.3]),
+    part('cone', '#f2a65a', [0, 0.34, 0.13], [0.025, 0.05, 0.025], [Math.PI / 2, 0, 0]),
+  ]), toon);
+  const owlEyes = new THREE.Mesh(merge([part('oct', '#ffe9a0', [-0.055, 0.38, 0.115], [0.035, 0.035, 0.02]), part('oct', '#ffe9a0', [0.055, 0.38, 0.115], [0.035, 0.035, 0.02])]), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  owl.add(owlEyes);
+  owl.position.set(-FENCE.x, 0.9, FENCE.z0);
+  owl.visible = false;
+  scene.add(owl);
+
   const horizon = SKY.dayBottom.clone();
   const mix = (a: THREE.Color, b: THREE.Color, t: number, out: THREE.Color) => out.copy(a).lerp(b, t);
   const tmp = new THREE.Color();
@@ -316,8 +338,19 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
     },
     update(dt, t, o) {
       wind.uTime.value = t;
-      wind.uWind.value = 0.5 + o.wet * 0.9;
-      blades.rotation.z -= dt * (0.5 + o.wet * 1.4);
+      wind.uWind.value = 0.5 + Math.max(o.wet, o.wind) * 0.9;
+      owl.visible = o.night > 0.55;
+      if (owl.visible) owl.rotation.y = 0.8 + Math.sin(t * 0.35) * 0.7; // looks slowly from side to side
+      if (o.night > 0.6 && o.wet < 0.2 && (streakIn -= dt) <= 0) { // a new shooting star
+        streakIn = 14 + Math.random() * 26; streakT = 0;
+        const a = Math.random() * 6.283;
+        streakFrom.set(Math.cos(a) * 110, 70 + Math.random() * 30, Math.sin(a) * 110);
+        streakDir.set(-Math.sin(a), -0.35, Math.cos(a)).normalize();
+        (streak.material as THREE.SpriteMaterial).rotation = Math.random() < 0.5 ? -0.35 : Math.PI + 0.35;
+      }
+      streak.visible = streakT < 0.9;
+      if (streak.visible) { streakT += dt; streak.position.copy(streakFrom).addScaledVector(streakDir, streakT * 70); (streak.material as THREE.SpriteMaterial).opacity = Math.sin((streakT / 0.9) * Math.PI); }
+      blades.rotation.z -= dt * (0.5 + Math.max(o.wet, o.wind) * 1.4);
       if (barnHop > 0) { barnHop = Math.max(0, barnHop - dt / 0.5); const s = Math.sin(barnHop * Math.PI * 3) * barnHop * 0.07; barn.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6); }
       if (treeHop > 0) { treeHop = Math.max(0, treeHop - dt / 0.6); const s = Math.sin(treeHop * Math.PI * 3) * treeHop * 0.06; ranch.scale.set(1 - s * 0.5, 1 + s, 1 - s * 0.5); ranch.rotation.z = s * 0.6; }
       for (const { egg, glow } of eggs) egg.rotation.z = egg.visible && glow.visible ? Math.sin(t * 6 + egg.position.x) * 0.12 : 0;
