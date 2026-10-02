@@ -70,6 +70,35 @@
     #toast.show { opacity: 1; }
     .coinfly { position: absolute; z-index: 4; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #ffd166; border: 2px solid #e9a23b; pointer-events: none;
       transition: transform .75s cubic-bezier(.45, 0, .85, .45), opacity .75s; }
+    #hud2 { position: absolute; top: calc(var(--safe-top) + 52px); left: 14px; z-index: 3; display: flex; gap: 8px; }
+    .pill2 { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 0; border-radius: 17px; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--text);
+      background: color-mix(in srgb, var(--card) 95%, transparent); }
+    .xpbar { width: 44px; height: 7px; border-radius: 4px; background: var(--g2); overflow: hidden; }
+    .xpbar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .4s; }
+    #goalsChip.ready { background: var(--accent); color: #fff; animation: nudge 1.6s ease-in-out infinite; }
+    @keyframes nudge { 50% { transform: scale(1.06); } }
+    .goal { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+    .goal.done { outline: 2px solid var(--accent); }
+    .goal .info { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    .goal .info span { font-size: 12.5px; color: var(--muted); }
+    .goal button { border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; padding: 0 16px; min-height: 44px; }
+    .bar { height: 8px; border-radius: 4px; background: var(--g2); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--tree); border-radius: 4px; }
+    .goal.done .bar i { background: var(--accent); }
+    .bar.big { height: 12px; border-radius: 6px; margin: 4px 0 8px; }
+    .prod.locked { opacity: .6; }
+    .prod.locked img { filter: grayscale(1) brightness(.9); }
+    #toasts { position: absolute; z-index: 6; left: 0; right: 0; top: calc(var(--safe-top) + 100px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+    #toasts div { background: #2c1f3add; color: #fff; font-weight: 700; padding: 8px 16px; border-radius: 16px; animation: toastin .25s ease-out, toastout .4s 2.8s forwards; max-width: 86%; text-align: center; }
+    @keyframes toastin { from { transform: translateY(-10px); opacity: 0; } }
+    @keyframes toastout { to { opacity: 0; } }
+    .fanfare { position: absolute; z-index: 8; left: 50%; top: 38%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; display: flex; flex-direction: column; gap: 4px; align-items: center; animation: pop 2.5s ease-out forwards; }
+    .fanfare b { font-size: 44px; color: #fff; text-shadow: 0 3px 0 #5b4636, 0 0 14px #ffd166; }
+    .fanfare span { font-weight: 800; color: #ffe9a8; text-shadow: 0 2px 0 #5b4636; }
+    .fanfare small { max-width: 280px; background: #2c1f3add; color: #fff; padding: 6px 12px; border-radius: 12px; }
+    .fanfare .spark { position: absolute; inset: -80px; background: radial-gradient(circle, #ffd16688 0%, transparent 60%); animation: glow 2.5s ease-out forwards; }
+    @keyframes pop { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 22% { transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
+    @keyframes glow { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
   </style>
 </head>
 <body>
@@ -80,6 +109,7 @@
       <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">0</span></div>
       <div class="pill muted" id="clock">Day</div>
     </div>
+    <div id="hud2"><button id="lvl" class="pill2" aria-label="Ranch level"><b id="lvlNum">Lv 1</b><span class="xpbar"><i id="xpFill"></i></span></button><button id="goalsChip" class="pill2" aria-label="Ranch goals">Goals <b id="goalsN">0/3</b></button></div>
     <button id="view" aria-label="Change camera view" title="Change view"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
     <div id="toast"></div>
     <nav id="tabs" aria-label="Main">

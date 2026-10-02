@@ -1,3 +1,5 @@
+import { freshProgress, type Progress } from './types.ts';
+
 // Pure economy maths (no DOM, no storage) so it can be tested from plain node. Formulas: design/DESIGN.md appendix B.
 export interface Producer {
   id: string;
@@ -10,7 +12,7 @@ export interface Producer {
 }
 /** A bought piece of land. `crop` null = bare soil; `plantedAt` (ms epoch) restarts on every harvest. */
 export interface Plot { crop: string | null; plantedAt: number }
-export interface State {
+export interface State extends Progress {
   v: 1;
   t: number; // ms epoch of the last update
   coins: number;
@@ -46,7 +48,7 @@ export const incomeOf = (p: Producer, owned: number) => owned * p.baseIncome * m
 export const totalIncome = (ps: Producer[], s: State) => ps.reduce((a, p) => a + incomeOf(p, s.owned[p.id] ?? 0), 0);
 
 export function newState(ps: Producer[], cfg: Config, now: number): State {
-  return { v: 1, t: now, coins: cfg.startCoins, lifetime: 0, owned: Object.fromEntries(ps.map((p) => [p.id, p.start ?? 0])), plots: [] };
+  return { v: 1, t: now, coins: cfg.startCoins, lifetime: 0, owned: Object.fromEntries(ps.map((p) => [p.id, p.start ?? 0])), plots: [], ...freshProgress() };
 }
 
 /** Buys up to k units (fewer if unaffordable). Returns how many were bought. */

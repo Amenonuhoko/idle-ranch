@@ -1,0 +1,134 @@
+[
+  {
+    "id": "slime",
+    "name": "Moon Slime",
+    "builder": "slime",
+    "art": "slime",
+    "rarity": 1,
+    "producer": "slime",
+    "habitat": "Soft grass under open sky",
+    "blurb": "Wobbles when happy and glows faintly at night. Mostly harmless, entirely lovable.",
+    "hints": [
+      "dragon"
+    ]
+  },
+  {
+    "id": "dragon",
+    "name": "Ember Drake",
+    "builder": "dragon",
+    "art": "dragon",
+    "rarity": 1,
+    "producer": "drake",
+    "habitat": "Sunny meadows",
+    "blurb": "Hums when content and sneezes sparks near dry wheat. Its tiny wings are mostly for show.",
+    "hints": [
+      "slime",
+      "unicorn"
+    ]
+  },
+  {
+    "id": "unicorn",
+    "name": "Pearl Unicorn",
+    "builder": "unicorn",
+    "art": "unicorn",
+    "rarity": 2,
+    "producer": "unicorn",
+    "habitat": "Flower fields at dawn",
+    "blurb": "Leaves a faint rainbow shimmer where it walks. Will accept compliments in the form of snacks.",
+    "hints": [
+      "dragon",
+      "phoenix"
+    ]
+  },
+  {
+    "id": "phoenix",
+    "name": "Cinder Phoenix",
+    "builder": "phoenix",
+    "art": "phoenix",
+    "rarity": 2,
+    "producer": "phoenix",
+    "habitat": "Warm ground near the barn",
+    "blurb": "Warms up the whole paddock on cold mornings. Naps in its own embers.",
+    "hints": [
+      "unicorn"
+    ]
+  },
+  {
+    "id": "frost_drake",
+    "name": "Frost Drake",
+    "builder": "dragon",
+    "art": "dragon2",
+    "rarity": 2,
+    "habitat": "Cool shade by the pond",
+    "blurb": "A drake that sneezes snowflakes instead of sparks. Hates being called chilly.",
+    "hints": [
+      "dragon",
+      "slime"
+    ]
+  },
+  {
+    "id": "moss_drake",
+    "name": "Moss Drake",
+    "builder": "dragon",
+    "art": "dragon3",
+    "rarity": 1,
+    "habitat": "Mossy fence posts",
+    "blurb": "Grows tiny flowers on its back if it stays still long enough.",
+    "hints": [
+      "dragon",
+      "unicorn"
+    ]
+  },
+  {
+    "id": "sun_unicorn",
+    "name": "Sun Unicorn",
+    "builder": "unicorn",
+    "art": "unicorn2",
+    "rarity": 3,
+    "habitat": "Golden afternoon light",
+    "blurb": "Its mane catches the sun and keeps it for later. Very proud of this.",
+    "hints": [
+      "unicorn",
+      "phoenix"
+    ]
+  },
+  {
+    "id": "ash_phoenix",
+    "name": "Ash Phoenix",
+    "builder": "phoenix",
+    "art": "phoenix2",
+    "rarity": 3,
+    "habitat": "Quiet corners after rain",
+    "blurb": "A phoenix that prefers soft grey embers and long thoughtful stares.",
+    "hints": [
+      "phoenix",
+      "slime"
+    ]
+  },
+  {
+    "id": "mint_slime",
+    "name": "Mint Slime",
+    "builder": "slime",
+    "art": "slime2",
+    "rarity": 1,
+    "habitat": "Beside the herb patch",
+    "blurb": "Smells faintly of mint and leaves cool footprints. Great for hot days.",
+    "hints": [
+      "slime",
+      "unicorn"
+    ]
+  },
+  {
+    "id": "rose_slime",
+    "name": "Rose Slime",
+    "builder": "slime",
+    "art": "slime3",
+    "rarity": 2,
+    "habitat": "Wildflower corners",
+    "blurb": "Collects petals and wears them like tiny hats. Never keeps the same one twice.",
+    "hints": [
+      "slime",
+      "phoenix"
+    ]
+  }
+]
