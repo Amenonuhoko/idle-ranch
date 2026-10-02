@@ -24,6 +24,8 @@ export class CameraRig {
   private pointers = new Map<number, { x: number; y: number }>();
   private startPos = { x: 0, y: 0 }; private startT = 0; private multi = false; private moved = false;
   private viewIndex = 1;
+  private lastTap = { x: 0, y: 0, t: 0 };
+  private back: { x: number; z: number; zoom: number } | null = null; // where a double-tap focus returns to
 
   constructor(private cam: THREE.PerspectiveCamera, private host: HTMLElement) {}
 
@@ -35,7 +37,8 @@ export class CameraRig {
   /** Moves the camera to the current state. Call after any size change. */
   apply() {
     const d = this.fit() * this.zoom, cp = Math.cos(this.pitch);
-    this.cam.position.set(this.target.x + d * cp * Math.sin(this.yaw), this.target.y + d * Math.sin(this.pitch), this.target.z + d * cp * Math.cos(this.yaw));
+    // never lower than 2.5: the limits already keep it about 4 up, this is the guard if they are ever loosened
+    this.cam.position.set(this.target.x + d * cp * Math.sin(this.yaw), Math.max(2.5, this.target.y + d * Math.sin(this.pitch)), this.target.z + d * cp * Math.cos(this.yaw));
     this.cam.lookAt(this.target);
   }
 
@@ -61,7 +64,7 @@ export class CameraRig {
     // turn the short way round
     this.tYaw += Math.atan2(Math.sin(v.yaw - this.tYaw), Math.cos(v.yaw - this.tYaw));
     this.tPitch = v.pitch; this.tZoom = v.zoom; this.tTarget.set(0, 0, 0.3);
-    this.vYaw = this.vPitch = 0;
+    this.vYaw = this.vPitch = 0; this.back = null;
     return v.name;
   }
 
@@ -70,6 +73,26 @@ export class CameraRig {
     const v = VIEWS[this.viewIndex = i];
     this.yaw = this.tYaw = v.yaw; this.pitch = this.tPitch = v.pitch; this.zoom = this.tZoom = zoom;
     this.target.set(at[0], 0, at[1]); this.tTarget.copy(this.target);
+    this.apply();
+  }
+
+  /** Double-tap: glide in on a spot of the field. Double-tap again to glide back to where the view was. */
+  focus(x: number, z: number) {
+    if (this.back) { this.tTarget.set(this.back.x, 0, this.back.z); this.tZoom = this.back.zoom; this.back = null; return; }
+    this.back = { x: this.tTarget.x, z: this.tTarget.z, zoom: this.tZoom };
+    this.tTarget.set(x, 0, z); this.tZoom = Math.min(this.tZoom, 0.5);
+    this.vYaw = this.vPitch = 0;
+  }
+
+  /** The view as plain numbers, to remember between sessions; `restore` takes them back (and ignores anything odd). */
+  save() { return { yaw: this.tYaw, pitch: this.tPitch, zoom: this.tZoom, view: this.viewIndex }; }
+  restore(o: unknown) {
+    const v = o as { yaw: number; pitch: number; zoom: number; view: number } | null;
+    if (!v || ![v.yaw, v.pitch, v.zoom, v.view].every(Number.isFinite)) return;
+    this.yaw = this.tYaw = v.yaw;
+    this.pitch = this.tPitch = THREE.MathUtils.clamp(v.pitch, PITCH[0], PITCH[1]);
+    this.zoom = this.tZoom = THREE.MathUtils.clamp(v.zoom, ZOOM[0], ZOOM[1]);
+    this.viewIndex = Math.abs(Math.round(v.view)) % VIEWS.length;
     this.apply();
   }
 
@@ -107,11 +130,14 @@ export class CameraRig {
     }
   }
 
-  /** Returns true if this release was a tap (short, still, one finger). */
-  up(e: PointerEvent): boolean {
-    const wasTap = this.pointers.size === 1 && !this.multi && !this.moved && performance.now() - this.startT < 500;
+  /** What this release was: a 'tap' (short, still, one finger), the second tap of a 'double' tap in the same place, or '' for a drag. */
+  up(e: PointerEvent): '' | 'tap' | 'double' {
+    const now = performance.now(), wasTap = this.pointers.size === 1 && !this.multi && !this.moved && now - this.startT < 500;
     this.pointers.delete(e.pointerId);
-    return wasTap;
+    if (!wasTap) return '';
+    const double = now - this.lastTap.t < 320 && Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 30;
+    this.lastTap = { x: e.clientX, y: e.clientY, t: double ? 0 : now };
+    return double ? 'double' : 'tap';
   }
 
   wheel(e: WheelEvent) { this.tZoom *= Math.exp(e.deltaY * 0.001); }

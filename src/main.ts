@@ -290,10 +290,11 @@ async function main() {
   host.addEventListener('contextmenu', (e) => e.preventDefault());
   host.addEventListener('pointercancel', (e) => world.rig.up(e));
   host.addEventListener('pointerup', (e) => {
-    if (!world.rig.up(e)) return;
+    const tap = world.rig.up(e);
+    if (!tap) return;
     life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
     const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker', 'barn', 'tree']);
-    if (!hit) return;
+    if (!hit) { if (tap === 'double') world.rig.focus(life.attention.x, life.attention.z); return; } // double-tap the grass: zoom in there, again to come back
     if (hit.userData.walker) return tapCreature(hit.userData.walker as Walker);
     if (hit.userData.barn) { world.barnHop(); if (barn.hatchReady()) return; return prog.toast(barn.status()); }
     // The ranch tree grows with the skills bought (world.setRanchTree). A stub for now: SKILLS replaces the sheet in this line.
@@ -322,11 +323,15 @@ async function main() {
   let toastT = 0;
   viewBtn.addEventListener('click', () => {
     toast.textContent = world.rig.nextView();
+    try { navigator.vibrate?.(8); } catch { /* no haptics here */ }
     toast.classList.add('show');
     clearTimeout(toastT);
     toastT = window.setTimeout(() => toast.classList.remove('show'), 1100);
   });
   viewBtn.addEventListener('dblclick', () => world.rig.reset());
+  // the view you left is the view you come back to
+  const keepView = () => { if (!demo) try { localStorage.setItem('idle-ranch-view', JSON.stringify(world.rig.save())); } catch { /* storage blocked */ } };
+  if (!demo) try { world.rig.restore(JSON.parse(localStorage.getItem('idle-ranch-view') ?? 'null')); } catch { /* nothing stored, or unreadable */ }
 
   // ---- day, night and weather ----
   const clockEl = document.getElementById('clock')!;
@@ -385,8 +390,8 @@ async function main() {
   }
 
   // battery: nothing runs while hidden (the render loop stops itself); coming back credits the gap as offline time
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(state); else { advance(Date.now()); hud(); } });
-  window.addEventListener('pagehide', () => save(state));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(state); keepView(); } else { advance(Date.now()); hud(); } });
+  window.addEventListener('pagehide', () => { save(state); keepView(); });
 }
 
 main();
