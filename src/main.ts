@@ -163,6 +163,7 @@ async function main() {
     const [x, z] = slotPos(i);
     fx.burst(new THREE.Vector3(x, 0.7, z), HARVEST_COLORS[cr?.kind ?? 'flower'], tapped ? 28 : 10);
     views[i]?.pop();
+    for (const w of walkers) if (Math.hypot(w.group.position.x - x, w.group.position.z - z) < (tapped ? 5 : 3.2)) w.cheer(); // creatures close by are happy about it
     popup(`+${fmt(coins)}`, plotPoint(i));
     flyCoins(plotPoint(i), tapped ? 5 : 2);
   };
@@ -219,14 +220,14 @@ async function main() {
     const offline = dt > 5000;
     const cfg = offline ? config : live;
     let gain = offline ? offlineGain(totalIncome(producers, state), dt, config) : (totalIncome(producers, state) * dt) / 1000;
-    state.plots.forEach((p, i) => {
-      const cr = cropOf(crops, p);
-      if (!cr) return;
+    for (let i = 0; i < state.plots.length; i++) { // plain loops in everything that runs every frame: no closures to collect
+      const p = state.plots[i], cr = cropOf(crops, p);
+      if (!cr) continue;
       const h = autoHarvest(p, cr, now, cfg);
       gain += h.coins;
       if (h.cycles > 0) prog.harvested(cr, h.cycles, false);
       if (h.coins > 0 && !offline) harvestFx(i, h.coins, false);
-    });
+    }
     state.coins += gain; state.lifetime += gain; state.t = now;
     if (offline && dt > 60_000 && gain > 0) sheet.welcome(gain, dt);
   };
@@ -291,19 +292,21 @@ async function main() {
   hud();
 
   let acc = 0, saveAcc = 0;
+  const fxState = { night: 0, rain: 0, target: ORIGIN, rainbow: 0 };
   world.onFrame((dt, t) => {
     weather.rain += (weather.target - weather.rain) * Math.min(1, dt * 0.6);
     weather.rainbow += ((weather.rain < 0.1 && Date.now() < weather.rainbowUntil ? 1 : 0) - weather.rainbow) * Math.min(1, dt * 0.5);
     world.setMood(night, weather.rain);
     life.night = night;
     for (const w of walkers) w.update(dt, t, life);
-    fx.update(dt, t, { night, rain: weather.rain, target: ORIGIN, rainbow: weather.rainbow });
+    fxState.night = night; fxState.rain = weather.rain; fxState.rainbow = weather.rainbow;
+    fx.update(dt, t, fxState);
     const now = Date.now();
     advance(now);
-    state.plots.forEach((p, i) => {
-      const cr = cropOf(crops, p);
+    for (let i = 0; i < state.plots.length; i++) {
+      const p = state.plots[i], cr = cropOf(crops, p);
       views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt);
-    });
+    }
     acc += dt; saveAcc += dt;
     if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); barn.tick(); syncEggs(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }

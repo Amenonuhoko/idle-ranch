@@ -6,6 +6,7 @@ export const FENCE = { x: 7.3, z0: -8.7, z1: 9.2, gate: 1.5 };
 export const POND = { x: -5.2, z: 7, rx: 1.9, rz: 1.3 };
 
 const C = (h: string) => new THREE.Color(h);
+const WHITE = C('#ffffff'), CLOUD_NIGHT = C('#7d89c0'), CLOUD_WET = C('#9aa4b4'), LAMP_OFF = C('#b79c6a'), LAMP_ON = C('#ffd27a');
 const SKY = { dayTop: C('#bcd0f0'), dayBottom: C('#f6e7e0'), nightTop: C('#10163a'), nightBottom: C('#2b3566'), wetTop: C('#8e9bb3'), wetBottom: C('#aab3c0') };
 
 export interface Env {
@@ -179,13 +180,13 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
     barnHop() { barnHop = 1; },
     setEggs(total, ready) { eggs.forEach(({ egg, glow }, i) => { egg.visible = i < total; glow.visible = i < ready; }); },
     setNight(n, wet) {
-      mix(SKY.dayTop, SKY.nightTop, n, skyU.top.value).lerp(SKY.wetTop.clone().lerp(SKY.nightTop, n), wet * 0.7);
-      mix(SKY.dayBottom, SKY.nightBottom, n, skyU.bottom.value).lerp(SKY.wetBottom.clone().lerp(SKY.nightBottom, n), wet * 0.7);
+      mix(SKY.dayTop, SKY.nightTop, n, skyU.top.value).lerp(tmp.copy(SKY.wetTop).lerp(SKY.nightTop, n), wet * 0.7);
+      mix(SKY.dayBottom, SKY.nightBottom, n, skyU.bottom.value).lerp(tmp.copy(SKY.wetBottom).lerp(SKY.nightBottom, n), wet * 0.7);
       horizon.copy(skyU.bottom.value);
       starMat.opacity = Math.max(0, n - 0.3) * 1.4 * (1 - wet);
       moon.material.opacity = moonDisc.material.opacity = Math.max(0, n - 0.3) * 1.4 * (1 - wet);
-      cloudMat.color.copy(tmp.set('#ffffff').lerp(C('#7d89c0'), n).lerp(C('#9aa4b4'), wet * 0.6));
-      lampMat.color.set('#b79c6a').lerp(C('#ffd27a'), Math.min(1, n * 1.5));
+      cloudMat.color.copy(WHITE).lerp(CLOUD_NIGHT, n).lerp(CLOUD_WET, wet * 0.6);
+      lampMat.color.copy(LAMP_OFF).lerp(LAMP_ON, Math.min(1, n * 1.5));
       poolMat.opacity = Math.min(1, Math.max(0, n - 0.25) * 1.3) * 0.55;
       for (const h of haloMats) h.opacity = Math.min(1, Math.max(0, n - 0.25) * 1.3);
     },
@@ -196,11 +197,11 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
       if (barnHop > 0) { barnHop = Math.max(0, barnHop - dt / 0.5); const s = Math.sin(barnHop * Math.PI * 3) * barnHop * 0.07; barn.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6); }
       for (const { egg, glow } of eggs) egg.rotation.z = egg.visible && glow.visible ? Math.sin(t * 6 + egg.position.x) * 0.12 : 0;
       for (const c of clouds) { c.position.x += c.userData.speed * dt * (1 + o.wet); if (c.position.x > 55) c.position.x = -55; }
-      ripples.forEach((r, i) => {
-        const ph = ((t * 0.5 + i * 0.5) % 1);
+      for (let i = 0; i < ripples.length; i++) {
+        const r = ripples[i], ph = ((t * 0.5 + i * 0.5) % 1);
         r.scale.set(POND.rx * (0.3 + ph * 0.8), 1, POND.rz * (0.3 + ph * 0.8));
         (r.material as THREE.MeshBasicMaterial).opacity = (1 - ph) * 0.5;
-      });
+      }
     },
   };
 }

@@ -77,7 +77,7 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const updaters: ((dt: number, t: number) => void)[] = [];
-  let night = 0, wet = 0;
+  const mood = { night: 0, wet: 0 };
 
   const place = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
@@ -107,7 +107,7 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
     clock = t;
     rig.update(dt);
     for (const u of updaters) u(dt, t);
-    env.update(dt, t, { night, wet });
+    env.update(dt, t, mood);
     if (render) renderer.render(scene, camera);
   };
   const loop = (now: number) => {
@@ -128,7 +128,7 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
   return {
     scene, camera, rig,
     setMood(n, w) {
-      night = n; wet = w;
+      mood.night = n; mood.wet = w;
       env.setNight(n, w);
       (scene.fog as THREE.Fog).color.copy(env.horizon);
       (scene.fog as THREE.Fog).near = 55 - w * 25;

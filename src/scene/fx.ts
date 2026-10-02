@@ -148,8 +148,8 @@ export function createFx(scene: THREE.Scene): Fx {
       fireflies.visible = ffMat.opacity > 0.01;
       if (fireflies.visible) {
         for (let i = 0; i < FF; i++) {
-          const [x, y, z, ph] = ffSeed[i];
-          ffPos.set([x + Math.sin(t * 0.5 + ph) * 1.4, y + Math.sin(t * 0.9 + ph * 2) * 0.4, z + Math.cos(t * 0.4 + ph) * 1.4], i * 3);
+          const sd = ffSeed[i], ph = sd[3];
+          ffPos[i * 3] = sd[0] + Math.sin(t * 0.5 + ph) * 1.4; ffPos[i * 3 + 1] = sd[1] + Math.sin(t * 0.9 + ph * 2) * 0.4; ffPos[i * 3 + 2] = sd[2] + Math.cos(t * 0.4 + ph) * 1.4;
         }
         ffGeo.attributes.position.needsUpdate = true;
         ffMat.size = 0.5 + Math.sin(t * 3) * 0.08;
@@ -162,19 +162,21 @@ export function createFx(scene: THREE.Scene): Fx {
         for (let i = 0; i < R; i++) {
           const d = drops[i];
           d[1] -= d[3] * dt; if (d[1] < 0) d[1] += 14;
-          const x = o.target.x + d[0], z = o.target.z + d[2], y = i < n ? d[1] : -50;
-          rainPos.set([x, y, z, x - 0.05, y + 0.55, z], i * 6);
+          const x = o.target.x + d[0], z = o.target.z + d[2], y = i < n ? d[1] : -50, k = i * 6;
+          rainPos[k] = x; rainPos[k + 1] = y; rainPos[k + 2] = z; rainPos[k + 3] = x - 0.05; rainPos[k + 4] = y + 0.55; rainPos[k + 5] = z;
         }
         rainGeo.attributes.position.needsUpdate = true;
       }
 
       wetness = Math.max(0, Math.min(1, wetness + (o.rain > 0.3 ? dt / 20 : -dt / 90)));
-      pd.forEach((d, i) => puddles.setMatrixAt(i, m4.compose(v3.set(d.x, 0.035, d.z), q.setFromEuler(e.set(0, d.a, 0)), s3.set(d.r * wetness * 1.4, 1, d.r * wetness))));
-      puddles.instanceMatrix.needsUpdate = true;
       puddles.visible = wetness > 0.02;
+      if (puddles.visible) {
+        for (let i = 0; i < P; i++) { const d = pd[i]; puddles.setMatrixAt(i, m4.compose(v3.set(d.x, 0.035, d.z), q.setFromEuler(e.set(0, d.a, 0)), s3.set(d.r * wetness * 1.4, 1, d.r * wetness))); }
+        puddles.instanceMatrix.needsUpdate = true;
+      }
 
-      rb.children.forEach((c) => ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = o.rainbow * 0.6);
       rb.visible = o.rainbow > 0.01;
+      if (rb.visible) for (const c of rb.children) ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = o.rainbow * 0.6;
     },
   };
 }

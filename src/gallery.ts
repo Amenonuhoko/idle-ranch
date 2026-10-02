@@ -1,5 +1,6 @@
 // ?gallery: every creature in creatures.json side by side on a slow turntable, with its name and triangle count.
-// A review view (no game, no HUD), loaded only when asked for.
+// A review view (no game, no HUD), loaded only when asked for. It also plays the emotes on a 14 second loop:
+// idle, a happy hop at 2 s, the fidget at 5 s, dusk at 8 s (yawn, then sleep), morning at 12 s (wake and stretch).
 import * as THREE from 'three';
 import { createWorld } from './scene/world.ts';
 import { createFx } from './scene/fx.ts';
@@ -44,9 +45,21 @@ export function gallery(host: HTMLElement) {
     console.info(`gallery: ${c.id} ${tris} triangles${tris > 1500 ? ' OVER the 1500 budget' : ''}`);
     return w;
   });
+  const fxState = { night: 0, rain: 0, target: ORIGIN, rainbow: 0 };
+  let clock = 0, beat = -1;
   world.onFrame((dt, t) => {
-    for (const w of walkers) { w.update(dt, t, life); w.group.rotation.y = 0.5 + t * 0.5; }
-    fx.update(dt, t, { night: 0, rain: 0, target: ORIGIN, rainbow: 0 });
+    clock += dt;
+    const c = clock % 14;
+    if (Math.floor(c) !== beat) {
+      beat = Math.floor(c);
+      if (beat === 2) for (const w of walkers) w.cheer();
+      if (beat === 5) for (const w of walkers) w.fidget();
+    }
+    life.night += ((c > 8 && c < 12 ? 1 : 0) - life.night) * Math.min(1, dt * 2.5);
+    world.setMood(life.night * 0.75, 0);
+    for (const w of walkers) { w.update(dt, t, life); w.group.rotation.y = 0.5 + clock * 0.35; }
+    fxState.night = life.night;
+    fx.update(dt, t, fxState);
   });
   if (import.meta.env.DEV) captureHook(world, { walkers });
 }
