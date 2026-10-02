@@ -93,3 +93,9 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 - **Numbers** (demo ranch, Corner view): triangles 658,000 to 94,000 with shadows, 498,000 to 65,000 without; draw calls 277 to 227 with shadows, 167 to 159 without. The picture is the same to the eye.
 - **Limits.** The variants are not purchasable (no economy rows; breeding will bring them in). They are recolours with small shape changes, not new species. The gallery shows placeholders only, never `.glb` models.
 - **Verified.** `?gallery` at 375x812: ten creatures, each about 45 to 50 px wide and readable; console lists every triangle count, none over 1,500. `?shot=corner-day` compared with the baseline picture.
+
+### Barn hooks (for breeding, built early at the breeding session's request)
+
+- The barn is tappable: its mesh carries `userData.barn`, a tap makes it bounce (`world.barnHop()`) and opens a stub sheet (one marked line in `main.ts` that the Breed sheet replaces). `world.barnPoint` is the door position for effects. `world.setBarnEggs(total, ready)` shows up to two eggs beside the door, glowing and wobbling when ready; `fx.hatch(at)` is the hatch burst.
+- This is also the "hub building you can tap" from item 5, done ahead of the rest of that item. Cost: one draw call per visible egg plus its outline; nothing when there are no eggs.
+- Verified: a synthetic tap on the barn in `?shot=front-day` opened the sheet; `world.pick` found the barn; eggs and hatch bits show in the picture.

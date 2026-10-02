@@ -163,6 +163,8 @@ async function main() {
   let shopTab = 'land';
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
+  // The barn is the ranch hub. A stub for now: BREEDING replaces this line with the Breed sheet.
+  const openBarn = () => sheet.open(() => '<h2>The barn</h2><p class="soon">Your creatures rest here. Breeding and more will open from this door soon.</p>');
   const sheet = createSheet(root, (act, d) => {
     if (prog.handle(act, d)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
@@ -221,9 +223,10 @@ async function main() {
   host.addEventListener('pointerup', (e) => {
     if (!world.rig.up(e)) return;
     life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
-    const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker']);
+    const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker', 'barn']);
     if (!hit) return;
     if (hit.userData.walker) { (hit.userData.walker as Walker).hop = 1; return; }
+    if (hit.userData.barn) { world.barnHop(); return openBarn(); }
     if (hit.userData.forSale) return openShop('land');
     const i = hit.userData.plot as number, p = state.plots[i], cr = p && cropOf(crops, p);
     if (cr && isRipe(p, cr, Date.now())) {

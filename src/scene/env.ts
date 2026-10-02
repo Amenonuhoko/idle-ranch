@@ -13,6 +13,12 @@ export interface Env {
   /** Colour at the horizon: the fog and the ground far away fade into it. */
   horizon: THREE.Color;
   update(dt: number, t: number, o: { night: number; wet: number }): void;
+  /** The barn door, about a metre up: where hatch effects and popups go. */
+  barnPoint: THREE.Vector3;
+  /** A small squash and bounce, for when the barn is tapped. */
+  barnHop(): void;
+  /** Shows 0 to 2 eggs beside the barn door; the first `ready` of them glow and wobble. */
+  setEggs(total: number, ready: number): void;
 }
 
 export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) => boolean): Env {
@@ -114,7 +120,18 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   ]);
   const barn = inked(barnGeo);
   barn.position.set(-4.6, 0, -12.2); barn.rotation.y = 0.15; barn.castShadow = true;
+  barn.userData.barn = true; // tappable: world.pick(x, y, ['barn'])
   scene.add(barn);
+  const eggGeo = merge([part('sph', '#fff4e0', [0, 0.27, 0], [0.21, 0.28, 0.21]), part('dot', '#f4b6d2', [0.1, 0.33, 0.15], [0.07, 0.07, 0.05]), part('dot', '#b9a4f0', [-0.12, 0.2, 0.13], [0.06, 0.06, 0.05])]);
+  const eggs = [-1, 1].map((s) => {
+    const egg = inked(eggGeo), glow = glowSprite(0xffd166, 1.5);
+    egg.position.set(s * 0.95, 0, 1.75); egg.visible = false; egg.castShadow = true;
+    glow.position.y = 0.3;
+    egg.add(glow);
+    barn.add(egg);
+    return { egg, glow };
+  });
+  let barnHop = 0;
   const tower = inked(merge([part('cyl', '#fdf0ea', [0, 1.7, 0], [0.9, 3.4, 0.9]), part('cone', '#a98bc4', [0, 3.9, 0], [1.15, 1.2, 1.15]), part('box', '#8d6e63', [0, 0.5, 0.82], [0.5, 1.0, 0.1])]));
   tower.position.set(4.8, 0, -12.4); tower.castShadow = true;
   const blades = new THREE.Group();
@@ -158,6 +175,9 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   const tmp = new THREE.Color();
   return {
     horizon,
+    barnPoint: barn.localToWorld(new THREE.Vector3(0, 1, 1.4)),
+    barnHop() { barnHop = 1; },
+    setEggs(total, ready) { eggs.forEach(({ egg, glow }, i) => { egg.visible = i < total; glow.visible = i < ready; }); },
     setNight(n, wet) {
       mix(SKY.dayTop, SKY.nightTop, n, skyU.top.value).lerp(SKY.wetTop.clone().lerp(SKY.nightTop, n), wet * 0.7);
       mix(SKY.dayBottom, SKY.nightBottom, n, skyU.bottom.value).lerp(SKY.wetBottom.clone().lerp(SKY.nightBottom, n), wet * 0.7);
@@ -173,6 +193,8 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
       wind.uTime.value = t;
       wind.uWind.value = 0.5 + o.wet * 0.9;
       blades.rotation.z -= dt * (0.5 + o.wet * 1.4);
+      if (barnHop > 0) { barnHop = Math.max(0, barnHop - dt / 0.5); const s = Math.sin(barnHop * Math.PI * 3) * barnHop * 0.07; barn.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6); }
+      for (const { egg, glow } of eggs) egg.rotation.z = egg.visible && glow.visible ? Math.sin(t * 6 + egg.position.x) * 0.12 : 0;
       for (const c of clouds) { c.position.x += c.userData.speed * dt * (1 + o.wet); if (c.position.x > 55) c.position.x = -55; }
       ripples.forEach((r, i) => {
         const ph = ((t * 0.5 + i * 0.5) % 1);

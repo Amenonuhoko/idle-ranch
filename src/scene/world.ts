@@ -20,6 +20,10 @@ export interface World {
   /** 2 = shadows and full resolution, 1 = no shadows, 0 = also lower resolution. Drops by itself if the phone struggles. */
   quality(): number;
   canvas: HTMLCanvasElement;
+  /** The barn (see Env): door position for effects, a bounce when tapped, eggs waiting beside the door. */
+  barnPoint: THREE.Vector3;
+  barnHop(): void;
+  setBarnEggs(total: number, ready: number): void;
   /** Stops the frame loop for good (frozen screenshots); `step` then advances by hand. */
   stop(): void;
   step(dt: number, t?: number, render?: boolean): void;
@@ -151,6 +155,7 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
     },
     quality: () => level,
     canvas: renderer.domElement,
+    barnPoint: env.barnPoint, barnHop: env.barnHop, setBarnEggs: env.setEggs,
     stop() { stopped = true; cancelAnimationFrame(raf); },
     step: tick,
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms }),

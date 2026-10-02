@@ -22,6 +22,8 @@ const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 export interface Fx {
   /** Petals, berries and sparkles flying out of a harvest. */
   burst(at: THREE.Vector3, colors: number[], n: number): void;
+  /** An egg hatching: shell bits and sparkles. */
+  hatch(at: THREE.Vector3): void;
   footprint(x: number, z: number, yaw: number): void;
   zzz(at: THREE.Vector3): void;
   update(dt: number, t: number, o: { night: number; rain: number; target: THREE.Vector3; rainbow: number }): void;
@@ -104,6 +106,7 @@ export function createFx(scene: THREE.Scene): Fx {
       }
       gems.instanceColor!.needsUpdate = true;
     },
+    hatch(at) { this.burst(at, [0xfff4e0, 0xffffff, 0xffd166, 0xf4b6d2, 0xb9a4f0], 26); },
     footprint(x, z, yaw) {
       const f = fp[fi++ % F];
       side = -side;
