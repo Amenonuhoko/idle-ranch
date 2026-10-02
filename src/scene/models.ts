@@ -2,11 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bands, ink } from './toon.ts';
+import { creatureOf } from './creatures.ts';
 
 const base = import.meta.env.BASE_URL;
-/** Creature kind (as used in content) to the .glb file name the modeler delivers. */
-export const MODEL_ID: Record<string, string> = { dragon: 'drake', unicorn: 'unicorn', phoenix: 'phoenix', slime: 'slime' };
-
 /** The scene of public/models/<file>.glb, or null when the file is not there (or cannot be read): the caller then uses its placeholder. */
 async function fetchScene(file: string): Promise<THREE.Object3D | null> {
   const url = `${base}models/${file}.glb`;
@@ -18,8 +16,8 @@ async function fetchScene(file: string): Promise<THREE.Object3D | null> {
 }
 
 /** A creature model dressed in the game's toon look and outline; its named nodes (leg_*, wing_*, tail, ear_*) stay separate so they can move. */
-export async function loadModel(kind: string): Promise<THREE.Object3D | null> {
-  const root = await fetchScene(MODEL_ID[kind] ?? kind);
+export async function loadModel(id: string): Promise<THREE.Object3D | null> {
+  const root = await fetchScene(creatureOf(id)?.model ?? id);
   const meshes: THREE.Mesh[] = [];
   root?.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
   for (const m of meshes) {

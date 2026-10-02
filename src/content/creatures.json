@@ -24,7 +24,8 @@
     "hints": [
       "slime",
       "unicorn"
-    ]
+    ],
+    "model": "drake"
   },
   {
     "id": "unicorn",
@@ -64,7 +65,17 @@
     "hints": [
       "dragon",
       "slime"
-    ]
+    ],
+    "palette": {
+      "#8fcf9a": "#9fcdf2",
+      "#e6f4c6": "#e6f3ff",
+      "#f2a65a": "#6fa3d8",
+      "#7fbf8b": "#8bbbe4"
+    },
+    "shape": {
+      "horn": 1.5,
+      "wing": 1.3
+    }
   },
   {
     "id": "moss_drake",
@@ -77,7 +88,19 @@
     "hints": [
       "dragon",
       "unicorn"
-    ]
+    ],
+    "palette": {
+      "#8fcf9a": "#c3cf72",
+      "#e6f4c6": "#f3f4cf",
+      "#f2a65a": "#d89a4a",
+      "#7fbf8b": "#b1bd62"
+    },
+    "shape": {
+      "horn": 0.7,
+      "wing": 0.75,
+      "tail": 1.3
+    },
+    "size": 1.1
   },
   {
     "id": "sun_unicorn",
@@ -90,7 +113,17 @@
     "hints": [
       "unicorn",
       "phoenix"
-    ]
+    ],
+    "palette": {
+      "#fdf0f5": "#fff1c4",
+      "#ffe3ee": "#fff9e3",
+      "#f4b6d2": "#ffcf7a",
+      "#8fd3e8": "#ff9f6b"
+    },
+    "shape": {
+      "horn": 1.35,
+      "tail": 1.25
+    }
   },
   {
     "id": "ash_phoenix",
@@ -103,7 +136,18 @@
     "hints": [
       "phoenix",
       "slime"
-    ]
+    ],
+    "palette": {
+      "#f6a56b": "#b9b8da",
+      "#ffd9a0": "#e6e5f4",
+      "#e8604c": "#7b79b0",
+      "#ffb347": "#a3a1d4"
+    },
+    "shape": {
+      "horn": 1.4,
+      "wing": 1.25,
+      "tail": 1.4
+    }
   },
   {
     "id": "mint_slime",
@@ -116,7 +160,16 @@
     "hints": [
       "slime",
       "unicorn"
-    ]
+    ],
+    "palette": {
+      "#c7b5ee": "#a8e0c6",
+      "#e7defa": "#d6f3e6",
+      "#ffd166": "#ffa0b0"
+    },
+    "shape": {
+      "horn": 1.3
+    },
+    "size": 0.85
   },
   {
     "id": "rose_slime",
@@ -129,6 +182,14 @@
     "hints": [
       "slime",
       "phoenix"
-    ]
+    ],
+    "palette": {
+      "#c7b5ee": "#f4b5c8",
+      "#e7defa": "#fbdce6"
+    },
+    "shape": {
+      "horn": 0.8
+    },
+    "size": 1.12
   }
 ]

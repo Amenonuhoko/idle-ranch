@@ -19,37 +19,47 @@ export class Walker {
   readonly kind: string;
   hop = 0;
   sleeping = false;
+  /** Seconds left standing still before the next walk (Infinity keeps it in place, as the gallery does). */
+  rest = Math.random() * 2;
   private rig = new THREE.Group();
   private legs: THREE.Object3D[] = [];
   private wings: { o: THREE.Object3D; side: number }[] = [];
+  private ears: { o: THREE.Object3D; side: number }[] = [];
+  private tail: THREE.Object3D | null = null;
   private spec: Spec;
-  private tx = 0; private tz = 0; private rest = Math.random() * 2; private phase = Math.random() * 6.28; private walked = 0;
+  private tx = 0; private tz = 0; private phase = Math.random() * 6.28; private walked = 0;
   private grazing = false; private graze = 0; private heading = 0; private printAcc = 0; private zT = Math.random() * 2; private seen = 0; private lookUntil = 0;
 
   constructor(kind: string, private field: Field, model?: THREE.Object3D) {
     this.kind = kind;
     this.spec = specOf(kind);
-    if (model) { // a real .glb replaces the placeholder; its named nodes are animated the same way
+    const adopt = (o: THREE.Object3D) => { // moving parts are found by name, the same for placeholders and .glb models
+      const side = o.name.endsWith('_l') ? -1 : 1;
+      if (o.name.startsWith('leg_')) this.legs.push(o);
+      else if (o.name.startsWith('wing_')) this.wings.push({ o, side });
+      else if (o.name.startsWith('ear_')) this.ears.push({ o, side });
+      else if (o.name === 'tail') this.tail = o;
+    };
+    if (model) { // a real .glb replaces the placeholder
       this.rig.add(model);
-      model.traverse((o) => {
-        if (o.name.startsWith('leg_')) this.legs.push(o);
-        if (o.name.startsWith('wing_')) this.wings.push({ o, side: o.name.endsWith('_l') ? -1 : 1 });
-      });
+      model.traverse((o) => { adopt(o); const m = o as THREE.Mesh; if (m.isMesh && m.material !== ink) m.castShadow = true; });
     } else {
-      this.rig.add(inked(this.spec.body));
-      for (const l of this.spec.legs) { const m = new THREE.Mesh(l.geo, toon); m.name = l.name; m.position.set(...l.pos); this.rig.add(m); this.legs.push(m); }
-      for (const w of this.spec.wings) { const m = new THREE.Mesh(w.geo, toon); m.name = w.name; m.position.set(...w.pos); this.rig.add(m); this.wings.push({ o: m, side: w.name.endsWith('_l') ? -1 : 1 }); }
+      const body = inked(this.spec.body);
+      body.castShadow = true; // only the body: limbs are small, and each one would be another draw call in the shadow pass
+      this.rig.add(body);
+      for (const l of this.spec.limbs) {
+        const m = l.name === 'tail' ? inked(l.geo) : new THREE.Mesh(l.geo, toon);
+        m.name = l.name; m.position.set(...l.pos);
+        this.rig.add(m);
+        adopt(m);
+      }
     }
     const sh = new THREE.Mesh(shadowGeo, shadowMat);
-    sh.scale.setScalar(this.spec.radius * 0.75);
+    sh.scale.setScalar(this.spec.radius * 0.75 * this.spec.size);
     sh.position.y = 0.02;
     this.group.add(sh, this.rig);
     this.group.userData.walker = this;
-    this.rig.traverse((o) => {
-      o.userData.walker = this;
-      const m = o as THREE.Mesh;
-      if (m.isMesh && m.material !== ink) m.castShadow = true;
-    });
+    this.rig.traverse((o) => { o.userData.walker = this; });
     this.place();
     this.pick();
     this.heading = this.group.rotation.y = Math.random() * 6.28;
@@ -124,10 +134,10 @@ export class Walker {
       y = moving ? Math.abs(s) * 0.22 : 0;
       const sq = this.sleeping ? 0.8 + Math.sin(t * 1.5 + this.phase) * 0.025 : 1 + (moving ? Math.cos(w) * 0.08 : Math.sin(t * 2 + this.phase) * 0.03);
       const sx = 1 - (moving ? Math.abs(s) * 0.05 : 0);
-      this.rig.scale.set(sx, sq, sx);
+      this.rig.scale.set(sx, sq, sx).multiplyScalar(this.spec.size);
     } else {
       y = moving ? Math.abs(s) * 0.06 : 0;
-      this.rig.scale.set(1, this.sleeping ? 0.8 + Math.sin(t * 1.5 + this.phase) * 0.02 : 1, 1);
+      this.rig.scale.set(1, this.sleeping ? 0.8 + Math.sin(t * 1.5 + this.phase) * 0.02 : 1, 1).multiplyScalar(this.spec.size);
     }
     y += Math.sin(this.hop * Math.PI) * 0.8;
     this.rig.position.y = y;

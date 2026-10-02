@@ -1,8 +1,11 @@
 import { bulkCost, incomeOf, maxAffordable, unitCost, type Producer, type State } from '../game/economy.ts';
 import { cropOf, cropRate, cycleSec, MAX_PLOTS, plotCost, progress, type Crop } from '../game/crops.ts';
 import { fmt, fmtRate } from '../game/format.ts';
+import creaturesJson from '../content/creatures.json';
 
 const base = import.meta.env.BASE_URL;
+/** A producer's portrait: its creature row in creatures.json says which SVG. */
+const art = (p: Producer) => `${base}art/${(creaturesJson as { id: string; art: string }[]).find((c) => c.id === p.kind)?.art ?? p.kind}.svg`;
 
 /** Each gate returns the ranch level that unlocks the thing, or 0 when it is already available. */
 export interface Gate { producer(id: string): number; crop(id: string): number; plotCap(): number; plotLevel(n: number): number }
@@ -19,14 +22,14 @@ const buyBtn = (act: string, attrs: string, label: string, cost: number, ok: boo
 
 function creatureRow(c: Ctx, p: Producer): string {
   const need = c.gate?.producer(p.id) ?? 0;
-  if (need) return lockedRow(`${base}art/${p.kind}.svg`, p.name, need);
+  if (need) return lockedRow(art(p), p.name, need);
   const n = c.state.owned[p.id] ?? 0, coins = c.state.coins;
   const btn =(k: number | 'max') => {
     const cnt = k === 'max' ? maxAffordable(p, n, coins) : k;
     const cost = bulkCost(p, n, Math.max(cnt, 1));
     return buyBtn('buy', `data-id="${p.id}" data-k="${k}"`, k === 'max' ? `Max${cnt ? ' ' + cnt : ''}` : 'x' + k, cost, k === 'max' ? cnt > 0 : coins >= cost);
   };
-  return `<div class="prod"><img src="${base}art/${p.kind}.svg" alt="" /><div class="info"><b>${p.name}</b>
+  return `<div class="prod"><img src="${art(p)}" alt="" /><div class="info"><b>${p.name}</b>
     <span>Owned ${n} · ${fmtRate(incomeOf(p, n))} · next ${fmt(unitCost(p, n))}</span></div><div class="buys">${btn(1)}${btn(10)}${btn('max')}</div></div>`;
 }
 

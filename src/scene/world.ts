@@ -48,7 +48,7 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
   const dpr = forceDpr ?? Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // filtered (soft) in this three.js version; the old PCFSoft type is gone
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();

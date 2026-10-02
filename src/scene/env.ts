@@ -62,7 +62,7 @@ export function createEnv(scene: THREE.Scene, blocked: (x: number, z: number) =>
   scene.add(tufts);
 
   // ---- wildflowers: three colours, one draw call each ----
-  const flowerGeo = (petal: string) => merge([part('cyl', '#7fb069', [0, 0.12, 0], [0.012, 0.24, 0.012]), ...[0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.28; return part('sph', petal, [Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [0.045, 0.02, 0.045]); }), part('sph', '#ffd166', [0, 0.27, 0], [0.03, 0.03, 0.03])]);
+  const flowerGeo = (petal: string) => merge([part('cone', '#7fb069', [0, 0.12, 0], [0.016, 0.24, 0.016]), ...[0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 6.28; return part('oct', petal, [Math.cos(a) * 0.05, 0.26, Math.sin(a) * 0.05], [0.05, 0.02, 0.05]); }), part('oct', '#ffd166', [0, 0.275, 0], [0.03, 0.03, 0.03])]);
   for (const petal of ['#f4b6d2', '#ffffff', '#b9a4f0']) {
     const f = new THREE.InstancedMesh(flowerGeo(petal), toon, 60);
     for (let i = 0, n = 0; n < 60 && i < 1000; i++) {

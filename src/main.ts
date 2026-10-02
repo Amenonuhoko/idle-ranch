@@ -68,6 +68,7 @@ const HARVEST_COLORS = { flower: [0xffffff, 0xf4b6d2, 0xffd166, 0xb9a4f0], fruit
 async function main() {
   const root = document.getElementById('app')!;
   const host = document.getElementById('stage')!;
+  if (params.has('gallery')) return (await import('./gallery.ts')).gallery(host);
   const state: State = demo ? demoState(Date.now()) : load(() => newState(producers, config, Date.now()));
   const save = demo ? () => {} : saveGame;
   const live = { ...config, offlineEfficiency: 1 }; // while playing, harvests pay in full
