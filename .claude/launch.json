@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "idle-ranch-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5174"], "port": 5174 }
+    { "name": "idle-ranch-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5174"], "port": 5174 },
+    { "name": "idle-ranch-3d", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", ".claude/worktrees/3d-batch", "run", "dev", "--", "--port", "5175", "--strictPort"], "port": 5175 }
   ]
 }

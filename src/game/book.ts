@@ -10,7 +10,6 @@ export interface Species {
   producer?: string; // the shop creature this species is (bought ones); bred species have none
   habitat: string;
   blurb: string;
-  hints: string[]; // species it is said to breed with
   palette?: Record<string, string>; // optional recolour for the 3D model
 }
 

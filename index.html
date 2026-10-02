@@ -127,6 +127,16 @@
     .streak { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
     .streak i { width: 14px; height: 14px; border-radius: 50%; background: var(--g2); }
     .streak i.on { background: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .chip { border: 2px solid var(--g2); background: var(--card); border-radius: 18px; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text); min-height: 40px; }
+    .chip i { font-style: normal; color: var(--muted); font-size: 12px; }
+    .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); font-weight: 700; }
+    .collect.pair { margin-top: 14px; }
+    .collect:disabled { background: var(--g2); color: var(--muted); }
+    .egg { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border-radius: 18px; padding: 14px; }
+    .egg .info { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 140px; }
+    .egg .info span { font-size: 13px; color: var(--muted); }
+    .egg .collect { width: 100%; }
   </style>
 </head>
 <body>
@@ -143,7 +153,7 @@
     <nav id="tabs" aria-label="Main">
       <button aria-current="page" data-nav="ranch"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
       <button data-nav="creatures"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/><path d="M8 6 6 3M16 6l2-3"/></svg>Creatures</button>
-      <button disabled><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Breed</button>
+      <button data-nav="breed"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Breed</button>
       <button disabled><svg viewBox="0 0 24 24"><path d="M12 21V11M12 11 7 6M12 11l5-5M12 16l-4-3M12 16l4-3"/><circle cx="7" cy="5" r="1.6"/><circle cx="17" cy="5" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/></svg>Skills</button>
       <button data-nav="shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button>
     </nav>

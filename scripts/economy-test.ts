@@ -5,6 +5,7 @@ import { autoHarvest, buyPlot, cropRate, isRipe, plant, plotCost, plotsRate, pro
 import { addXp, isUnlocked, levelOf, plotCap, recordHarvest, xpForLevel } from '../src/game/progress.ts';
 import { claimGoal, ensureGoals, newGoal, progressOf, targetFor, textOf, tickGoals, type GoalTpl } from '../src/game/goals.ts';
 import { discover, isDiscovered, syncOwned, type Species } from '../src/game/book.ts';
+import { canPair, eggLeftMs, hatch, outcome, ownedCount, partners, startEgg, type BreedCfg } from '../src/game/breeding.ts';
 import { achievementStat, checkAchievements, type Achievement } from '../src/game/achievements.ts';
 import { claimDaily, dayBefore, dayKey, giftCoins, isDue, nextStreak } from '../src/game/daily.ts';
 import { alreadyPlaying, currentStep, STEPS } from '../src/game/tutorial.ts';
@@ -237,9 +238,9 @@ assert.deepEqual(partial.stats.harvests, {});
 
 // ---- creature book ----
 const species: Species[] = [
-  { id: 'a', name: 'A', builder: 'slime', art: 'slime', rarity: 1, producer: 'a', habitat: '', blurb: '', hints: [] },
-  { id: 'b', name: 'B', builder: 'dragon', art: 'dragon', rarity: 1, producer: 'b', habitat: '', blurb: '', hints: [] },
-  { id: 'bred', name: 'Bred', builder: 'dragon', art: 'dragon2', rarity: 2, habitat: '', blurb: '', hints: [] },
+  { id: 'a', name: 'A', builder: 'slime', art: 'slime', rarity: 1, producer: 'a', habitat: '', blurb: '' },
+  { id: 'b', name: 'B', builder: 'dragon', art: 'dragon', rarity: 1, producer: 'b', habitat: '', blurb: '' },
+  { id: 'bred', name: 'Bred', builder: 'dragon', art: 'dragon2', rarity: 2, habitat: '', blurb: '' },
 ];
 const bk = newState(ps, cfg, 0);
 assert.deepEqual(syncOwned(bk, species, 7), ['a']); // owns one of a, none of b
@@ -311,5 +312,59 @@ tu.stats.creaturesBought = 1;
 assert.equal(currentStep(tu), 4);
 tu.tutorial.goalsOpened = true;
 assert.equal(currentStep(tu), STEPS.length);
+
+// ---- breeding ----
+const sp3: Species[] = [
+  { id: 'dragon', name: 'Dragon', builder: 'dragon', art: 'dragon', rarity: 1, producer: 'drake', habitat: '', blurb: '' },
+  { id: 'slime', name: 'Slime', builder: 'slime', art: 'slime', rarity: 1, producer: 'slime', habitat: '', blurb: '' },
+  { id: 'frost', name: 'Frost', builder: 'dragon', art: 'dragon2', rarity: 2, habitat: '', blurb: '' },
+  { id: 'moss', name: 'Moss', builder: 'dragon', art: 'dragon3', rarity: 3, habitat: '', blurb: '' },
+];
+const bcfg: BreedCfg = {
+  eggSecondsPerRarity: 60, variantChance: 0.25,
+  recipes: [{ a: 'dragon', b: 'slime', child: 'frost' }],
+  variants: { dragon: ['frost', 'moss'] },
+};
+const seq = (...xs: number[]) => { let i = 0; return () => xs[i++ % xs.length]; };
+// recipes work in either order; same species gives a baby or, by chance, a variant; unrelated pairs give a baby like a parent
+assert.equal(outcome(bcfg, 'dragon', 'slime', seq(0.99)), 'frost');
+assert.equal(outcome(bcfg, 'slime', 'dragon', seq(0.99)), 'frost');
+assert.equal(outcome(bcfg, 'dragon', 'dragon', seq(0.9)), 'dragon'); // above the variant chance
+assert.equal(outcome(bcfg, 'dragon', 'dragon', seq(0.1, 0.0)), 'frost'); // under the chance, first variant
+assert.equal(outcome(bcfg, 'dragon', 'dragon', seq(0.1, 0.99)), 'moss'); // second variant
+assert.equal(outcome(bcfg, 'slime', 'slime', seq(0.01)), 'slime'); // slimes have no variants here
+assert.equal(outcome(bcfg, 'frost', 'moss', seq(0.2)), 'frost'); // unrelated: one of the parents
+assert.equal(outcome(bcfg, 'frost', 'moss', seq(0.7)), 'moss');
+assert.deepEqual(partners(bcfg, 'dragon'), ['slime']);
+assert.deepEqual(partners(bcfg, 'moss'), []);
+// who can be paired: both owned, two of a kind for the same species
+const bs = newState(ps, cfg, 0);
+bs.owned = { drake: 1, slime: 1 };
+assert.equal(canPair(bs, sp3, 'dragon', 'slime'), true);
+assert.equal(canPair(bs, sp3, 'dragon', 'dragon'), false); // only one dragon
+bs.owned.drake = 2;
+assert.equal(canPair(bs, sp3, 'dragon', 'dragon'), true);
+assert.equal(canPair(bs, sp3, 'dragon', 'frost'), false); // none of frost
+assert.equal(canPair(bs, sp3, 'dragon', 'nothing'), false);
+assert.equal(ownedCount(bs, sp3, 'dragon'), 2); // bought species are counted under their shop producer
+// the egg: one at a time, child fixed at pairing, time scales with the child's rarity
+const egg = startEgg(bs, bcfg, sp3, 'dragon', 'slime', 1000, seq(0.99))!;
+assert.equal(egg.child, 'frost');
+assert.equal(egg.readyAt, 1000 + 60 * 2 * 1000); // frost has rarity 2
+assert.equal(startEgg(bs, bcfg, sp3, 'dragon', 'slime', 1000, seq(0.99)), null); // the barn holds one egg
+assert.equal(eggLeftMs(egg, 1000), 120_000);
+assert.equal(eggLeftMs(egg, 1000 + 130_000), 0);
+// hatching: not before it is ready, then one more of the child and a Book discovery (new once)
+assert.equal(hatch(bs, sp3, 0, 1000 + 119_999), null);
+assert.equal(bs.eggs.length, 1);
+const out = hatch(bs, sp3, 0, 1000 + 120_000)!;
+assert.deepEqual(out, { child: 'frost', isNew: true });
+assert.equal(bs.owned.frost, 1); // a bred species is counted under its own id
+assert.equal(bs.eggs.length, 0);
+assert.equal(isDiscovered(bs, 'frost'), true);
+startEgg(bs, bcfg, sp3, 'dragon', 'slime', 5000, seq(0.99));
+assert.deepEqual(hatch(bs, sp3, 0, 5000 + 120_000), { child: 'frost', isNew: false }); // already in the Book
+assert.equal(bs.owned.frost, 2);
+assert.equal(hatch(bs, sp3, 0, 9e9), null); // no egg left
 
 console.log('economy ok');

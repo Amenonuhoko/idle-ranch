@@ -48,7 +48,7 @@ function landTab(c: Ctx): string {
 }
 
 export function shopView(c: Ctx, tab: string): string {
-  return `<h2>Shop</h2>${tabs(tab)}${tab === 'land' ? landTab(c) : c.producers.map((p) => creatureRow(c, p)).join('')}`;
+  return `<h2>Shop</h2>${tabs(tab)}${tab === 'land' ? landTab(c) : c.producers.filter((p) => !p.bred).map((p) => creatureRow(c, p)).join('')}`;
 }
 
 /** Planting sheet for one plot: what is growing and the crops you can switch to. */
