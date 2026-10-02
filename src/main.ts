@@ -326,7 +326,7 @@ async function main() {
   // sound and feel: one button on the main screen opens the two switches (sound is off until the player turns it on)
   const soundBtn = document.getElementById('sound')!;
   const soundView = () => '<h2>Sound and feel</h2>' +
-    '<div class="toggle"><span>Sound<small>Soft effects, off by default</small></span><button data-act="toggle" data-what="sound" aria-pressed="' + audio.sound + '">' + (audio.sound ? 'On' : 'Off') + '</button></div>' +
+    '<div class="toggle"><span>Sound<small>' + (audio.sound ? 'On: you should hear a chime when you turn it on. On an iPhone, check the ringer switch is not silent.' : 'Off. Turn it on to hear little sounds.') + '</small></span><button data-act="toggle" data-what="sound" aria-pressed="' + audio.sound + '">' + (audio.sound ? 'On' : 'Off') + '</button></div>' +
     '<div class="toggle"><span>Vibration<small>Little buzzes on rewards, where supported</small></span><button data-act="toggle" data-what="haptics" aria-pressed="' + audio.haptics + '">' + (audio.haptics ? 'On' : 'Off') + '</button></div>' +
     '<p class="soon">Everything is quiet while the app is in the background.</p>';
   const paintSound = () => soundBtn.classList.toggle('on', audio.sound);

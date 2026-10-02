@@ -215,7 +215,10 @@ export function setupProgress(d: ProgressDeps) {
     plotCap: () => plotCap(unlocks, levelOf(state.xp).level),
     isCropUnlocked: (id: string) => isUnlocked(unlocks.crops, id, levelOf(state.xp).level),
     isProducerUnlocked: (id: string) => isUnlocked(unlocks.producers, id, levelOf(state.xp).level),
-    harvested(crop: Crop, cycles: number, tapped: boolean) { levelsGained(recordHarvest(state, crop, cycles, tapped)); checkGoals(); render(); },
+    harvested(crop: Crop, cycles: number, tapped: boolean) {
+      levelsGained(recordHarvest(state, crop, cycles, tapped)); checkGoals(); render();
+      if (!audio.sound && !audio.hinted) { audio.markHinted(); toast('Tip: tap the speaker button (right side) to turn sound on'); } // sound is off until the player asks for it
+    },
     planted() { checkGoals(); render(); },
     plotBought() { levelsGained(addXp(state, 10 * state.plots.length)); checkGoals(); render(); },
     creaturesBought(n: number) { state.stats.creaturesBought += n; levelsGained(addXp(state, 2 * n)); discoveries(); checkGoals(); render(); },
