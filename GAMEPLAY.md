@@ -82,10 +82,10 @@ Level-up fanfare overlay with sparkles, a reward sheet for goals and gifts, ligh
 |---|---|---|
 | 1 | Shared state, stats, ranch level and reputation | Built, tested |
 | 2 | Goals | Built, tested |
-| 3 | Creature data and the Creature Book | |
-| 4 | Guided first minutes | |
-| 5 | Achievements and stickers | |
-| 6 | Daily gift | |
+| 3 | Creature data and the Creature Book | Built, tested |
+| 4 | Guided first minutes | Built, tested |
+| 5 | Achievements and stickers | Built, tested (30 stickers) |
+| 6 | Daily gift | Built, tested |
 | 7 | Breeding | |
 | 8 | Skill tree | |
 | 9 | Retirement and villages | |

@@ -154,6 +154,7 @@ async function main() {
   });
   prog = setupProgress({ root, state, crops, producers, sheet, rate, save: () => save(state), hud });
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
+  document.querySelector('#tabs [data-nav="creatures"]')!.addEventListener('click', () => prog.openBook());
 
   // ---- weather: now and then it rains; a rainbow follows ----
   const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0 };
@@ -197,7 +198,7 @@ async function main() {
     life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
     const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker']);
     if (!hit) return;
-    if (hit.userData.walker) { (hit.userData.walker as Walker).hop = 1; return; }
+    if (hit.userData.walker) { (hit.userData.walker as Walker).hop = 1; prog.petted(); return; }
     if (hit.userData.forSale) return openShop('land');
     const i = hit.userData.plot as number, p = state.plots[i], cr = p && cropOf(crops, p);
     if (cr && isRipe(p, cr, Date.now())) {
@@ -259,7 +260,7 @@ async function main() {
       views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt);
     });
     acc += dt; saveAcc += dt;
-    if (acc > 0.25) { acc = 0; hud(); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
+    if (acc > 0.25) { acc = 0; hud(); prog.weather(weather.rain, weather.rainbow); prog.tick(night, walkers.some((w) => w.sleeping)); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }
   });
 

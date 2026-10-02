@@ -3,7 +3,7 @@ import type { State } from './economy.ts';
 import { statValue } from './goals.ts';
 
 export interface Achievement { id: string; name: string; desc: string; stat: string; atLeast: number; icon: string }
-export const XP_PER_STICKER = 50;
+export const XP_PER_STICKER = 25;
 
 /** Value of a stat for achievements: the goal stats plus a few that only make sense here. */
 export function achievementStat(s: State, stat: string, speciesTotal: number): number {
