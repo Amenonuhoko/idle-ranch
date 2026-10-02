@@ -22,7 +22,7 @@ function ensure(): AudioContext | null {
     if (!ctx) {
       ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       master = ctx.createGain();
-      master.gain.value = 0.7; // phone speakers are small: loud enough to hear, the compressor stops it getting harsh
+      master.gain.value = 0.55; // phone speakers are small; 0.7 was rated a little loud (4 of 5) so this is eased down
       const comp = ctx.createDynamicsCompressor();
       master.connect(comp).connect(ctx.destination);
       // iPhones only open audio after a sound has been played from a tap: play one silent sample straight away
