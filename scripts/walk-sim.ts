@@ -82,7 +82,7 @@ for (let f = 0, t = 0; f < frames; f++, t += dt) {
     const a = walkers[i], b = walkers[j], ra = a.spec.radius * a.spec.size, rb = b.spec.radius * b.spec.size;
     const key = i * 64 + j;
     if (Math.hypot(a.group.position.x - b.group.position.x, a.group.position.z - b.group.position.z) < 0.6 * (ra + rb)) {
-      count.overlap++; if (st[i].v < 0.05 && st[j].v < 0.05) count.overlapStill++;
+      count.overlap++; if (st[i].v < 0.05 && st[j].v < 0.05 && !(a.sleeping && b.sleeping)) count.overlapStill++; // a pile of sleepers is fine
       pairT[key] = (pairT[key] ?? 0) + dt;
       if (pairT[key] > 20 && !pairSaid[key]) { pairSaid[key] = true; say('overlapping 20 s:', t, a); say('            with:', t, b); }
     } else { pairT[key] = 0; pairSaid[key] = false; }
@@ -93,7 +93,7 @@ await vite.close();
 const hours = (walkers.length * minutes) / 60, per = (k: string) => (count[k] / hours).toFixed(1);
 console.log(`walk-sim ${root.split(/[\/]/).slice(-3).join('/')}: ${walkers.length} creatures, ${plots} plots, seed ${opt('--seed', '7')}, ${minutes} min, moving ${(100 * movingFrames / (walkers.length * frames)).toFixed(0)}% of the time; update cost ${((1000 * cpu) / frames).toFixed(0)} us/frame for all, worst frame ${worst.toFixed(2)} ms, frames over 1 ms: ${slow1}, over 2 ms: ${slow2} (of ${frames})`);
 console.log('per creature-hour (events):  slide ' + per('slide') + '  jerk ' + per('jerk') + '  snapTurn ' + per('snapTurn') + '  zigzag ' + per('zigzag') + '  stuck ' + per('stuck'));
-console.log('frames per creature-hour:     onTile ' + per('onTile') + ' (stuck on a tile 6 s: ' + count.tileTrapped + ')  inPlot+margin ' + per('inPlot') + ' (over 6 s: ' + count.trapped + ')' + '  outside ' + per('outside') + '  overlap(pairs) ' + per('overlap') + ' (both standing ' + per('overlapStill') + ')' + '  skate ' + per('skate'));
+console.log('frames per creature-hour:     onTile ' + per('onTile') + ' (stuck on a tile 6 s: ' + count.tileTrapped + ')  inPlot+margin ' + per('inPlot') + ' (over 6 s: ' + count.trapped + ')' + '  outside ' + per('outside') + '  overlap(pairs) ' + per('overlap') + ' (both standing, awake ' + per('overlapStill') + ')' + '  skate ' + per('skate'));
 if (argv.includes('--strict')) { // limits: under 2 events per creature-hour, never 6 s on a plot tile or off the field, little standing overlap
   const limit: Record<string, number> = { slide: 2, jerk: 2, snapTurn: 2, zigzag: 2, stuck: 2, outside: 0, overlapStill: 1000 };
   const bad = Object.keys(limit).filter((k) => count[k] / hours > limit[k]).concat(count.tileTrapped ? ['tileTrapped'] : []);
