@@ -61,6 +61,14 @@
     .pop { position: absolute; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; font-weight: 900; font-size: 18px; color: #fff;
       text-shadow: 0 2px 0 #5b4636, 0 0 6px #5b4636, 0 0 2px #5b4636; animation: floatup 1s ease-out forwards; }
     @keyframes floatup { to { transform: translate(-50%, -150%); opacity: 0; } }
+    #view { position: absolute; right: 14px; top: calc(var(--safe-top) + 52px); width: 44px; height: 44px; border-radius: 22px; border: 0; z-index: 3;
+      background: color-mix(in srgb, var(--card) 95%, transparent); color: var(--text); display: grid; place-items: center; }
+    #view svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #toast { position: absolute; left: 50%; top: calc(var(--safe-top) + 108px); transform: translateX(-50%); z-index: 3; pointer-events: none; opacity: 0; transition: opacity .25s;
+      background: #2c1f3acc; color: #fff; font-weight: 700; padding: 6px 14px; border-radius: 16px; }
+    #toast.show { opacity: 1; }
+    .coinfly { position: absolute; z-index: 4; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #ffd166; border: 2px solid #e9a23b; pointer-events: none;
+      transition: transform .75s cubic-bezier(.45, 0, .85, .45), opacity .75s; }
   </style>
 </head>
 <body>
@@ -71,6 +79,8 @@
       <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">0</span></div>
       <div class="pill muted" id="clock">Day</div>
     </div>
+    <button id="view" aria-label="Change camera view" title="Change view"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+    <div id="toast"></div>
     <nav id="tabs" aria-label="Main">
       <button aria-current="page" data-nav="ranch"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
       <button disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/><path d="M8 6 6 3M16 6l2-3"/></svg>Creatures</button>

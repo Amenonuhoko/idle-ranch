@@ -1,22 +1,24 @@
 import * as THREE from 'three';
-import { merge, part, toon } from './toon.ts';
+import { CameraRig } from './camera.ts';
+import { createEnv } from './env.ts';
 
-const FIT_WIDTH = 12.5; // world units that must fit across the screen at the plot plane
-const ELEV = THREE.MathUtils.degToRad(40); // camera tilt
 export const FIELD = { minX: -6.5, maxX: 6.5, minZ: -8, maxZ: 8.5 };
 
-const DAY = { bg: new THREE.Color('#f3e4dc'), hemiSky: new THREE.Color('#ffffff'), hemiGround: new THREE.Color('#c9b8a8'), sun: new THREE.Color('#fff0d8'), hemi: 1.9, sunI: 1.7 };
-const NIGHT = { bg: new THREE.Color('#2b3566'), hemiSky: new THREE.Color('#6f84d8'), hemiGround: new THREE.Color('#2a2f55'), sun: new THREE.Color('#8fa4ff'), hemi: 1.3, sunI: 0.7 };
+const DAY = { sky: new THREE.Color('#ffffff'), ground: new THREE.Color('#c9b8a8'), sun: new THREE.Color('#fff0d8'), hemi: 1.9, sunI: 1.7 };
+const NIGHT = { sky: new THREE.Color('#6f84d8'), ground: new THREE.Color('#2a2f55'), sun: new THREE.Color('#9fb2ff'), hemi: 1.3, sunI: 0.8 };
 
 export interface World {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  setNight(n: number): void;
+  rig: CameraRig;
+  /** night 0 to 1, wet 0 to 1 (rain). */
+  setMood(night: number, wet: number): void;
   onFrame(fn: (dt: number, t: number) => void): void;
   /** First object under the pointer that carries one of `keys` in userData, or null. */
   pick(x: number, y: number, keys: string[]): THREE.Object3D | null;
   toScreen(p: THREE.Vector3): { x: number; y: number };
-  pan(dxPx: number, dyPx: number): void;
+  /** 2 = shadows and full resolution, 1 = no shadows, 0 = also lower resolution. Drops by itself if the phone struggles. */
+  quality(): number;
 }
 
 function groundTexture(): THREE.CanvasTexture {
@@ -38,104 +40,88 @@ function groundTexture(): THREE.CanvasTexture {
 
 export function createWorld(host: HTMLElement, blocked: (x: number, z: number) => boolean): World {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = DAY.bg.clone();
-  scene.fog = new THREE.Fog(DAY.bg.clone(), 55, 130);
-  const camera = new THREE.PerspectiveCamera(38, 1, 1, 220);
-  const target = new THREE.Vector3(0, 0, 0.3);
+  scene.fog = new THREE.Fog(0xf6e7e0, 55, 130);
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 400);
+  const rig = new CameraRig(camera, host);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xc9b8a8, 1.9);
-  const sun = new THREE.DirectionalLight(0xfff0d8, 1.7);
-  sun.position.set(-6, 12, 8);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xc9b8a8, DAY.hemi);
+  const sun = new THREE.DirectionalLight(0xfff0d8, DAY.sunI);
+  sun.position.set(-8, 15, 10);
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 15, bottom: -15, near: 2, far: 50 });
+  sun.shadow.bias = -0.0006;
   scene.add(hemi, sun);
 
-  // ground
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: groundTexture() }));
+  ground.receiveShadow = true;
   scene.add(ground);
 
-  // grass tufts (one instanced draw call), kept off the plots
-  const tuft = merge([part('cone', '#a9c98a', [0, 0.14, 0], [0.05, 0.28, 0.05], [0.1, 0, 0.15]), part('cone', '#9bbf7c', [0.06, 0.1, 0.02], [0.045, 0.2, 0.045], [0, 0, -0.3]), part('cone', '#b5d296', [-0.05, 0.11, -0.03], [0.045, 0.22, 0.045], [0, 0, 0.3])]);
-  const tufts = new THREE.InstancedMesh(tuft, toon, 520);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  for (let i = 0, n = 0; n < 520 && i < 4000; i++) {
-    const x = FIELD.minX - 4 + Math.random() * (FIELD.maxX - FIELD.minX + 8), z = FIELD.minZ - 4 + Math.random() * (FIELD.maxZ - FIELD.minZ + 8);
-    if (blocked(x, z)) continue;
-    const s = 0.8 + Math.random() * 0.9;
-    m4.compose(new THREE.Vector3(x, 0, z), q.setFromEuler(e.set(0, Math.random() * 6.28, 0)), new THREE.Vector3(s, s, s));
-    tufts.setMatrixAt(n++, m4);
-  }
-  scene.add(tufts);
-
-  // trees around the edge (one instanced draw call)
-  const tree = merge([part('cyl', '#9c7a5a', [0, 0.5, 0], [0.16, 1, 0.16]), part('sph', '#8db58a', [0, 1.5, 0], [0.8, 0.75, 0.8]), part('sph', '#76a07a', [0.2, 2.05, 0.1], [0.55, 0.5, 0.55])]);
-  const spots: [number, number, number][] = [[-8.5, -9, 1.2], [-9, -4, 1], [-8.8, 1, 1.3], [-8.5, 6, 1.1], [8.7, -8, 1.1], [9, -2, 1.3], [8.6, 4, 1], [9, 8.5, 1.2], [-3, -11, 1], [3.5, -11.5, 1.3], [-4, 11.5, 1.1], [5, 11, 1]];
-  const trees = new THREE.InstancedMesh(tree, toon, spots.length);
-  spots.forEach(([x, z, s], i) => trees.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0, z), q.identity(), new THREE.Vector3(s, s, s))));
-  scene.add(trees);
-
-  // pond
-  const pond = new THREE.Mesh(merge([part('cyl', '#f1deb0', [0, 0.02, 0], [2.1, 0.04, 1.5]), part('cyl', '#b7cbe8', [0, 0.05, 0], [1.8, 0.04, 1.25])]), toon);
-  pond.position.set(-5.2, 0, 7);
-  scene.add(pond);
-
-  // lanterns: lit at night
-  const lamps = new THREE.Group();
-  for (const [x, z] of [[-4.6, -5.8], [4.6, -5.8], [-4.6, 5.9], [4.6, 5.9]]) {
-    const p = new THREE.Mesh(merge([part('cyl', '#9c7a5a', [0, 0.55, 0], [0.07, 1.1, 0.07])]), toon);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
-    bulb.position.y = 1.2;
-    p.add(bulb);
-    p.position.set(x, 0, z);
-    lamps.add(p);
-  }
-  lamps.visible = false;
-  scene.add(lamps);
+  const env = createEnv(scene, blocked);
 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const updaters: ((dt: number, t: number) => void)[] = [];
+  let night = 0, wet = 0;
 
   const place = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
     renderer.setSize(w, h, true);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
-    const dist = Math.max(FIT_WIDTH / (2 * Math.tan(hfov / 2)), 22);
-    camera.position.set(target.x, target.y + Math.sin(ELEV) * dist, target.z + Math.cos(ELEV) * dist);
-    camera.lookAt(target);
+    rig.apply();
   };
   new ResizeObserver(place).observe(host);
-  place();
+
+  // quality: starts high (override with ?q=0,1,2) and steps down by itself when frames take too long
+  let level = Number(new URLSearchParams(location.search).get('q') ?? 2);
+  const setLevel = (l: number) => {
+    level = l;
+    const shadows = l >= 2;
+    renderer.shadowMap.enabled = shadows;
+    sun.castShadow = shadows;
+    renderer.setPixelRatio(l >= 1 ? dpr : 1);
+    place();
+    scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
+  };
+  setLevel(level);
 
   // loop: 30 fps cap, stops while the page is hidden
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, slow = 0;
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     if (now - last < 33) return;
     const dt = Math.min((now - last) / 1000, 0.1);
+    if (dt > 0.045 && last > 0) slow++; else slow = Math.max(0, slow - 2);
+    if (slow > 90 && level > 0) { setLevel(level - 1); slow = 0; console.info('quality lowered to', level); }
     last = now;
+    rig.update(dt);
     for (const u of updaters) u(dt, now / 1000);
+    env.update(dt, now / 1000, { night, wet });
     renderer.render(scene, camera);
   };
   const start = () => { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); };
   start();
   document.addEventListener('visibilitychange', () => (document.hidden ? cancelAnimationFrame(raf) : start()));
 
+  const grey = new THREE.Color('#aeb6c4');
   return {
-    scene, camera,
-    setNight(n) {
-      (scene.background as THREE.Color).copy(DAY.bg).lerp(NIGHT.bg, n);
-      scene.fog!.color.copy(scene.background as THREE.Color);
-      hemi.color.copy(DAY.hemiSky).lerp(NIGHT.hemiSky, n);
-      hemi.groundColor.copy(DAY.hemiGround).lerp(NIGHT.hemiGround, n);
-      hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, NIGHT.hemi, n);
-      sun.color.copy(DAY.sun).lerp(NIGHT.sun, n);
-      sun.intensity = THREE.MathUtils.lerp(DAY.sunI, NIGHT.sunI, n);
-      lamps.visible = n > 0.4;
+    scene, camera, rig,
+    setMood(n, w) {
+      night = n; wet = w;
+      env.setNight(n, w);
+      (scene.fog as THREE.Fog).color.copy(env.horizon);
+      (scene.fog as THREE.Fog).near = 55 - w * 25;
+      hemi.color.copy(DAY.sky).lerp(NIGHT.sky, n);
+      hemi.groundColor.copy(DAY.ground).lerp(NIGHT.ground, n);
+      hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, NIGHT.hemi, n) * (1 - w * 0.2);
+      sun.color.copy(DAY.sun).lerp(NIGHT.sun, n).lerp(grey, w * 0.5);
+      sun.intensity = THREE.MathUtils.lerp(DAY.sunI, NIGHT.sunI, n) * (1 - w * 0.45);
     },
     onFrame: (fn) => void updaters.push(fn),
     pick(x, y, keys) {
@@ -152,11 +138,6 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
       const v = p.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },
-    pan(dx, dy) {
-      const upp = FIT_WIDTH / (host.clientWidth || 1);
-      target.x = THREE.MathUtils.clamp(target.x - dx * upp, -2.5, 2.5);
-      target.z = THREE.MathUtils.clamp(target.z - (dy * upp) / Math.sin(ELEV), -4, 5);
-      place();
-    },
+    quality: () => level,
   };
 }

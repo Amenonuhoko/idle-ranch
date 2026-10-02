@@ -180,3 +180,7 @@ The ranch is now a 3D scene. The flat path map and the Pixi renderer are retired
 ### Not built yet (next candidates)
 
 Breeding, the skill tree, the Creature Book screen, crop models from `.glb` (crops still use the placeholder shapes), a pinch-to-zoom camera, and the font choice.
+
+## Appendix K: 3D view pass (2026-10-02)
+
+Camera, harvest effects, richer field, creature life, night, weather and shadows were added on top of appendix J. Details, limits and the reasons are in `DECISIONS.md`; the controls are in `README.md`. Summary of the player-facing behaviour: orbit and pinch camera with four preset views; harvest bursts and flying coins; a fenced field with barn, windmill, wildflowers, pond and lanterns; creatures that graze, watch each other, notice taps, leave footprints and sleep at night; fireflies, stars and a moon; occasional rain with puddles and a rainbow; soft sun shadows that switch off by themselves on slow phones.

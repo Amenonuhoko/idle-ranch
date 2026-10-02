@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { inked, merge, part, toon } from './toon.ts';
+import { glowSprite } from './fx.ts';
 
 // ---- plot layout: a 3-wide grid, filled from the middle row outward ----
 export const PITCH = 2.9; // distance between plot centres
@@ -61,31 +62,41 @@ export class PlotView {
   private star = new THREE.Mesh(starGeo, starMat);
   private cropId: string | null = null;
   private ripe = false;
+  private popT = 0;
 
   constructor(readonly index: number) {
     const [x, z] = slotPos(index);
     this.group.position.set(x, 0, z);
-    this.group.add(inked(soilGeo));
+    const soil = inked(soilGeo);
+    soil.receiveShadow = true;
+    this.group.add(soil);
     for (const [px, pz] of [[-0.6, -0.55], [0.6, -0.55], [-0.6, 0.55], [0.6, 0.55]]) {
       const m = new THREE.Mesh(geoOf('daisy'), toon);
       m.position.set(px, 0.18, pz);
       m.visible = false;
+      m.castShadow = true;
       this.group.add(m);
       this.plants.push(m);
     }
     this.star.position.y = 1.5;
     this.star.visible = false;
+    this.star.add(glowSprite(0xffd166, 1.3));
     this.group.add(this.star);
     this.group.traverse((o) => { o.userData.plot = index; });
   }
 
-  update(cropId: string | null, progress: number, ripe: boolean, t: number) {
+  /** Harvest pop: the plants swell for a moment before dropping back to sprouts. */
+  pop() { this.popT = 1; }
+
+  update(cropId: string | null, progress: number, ripe: boolean, t: number, dt = 0.033) {
+    this.popT = Math.max(0, this.popT - dt / 0.35);
     if (cropId !== this.cropId) {
       this.cropId = cropId;
       for (const m of this.plants) { m.visible = cropId !== null; if (cropId) m.geometry = geoOf(cropId); }
     }
     if (cropId) {
-      const s = 0.15 + 0.85 * progress; // sprout to full size
+      const base = 0.15 + 0.85 * progress; // sprout to full size
+      const s = base + (1.3 - base) * this.popT;
       this.plants.forEach((m, i) => { m.scale.setScalar(s * (ripe ? 1 + Math.sin(t * 5 + i) * 0.05 : 1)); m.rotation.z = ripe ? Math.sin(t * 4 + i) * 0.05 : 0; });
     }
     this.ripe = ripe;

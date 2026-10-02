@@ -44,3 +44,13 @@ DESIGN.md              the full game design document
 ## Hosting
 
 Same pipeline as the other apps: a GitHub repo that Cloudflare builds (`wrangler.jsonc`, `.github/workflows/check.yml`). Not connected yet.
+
+## Controls
+
+- **One finger** turns the view (flick to coast), **two fingers** pinch to zoom, twist to rotate, drag to pan. Mouse: drag, wheel to zoom, shift-drag to pan.
+- **Round button, top right**: cycles the views (Front, Corner, Top down, Low). Double-tap to reset.
+- **Tap** a ripe plot to harvest, an empty plot to plant, the dashed square to buy land, a creature to make it hop. Tapping the grass makes nearby creatures look over.
+
+## Test switches (add to the address)
+
+`?hour=22` night, `?weather=rain`, `?weather=rainbow`, `?q=0|1|2` forces the quality level (2 shadows, 1 none, 0 lower resolution).

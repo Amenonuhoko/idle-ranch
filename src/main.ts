@@ -10,9 +10,11 @@ import { load, save } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
-import { Walker } from './scene/creatures.ts';
+import { Walker, type Life } from './scene/walker.ts';
 import { forSaleMarker, onPlot, PlotView, slotPos } from './scene/plants.ts';
 import { loadModel } from './scene/models.ts';
+import { createFx } from './scene/fx.ts';
+import { FENCE } from './scene/env.ts';
 
 // Colours live in design/tokens.json (single source); CSS reads them as variables.
 for (const [k, v] of Object.entries(tokens.colors)) document.documentElement.style.setProperty(`--${k}`, v);
@@ -20,6 +22,7 @@ for (const [k, v] of Object.entries(tokens.colors)) document.documentElement.sty
 const producers = producersJson as Producer[];
 const crops = cropsJson as Crop[];
 const VISIBLE_PER_KIND = 3; // mobile budget: more owned creatures than this still count for income but are not all drawn
+const params = new URLSearchParams(location.search);
 
 /** 0 = full day, 1 = full night. ?hour=22 overrides the clock so night can be previewed. */
 function nightFactor(h: number): number {
@@ -29,11 +32,13 @@ function nightFactor(h: number): number {
   return (h - 18) / 2.5;
 }
 const hourNow = () => {
-  const q = new URLSearchParams(location.search).get('hour');
+  const q = params.get('hour');
   if (q !== null) return Number(q);
   const d = new Date();
   return d.getHours() + d.getMinutes() / 60;
 };
+const ORIGIN = new THREE.Vector3();
+const HARVEST_COLORS = { flower: [0xffffff, 0xf4b6d2, 0xffd166, 0xb9a4f0], fruit: [0xe8604c, 0xf2a65a, 0x8ce99a, 0xffd166] };
 
 async function main() {
   const root = document.getElementById('app')!;
@@ -43,7 +48,8 @@ async function main() {
   const ctx: Ctx = { state, producers, crops, now: Date.now };
   const rate = () => totalIncome(producers, state) + plotsRate(crops, state);
 
-  const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3));
+  const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3) || Math.abs(x) > FENCE.x + 0.5);
+  const fx = createFx(world.scene);
   const field = { ...FIELD, blocked: (x: number, z: number) => onPlot(state.plots.length, x, z) };
 
   // ---- creatures: real models if the modeler delivered them, otherwise the procedural placeholders ----
@@ -62,6 +68,7 @@ async function main() {
     }
   };
   syncWalkers();
+  const life: Life = { night: 0, walkers, attention: null, fx };
 
   // ---- plots ----
   const views: PlotView[] = [];
@@ -74,20 +81,47 @@ async function main() {
   };
   syncPlots();
 
-  // ---- HUD, popups, sheets ----
+  // ---- HUD, popups, effects, sheets ----
   const coinsEl = document.getElementById('coins')!;
   const rateEl = document.getElementById('rate')!;
   const hud = () => { coinsEl.textContent = fmt(state.coins); rateEl.textContent = fmtRate(rate()); };
+  const rel = (p: { x: number; y: number }) => { const r = root.getBoundingClientRect(); return { x: p.x - r.left, y: p.y - r.top }; };
   const popup = (text: string, at: THREE.Vector3) => {
-    const p = world.toScreen(at), r = root.getBoundingClientRect(), el = document.createElement('div');
+    const p = rel(world.toScreen(at)), el = document.createElement('div');
     el.className = 'pop';
     el.textContent = text;
-    el.style.left = `${p.x - r.left}px`;
-    el.style.top = `${p.y - r.top}px`;
+    el.style.left = `${p.x}px`;
+    el.style.top = `${p.y}px`;
     el.addEventListener('animationend', () => el.remove());
     root.appendChild(el);
   };
+  /** A few coins that fly from the plot up into the coin counter. */
+  const flyCoins = (at: THREE.Vector3, n: number) => {
+    const from = rel(world.toScreen(at)), pill = coinsEl.getBoundingClientRect(), to = rel({ x: pill.left - 14, y: pill.top + pill.height / 2 });
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div');
+      c.className = 'coinfly';
+      c.style.left = `${from.x}px`; c.style.top = `${from.y}px`;
+      root.appendChild(c);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        c.style.transitionDelay = `${i * 70}ms`;
+        c.style.transform = `translate(${to.x - from.x + (Math.random() - 0.5) * 16}px, ${to.y - from.y}px) scale(0.6)`;
+        c.style.opacity = '0.2';
+      }));
+      c.addEventListener('transitionend', () => c.remove(), { once: true });
+      setTimeout(() => c.remove(), 1500);
+    }
+  };
   const plotPoint = (i: number) => { const [x, z] = slotPos(i); return new THREE.Vector3(x, 1.2, z); };
+  /** Everything that happens when a plot is harvested: petals or berries, a plant pop, a float-up number, coins into the HUD. */
+  const harvestFx = (i: number, coins: number, tapped: boolean) => {
+    const cr = cropOf(crops, state.plots[i]);
+    const [x, z] = slotPos(i);
+    fx.burst(new THREE.Vector3(x, 0.7, z), HARVEST_COLORS[cr?.kind ?? 'flower'], tapped ? 28 : 10);
+    views[i]?.pop();
+    popup(`+${fmt(coins)}`, plotPoint(i));
+    flyCoins(plotPoint(i), tapped ? 5 : 2);
+  };
 
   let shopTab = 'land';
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
@@ -106,6 +140,17 @@ async function main() {
   });
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
 
+  // ---- weather: now and then it rains; a rainbow follows ----
+  const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0 };
+  const wset = params.get('weather');
+  if (wset === 'rain') { weather.target = 1; weather.until = Infinity; }
+  if (wset === 'rainbow') { weather.rainbowUntil = Infinity; weather.rainbow = 1; }
+  const weatherTick = () => {
+    const now = Date.now();
+    if (weather.target === 1 && now > weather.until) { weather.target = 0; weather.rainbowUntil = now + 100_000; weather.next = now + 12 * 60_000 + Math.random() * 12 * 60_000; }
+    else if (weather.target === 0 && now > weather.next) { if (Math.random() < 0.35) { weather.target = 1; weather.until = now + 60_000 + Math.random() * 60_000; } else weather.next = now + 8 * 60_000; }
+  };
+
   // ---- time: live play, offline earnings, harvests ----
   /** Moves the game to `now`. Small gaps are live play; big gaps are offline earnings (capped, clock-back safe). */
   const advance = (now: number) => {
@@ -119,23 +164,21 @@ async function main() {
       if (!cr) return;
       const g = autoHarvest(p, cr, now, cfg);
       gain += g;
-      if (g > 0 && !offline) popup(`+${fmt(g)}`, plotPoint(i));
+      if (g > 0 && !offline) harvestFx(i, g, false);
     });
     state.coins += gain; state.lifetime += gain; state.t = now;
     if (offline && dt > 60_000 && gain > 0) sheet.welcome(gain, dt);
   };
 
-  // ---- input: drag pans a little, a tap picks a plot, the for-sale square or a creature ----
-  let down: { x: number; y: number; moved: boolean } | null = null;
-  host.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, moved: false }; host.setPointerCapture(e.pointerId); });
-  host.addEventListener('pointermove', (e) => {
-    if (!down) return;
-    if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
-    if (down.moved) { world.pan(e.clientX - down.x, e.clientY - down.y); down.x = e.clientX; down.y = e.clientY; }
-  });
+  // ---- input: one finger orbits, two pinch and pan, a tap picks a plot, the for-sale square or a creature ----
+  host.addEventListener('pointerdown', (e) => { world.rig.down(e); host.setPointerCapture(e.pointerId); });
+  host.addEventListener('pointermove', (e) => world.rig.move(e));
+  host.addEventListener('wheel', (e) => { e.preventDefault(); world.rig.wheel(e); }, { passive: false });
+  host.addEventListener('contextmenu', (e) => e.preventDefault());
+  host.addEventListener('pointercancel', (e) => world.rig.up(e));
   host.addEventListener('pointerup', (e) => {
-    const d = down; down = null;
-    if (!d || d.moved) return;
+    if (!world.rig.up(e)) return;
+    life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
     const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker']);
     if (!hit) return;
     if (hit.userData.walker) { (hit.userData.walker as Walker).hop = 1; return; }
@@ -144,33 +187,59 @@ async function main() {
     if (cr && isRipe(p, cr, Date.now())) {
       const g = tapHarvest(p, cr, Date.now());
       state.coins += g; state.lifetime += g;
-      popup(`+${fmt(g)}`, plotPoint(i));
+      harvestFx(i, g, true);
       save(state); hud();
     } else openPlot(i);
   });
+  /** Where on the ground a screen point lands (for creatures that look toward a tap). */
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitPt = new THREE.Vector3();
+  const groundPoint = (cx: number, cy: number) => {
+    const r = host.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), world.camera);
+    return ray.ray.intersectPlane(plane, hitPt) ? { x: hitPt.x, z: hitPt.z } : { x: 0, z: 0 };
+  };
 
-  // ---- day and night ----
+  // view button: cycles Front, Corner, Top down, Low
+  const viewBtn = document.getElementById('view')!;
+  const toast = document.getElementById('toast')!;
+  let toastT = 0;
+  viewBtn.addEventListener('click', () => {
+    toast.textContent = world.rig.nextView();
+    toast.classList.add('show');
+    clearTimeout(toastT);
+    toastT = window.setTimeout(() => toast.classList.remove('show'), 1100);
+  });
+  viewBtn.addEventListener('dblclick', () => world.rig.reset());
+
+  // ---- day, night and weather ----
   const clockEl = document.getElementById('clock')!;
+  let night = nightFactor(hourNow());
   const setTime = () => {
-    const h = hourNow(), n = nightFactor(h);
-    world.setNight(n);
+    const h = hourNow();
+    night = nightFactor(h);
     const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
-    clockEl.textContent = `${n > 0.5 ? 'Night' : n > 0.05 ? 'Dusk' : 'Day'} ${hh}:${String(mm).padStart(2, '0')}`;
+    clockEl.textContent = `${weather.rain > 0.5 ? 'Rain' : night > 0.5 ? 'Night' : night > 0.05 ? 'Dusk' : 'Day'} ${hh}:${String(mm).padStart(2, '0')}`;
   };
   setTime();
-  setInterval(setTime, 30000);
+  setInterval(() => { setTime(); weatherTick(); }, 1000);
+  world.setMood(night, 0);
 
   advance(Date.now());
   hud();
 
   let acc = 0, saveAcc = 0;
   world.onFrame((dt, t) => {
-    for (const w of walkers) w.update(dt, t);
+    weather.rain += (weather.target - weather.rain) * Math.min(1, dt * 0.6);
+    weather.rainbow += ((weather.rain < 0.1 && Date.now() < weather.rainbowUntil ? 1 : 0) - weather.rainbow) * Math.min(1, dt * 0.5);
+    world.setMood(night, weather.rain);
+    life.night = night;
+    for (const w of walkers) w.update(dt, t, life);
+    fx.update(dt, t, { night, rain: weather.rain, target: ORIGIN, rainbow: weather.rainbow });
     const now = Date.now();
     advance(now);
     state.plots.forEach((p, i) => {
       const cr = cropOf(crops, p);
-      views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t);
+      views[i].update(cr?.id ?? null, cr ? progress(p, cr, now) : 0, cr ? isRipe(p, cr, now) : false, t, dt);
     });
     acc += dt; saveAcc += dt;
     if (acc > 0.25) { acc = 0; hud(); if (sheet.isOpen()) sheet.refresh(); }

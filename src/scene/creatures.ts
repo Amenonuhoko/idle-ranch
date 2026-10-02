@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { face, inked, merge, part, toon } from './toon.ts';
+import { face, merge, part } from './toon.ts';
 
 type V3 = [number, number, number];
 interface Limb { name: string; pos: V3; geo: THREE.BufferGeometry }
-interface Spec { body: THREE.BufferGeometry; legs: Limb[]; wings: Limb[]; speed: number; gait: number; hops?: boolean; radius: number }
+export interface Spec { body: THREE.BufferGeometry; legs: Limb[]; wings: Limb[]; speed: number; gait: number; hops?: boolean; radius: number }
 
 const leg = (name: string, x: number, y: number, z: number, len: number, r: number, color: string, hoof?: string): Limb => ({
   name, pos: [x, y, z],
@@ -84,94 +84,10 @@ const SPECS: Record<string, () => Spec> = {
 };
 
 const specs = new Map<string, Spec>();
-const specOf = (kind: string) => specs.get(kind) ?? specs.set(kind, SPECS[kind]()).get(kind)!;
+export const specOf = (kind: string) => specs.get(kind) ?? specs.set(kind, SPECS[kind]()).get(kind)!;
 
-const shadowGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x2c1f3a, transparent: true, opacity: 0.22, depthWrite: false });
+export const shadowGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+export const shadowMat = new THREE.MeshBasicMaterial({ color: 0x2c1f3a, transparent: true, opacity: 0.22, depthWrite: false });
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export interface Field { minX: number; maxX: number; minZ: number; maxZ: number; blocked: (x: number, z: number) => boolean }
-
-/** One wandering creature: picks a spot, walks there (legs and wings animate), rests, repeats. Tap makes it hop. */
-export class Walker {
-  readonly group = new THREE.Group();
-  readonly kind: string;
-  hop = 0;
-  private rig = new THREE.Group();
-  private legs: THREE.Object3D[] = [];
-  private wings: { o: THREE.Object3D; side: number }[] = [];
-  private spec: Spec;
-  private tx = 0; private tz = 0; private rest = Math.random() * 2; private phase = Math.random() * 6.28; private walked = 0;
-
-  constructor(kind: string, private field: Field, model?: THREE.Object3D) {
-    this.kind = kind;
-    this.spec = specOf(kind);
-    if (model) { // a real .glb replaces the placeholder; its named nodes are animated the same way
-      this.rig.add(model);
-      model.traverse((o) => {
-        if (o.name.startsWith('leg_')) this.legs.push(o);
-        if (o.name.startsWith('wing_')) this.wings.push({ o, side: o.name.endsWith('_l') ? -1 : 1 });
-      });
-    } else {
-      this.rig.add(inked(this.spec.body));
-      for (const l of this.spec.legs) { const m = new THREE.Mesh(l.geo, toon); m.name = l.name; m.position.set(...l.pos); this.rig.add(m); this.legs.push(m); }
-      for (const w of this.spec.wings) { const m = new THREE.Mesh(w.geo, toon); m.name = w.name; m.position.set(...w.pos); this.rig.add(m); this.wings.push({ o: m, side: w.name.endsWith('_l') ? -1 : 1 }); }
-    }
-    const sh = new THREE.Mesh(shadowGeo, shadowMat);
-    sh.scale.setScalar(this.spec.radius * 0.75);
-    sh.position.y = 0.02;
-    this.group.add(sh, this.rig);
-    this.group.userData.walker = this;
-    this.rig.traverse((o) => { o.userData.walker = this; });
-    this.place();
-    this.pick();
-  }
-
-  private place() {
-    for (let i = 0; i < 20; i++) {
-      const x = this.field.minX + Math.random() * (this.field.maxX - this.field.minX), z = this.field.minZ + Math.random() * (this.field.maxZ - this.field.minZ);
-      if (!this.field.blocked(x, z)) { this.group.position.set(x, 0, z); return; }
-    }
-    this.group.position.set(this.field.maxX, 0, this.field.maxZ);
-  }
-
-  private pick() {
-    for (let i = 0; i < 20; i++) {
-      this.tx = this.field.minX + Math.random() * (this.field.maxX - this.field.minX);
-      this.tz = this.field.minZ + Math.random() * (this.field.maxZ - this.field.minZ);
-      if (!this.field.blocked(this.tx, this.tz)) return;
-    }
-  }
-
-  update(dt: number, t: number) {
-    const p = this.group.position;
-    let moving = false;
-    if (this.rest > 0) this.rest -= dt;
-    else {
-      const dx = this.tx - p.x, dz = this.tz - p.z, d = Math.hypot(dx, dz);
-      if (d < 0.2) { this.rest = 1 + Math.random() * 3; this.pick(); }
-      else {
-        const step = Math.min(d, this.spec.speed * dt), nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
-        if (this.field.blocked(nx, nz)) { this.pick(); } // ran into a plot: choose somewhere else
-        else {
-          p.x = nx; p.z = nz; moving = true; this.walked += step;
-          this.group.rotation.y += wrap(Math.atan2(dx, dz) - this.group.rotation.y) * Math.min(1, 6 * dt);
-        }
-      }
-    }
-    const w = this.walked * this.spec.gait + this.phase; // gait advances with distance, so feet never skate
-    const s = Math.sin(w);
-    this.hop = Math.max(0, this.hop - dt / 0.5);
-    let y = 0;
-    if (this.spec.hops) { // slime: bounces along, wobbles when idle
-      y = moving ? Math.abs(s) * 0.22 : 0;
-      this.rig.scale.set(1 - (moving ? Math.abs(s) * 0.05 : 0), 1 + (moving ? Math.cos(w) * 0.08 : Math.sin(t * 2 + this.phase) * 0.03), 1 - (moving ? Math.abs(s) * 0.05 : 0));
-    } else y = moving ? Math.abs(s) * 0.06 : 0;
-    y += Math.sin(this.hop * Math.PI) * 0.8;
-    this.rig.position.y = y;
-    this.rig.rotation.y = this.hop > 0 ? (1 - this.hop) * Math.PI * 2 : 0;
-    this.legs.forEach((l, i) => { l.rotation.x = moving ? s * 0.6 * (i === 0 || i === 3 ? 1 : -1) : 0; });
-    for (const wg of this.wings) wg.o.rotation.z = wg.side * (moving ? 0.25 + Math.sin(t * 9 + this.phase) * 0.35 : 0.12 + Math.sin(t * 2 + this.phase) * 0.05);
-  }
-}
