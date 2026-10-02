@@ -1,16 +1,25 @@
-// Ranch level, goals and the little celebrations around them. Kept out of main.ts so the wiring there stays small:
-// main calls the hooks (harvested, planted, ...) and `tick`, and routes sheet actions to `handle`.
+// Ranch level, goals, the Creature Book, stickers, the daily gift, the guided start and the little celebrations around them.
+// Kept out of main.ts so the wiring there stays small: main calls the hooks (harvested, planted, ...) and `tick`, and routes sheet actions to `handle`.
 import goalsJson from './content/goals.json';
 import levelsJson from './content/levels.json';
+import creaturesJson from './content/creatures.json';
+import achievementsJson from './content/achievements.json';
 import { type Producer, type State } from './game/economy.ts';
 import { type Crop } from './game/crops.ts';
 import { ensureGoals, claimGoal, progressOf, textOf, tickGoals, type GoalTpl } from './game/goals.ts';
-import { addXp, isUnlocked, levelOf, plotCap, recordHarvest, type Unlocks } from './game/progress.ts';
+import { addXp, isUnlocked, levelOf, plotCap, recordHarvest, unlockLevel, type Unlocks } from './game/progress.ts';
+import { syncOwned, XP_PER_DISCOVERY, type Species } from './game/book.ts';
+import { checkAchievements, XP_PER_STICKER, type Achievement } from './game/achievements.ts';
+import { claimDaily, dayKey, giftCoins, isDue, nextStreak, STREAK_CAP } from './game/daily.ts';
+import { alreadyPlaying, currentStep, STEPS } from './game/tutorial.ts';
 import { fmt } from './game/format.ts';
+import { bookView, speciesView, stickersView, type BookCtx } from './ui/book.ts';
 import type { Sheet } from './ui/sheet.ts';
 
 export const tpls = goalsJson as GoalTpl[];
 export const unlocks = levelsJson as Unlocks;
+export const species = creaturesJson as unknown as Species[];
+export const achievementDefs = achievementsJson as Achievement[];
 
 export interface ProgressDeps {
   root: HTMLElement;
@@ -23,11 +32,10 @@ export interface ProgressDeps {
   hud: () => void;
 }
 
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-
 export function setupProgress(d: ProgressDeps) {
   const { root, state, sheet } = d;
   const $ = (id: string) => document.getElementById(id)!;
+  const bookCtx: BookCtx = { state, species, achievements: achievementDefs };
 
   // ---- toasts and the level-up fanfare ----
   const toasts = document.createElement('div');
@@ -41,11 +49,12 @@ export function setupProgress(d: ProgressDeps) {
   };
   const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
+  const featureNames: Record<string, string> = { goals: 'Ranch goals', book: 'Creature Book', skills: 'Skill tree', breeding: 'Breeding', retire: 'Retirement' };
   const whatUnlocks = (level: number): string[] => {
     const names = [
       ...d.crops.filter((c) => unlocks.crops[c.id] === level).map((c) => c.name + ' seeds'),
       ...d.producers.filter((p) => unlocks.producers[p.id] === level).map((p) => p.name),
-      ...Object.entries(unlocks.features).filter(([, l]) => l === level).map(([f]) => ({ goals: 'Ranch goals', book: 'Creature Book', skills: 'Skill tree', breeding: 'Breeding', retire: 'Retirement' } as Record<string, string>)[f] ?? f),
+      ...Object.entries(unlocks.features).filter(([, l]) => l === level).map(([f]) => featureNames[f] ?? f),
     ];
     if (level > 1 && plotCap(unlocks, level) > plotCap(unlocks, level - 1)) names.push('One more plot');
     return names;
@@ -59,7 +68,6 @@ export function setupProgress(d: ProgressDeps) {
     buzz(40);
     setTimeout(() => el.remove(), 2600);
   };
-
   const levelsGained = (n: number) => { if (n > 0) fanfare(levelOf(state.xp).level); };
 
   // ---- HUD: level pill and goals chip ----
@@ -92,12 +100,71 @@ export function setupProgress(d: ProgressDeps) {
       '<p class="soon">' + (lv.need ? fmt(lv.into) + ' / ' + fmt(lv.need) + ' xp to level ' + (lv.level + 1) : 'Top level reached') + ' · Reputation: ' + state.rep + '</p>' +
       '<h3>Coming up</h3>' + (next.map((x) => '<div class="plotrow"><b>Level ' + x.l + '</b><span>' + x.items.join(', ') + '</span></div>').join('') || '<p class="soon">More to come.</p>');
   };
-  $('goalsChip').addEventListener('click', () => sheet.open(goalsView));
-  $('lvl').addEventListener('click', () => sheet.open(levelView));
 
+  // ---- Creature Book and stickers ----
+  let bookTab = 'book';
+  let page: string | null = null;
+  const bookRender = () => (page ? speciesView(bookCtx, page) : bookTab === 'stickers' ? stickersView(bookCtx) : bookView(bookCtx));
+  const openBook = () => {
+    const need = unlockLevel(unlocks.features, 'book');
+    if (levelOf(state.xp).level < need) { sheet.open(() => '<h2>Creature Book</h2><p class="soon">Unlocks at ranch level ' + need + '. Keep going, you are close.</p>'); return; }
+    page = null;
+    bookTab = 'book';
+    sheet.open(bookRender);
+  };
+
+  const discoveries = () => {
+    for (const id of syncOwned(state, species, Date.now())) {
+      const sp = species.find((s) => s.id === id)!;
+      toast('New creature discovered: ' + sp.name + '!');
+      levelsGained(addXp(state, XP_PER_DISCOVERY));
+      buzz(20);
+    }
+  };
+  const stickers = () => {
+    for (const a of checkAchievements(state, achievementDefs, species.length, Date.now())) {
+      toast('Sticker earned: ' + a.name);
+      levelsGained(addXp(state, XP_PER_STICKER));
+    }
+  };
   const checkGoals = () => {
     for (const i of tickGoals(state, tpls)) { toast('Goal complete: ' + textOf(state.goals[i], tpls)); buzz(15); }
   };
+
+  // ---- daily gift ----
+  const dailyView = () => {
+    const today = dayKey(new Date());
+    const streak = nextStreak(state, today);
+    const dots = Array.from({ length: STREAK_CAP }, (_, i) => '<i' + (i < streak ? ' class="on"' : '') + '></i>').join('');
+    return '<div class="welcome"><h2>Daily gift</h2><p>Day ' + streak + ' of your streak</p><div class="streak">' + dots + '</div>' +
+      '<div class="gain">+' + fmt(giftCoins(income(), streak)) + ' coins</div><button class="collect" data-act="daily">Collect</button></div>';
+  };
+  let dailyAt = Date.now() + 2500; // give the ranch a moment before offering the gift
+  const maybeDaily = () => {
+    if (Date.now() < dailyAt || sheet.isOpen() || !state.tutorial.done || !isDue(state, dayKey(new Date()))) return;
+    sheet.open(dailyView);
+  };
+
+  // ---- guided first minutes ----
+  if (!state.tutorial.seen) { state.tutorial.seen = true; if (alreadyPlaying(state)) state.tutorial.done = true; } // saves that predate the tutorial skip it
+  const hint = document.createElement('div');
+  hint.id = 'hint';
+  hint.hidden = true;
+  hint.innerHTML = '<span id="hintText"></span><button id="hintSkip">Skip</button>';
+  root.appendChild(hint);
+  $('hintSkip').addEventListener('click', () => { state.tutorial.done = true; hint.hidden = true; d.save(); });
+  const tutorialTick = () => {
+    if (state.tutorial.done) { hint.hidden = true; return; }
+    const step = currentStep(state);
+    state.tutorial.step = step;
+    if (step >= STEPS.length) { state.tutorial.done = true; hint.hidden = true; toast('You are all set. Enjoy the ranch!'); return; }
+    hint.hidden = sheet.isOpen();
+    $('hintText').textContent = STEPS[step].text;
+  };
+
+  $('goalsChip').addEventListener('click', () => { state.tutorial.goalsOpened = true; sheet.open(goalsView); });
+  $('lvl').addEventListener('click', () => sheet.open(levelView));
+  let wasRaining = false, wasRainbow = false;
   render();
 
   return {
@@ -108,19 +175,41 @@ export function setupProgress(d: ProgressDeps) {
     harvested(crop: Crop, cycles: number, tapped: boolean) { levelsGained(recordHarvest(state, crop, cycles, tapped)); checkGoals(); render(); },
     planted() { checkGoals(); render(); },
     plotBought() { levelsGained(addXp(state, 10 * state.plots.length)); checkGoals(); render(); },
-    creaturesBought(n: number) { state.stats.creaturesBought += n; levelsGained(addXp(state, 2 * n)); checkGoals(); render(); },
-    /** Called a few times a second: counts a night watched and refreshes the HUD and goal progress. */
+    creaturesBought(n: number) { state.stats.creaturesBought += n; levelsGained(addXp(state, 2 * n)); discoveries(); checkGoals(); render(); },
+    /** A creature was tapped (petted). */
+    petted() { state.stats.tapCreatures++; },
+    /** Weather levels (0 to 1) so rain and rainbows are counted once each. */
+    weather(rain: number, rainbow: number) {
+      if (rain > 0.6 && !wasRaining) { wasRaining = true; state.stats.rainSeen++; }
+      if (rain < 0.1) wasRaining = false;
+      if (rainbow > 0.6 && !wasRainbow) { wasRainbow = true; state.stats.rainbowSeen++; }
+      if (rainbow < 0.1) wasRainbow = false;
+    },
+    openBook,
+    /** Called a few times a second: counts a night watched and refreshes the HUD, goals, discoveries and stickers. */
     tick(night: number, someoneSleeping: boolean) {
-      if (night > 0.65 && someoneSleeping && state.stats.nightDay !== today()) { state.stats.nightDay = today(); state.stats.nightsSeen++; }
-      checkGoals();
+      const today = dayKey(new Date());
+      if (night > 0.65 && someoneSleeping && state.stats.nightDay !== today) { state.stats.nightDay = today; state.stats.nightsSeen++; }
+      discoveries(); stickers(); checkGoals(); maybeDaily(); tutorialTick();
       render();
     },
     /** Sheet button actions that belong to this module. Returns true if handled. */
     handle(act: string, data: DOMStringMap): boolean {
-      if (act !== 'claim') return false;
-      const paid = claimGoal(state, tpls, Number(data.i), income());
-      if (paid) { toast('+' + fmt(paid.coins) + ' coins, +' + paid.rep + ' rep'); levelsGained(paid.levels); buzz(25); d.save(); d.hud(); render(); sheet.refresh(); }
-      return true;
+      if (act === 'claim') {
+        const paid = claimGoal(state, tpls, Number(data.i), income());
+        if (paid) { toast('+' + fmt(paid.coins) + ' coins, +' + paid.rep + ' rep'); levelsGained(paid.levels); buzz(25); d.save(); d.hud(); render(); sheet.refresh(); }
+        return true;
+      }
+      if (act === 'booktab') { bookTab = data.tab!; page = null; sheet.open(bookRender); return true; }
+      if (act === 'species') { page = data.id!; sheet.open(bookRender); return true; }
+      if (act === 'bookback') { page = null; sheet.open(bookRender); return true; }
+      if (act === 'daily') {
+        const got = claimDaily(state, income(), dayKey(new Date()));
+        if (got) { toast('+' + fmt(got.coins) + ' coins. Day ' + got.streak + ' of your streak'); buzz(25); d.save(); d.hud(); }
+        sheet.close();
+        return true;
+      }
+      return false;
     },
     render,
   };

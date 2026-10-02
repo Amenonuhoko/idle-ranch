@@ -41,12 +41,12 @@ export interface Progress {
   retired: number;
   legacy: number;
   villages: string[];
-  tutorial: { step: number; done: boolean; goalsOpened: boolean };
+  tutorial: { step: number; done: boolean; goalsOpened: boolean; seen: boolean };
   eggs: Egg[];
 }
 
 export const freshProgress = (): Progress => ({
   xp: 0, rep: 0,
   stats: { harvests: {}, harvestsFlower: 0, harvestsFruit: 0, tapHarvests: 0, planted: 0, creaturesBought: 0, plotsBought: 0, nightsSeen: 0, nightDay: '', rainSeen: 0, rainbowSeen: 0, tapCreatures: 0, goalsClaimed: 0 },
-  goals: [], goalSeq: 0, achieved: {}, discovered: {}, daily: { last: '', streak: 0 }, skills: {}, retired: 0, legacy: 0, villages: [], tutorial: { step: 0, done: false, goalsOpened: false }, eggs: [],
+  goals: [], goalSeq: 0, achieved: {}, discovered: {}, daily: { last: '', streak: 0 }, skills: {}, retired: 0, legacy: 0, villages: [], tutorial: { step: 0, done: false, goalsOpened: false, seen: false }, eggs: [],
 });
