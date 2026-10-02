@@ -65,6 +65,14 @@ export class CameraRig {
     return v.name;
   }
 
+  /** Cuts straight to preset `i`, no glide (screenshots). */
+  setView(i: number) {
+    const v = VIEWS[this.viewIndex = i];
+    this.yaw = this.tYaw = v.yaw; this.pitch = this.tPitch = v.pitch; this.zoom = this.tZoom = v.zoom;
+    this.target.set(0, 0, 0.3); this.tTarget.copy(this.target);
+    this.apply();
+  }
+
   /** Back to the Corner view. */
   reset() { this.viewIndex = 0; this.nextView(); }
 

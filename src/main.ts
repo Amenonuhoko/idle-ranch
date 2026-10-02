@@ -6,7 +6,7 @@ import config from './content/game.json';
 import { buy, maxAffordable, newState, offlineGain, totalIncome, type Producer, type State } from './game/economy.ts';
 import { autoHarvest, buyPlot, cropOf, isRipe, MAX_PLOTS, plant, plotsRate, progress, tapHarvest, type Crop } from './game/crops.ts';
 import { fmt, fmtRate } from './game/format.ts';
-import { load, save } from './game/save.ts';
+import { load, save as saveGame } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
@@ -15,6 +15,7 @@ import { forSaleMarker, onPlot, PlotView, slotPos } from './scene/plants.ts';
 import { loadModel } from './scene/models.ts';
 import { createFx } from './scene/fx.ts';
 import { FENCE } from './scene/env.ts';
+import { captureHook, statsOverlay } from './debug.ts';
 
 // Colours live in design/tokens.json (single source); CSS reads them as variables.
 for (const [k, v] of Object.entries(tokens.colors)) document.documentElement.style.setProperty(`--${k}`, v);
@@ -24,6 +25,27 @@ const crops = cropsJson as Crop[];
 const VISIBLE_PER_KIND = 3; // mobile budget: more owned creatures than this still count for income but are not all drawn
 const params = new URLSearchParams(location.search);
 
+// ?shot=<name>: a frozen, repeatable picture for review (fixed random seed, demo ranch, named camera view, no HUD). `view` indexes VIEWS in camera.ts.
+const SHOTS: Record<string, { view: number; hour: number; rain?: boolean; burst?: boolean }> = {
+  'corner-day': { view: 1, hour: 12 }, 'corner-night': { view: 1, hour: 22 }, rain: { view: 1, hour: 14, rain: true },
+  'front-day': { view: 0, hour: 12 }, 'top-day': { view: 2, hour: 12 }, 'low-day': { view: 3, hour: 12 }, 'low-sleep': { view: 3, hour: 23 },
+  'harvest-burst': { view: 1, hour: 12, burst: true },
+};
+const shot = SHOTS[params.get('shot') ?? ''] as (typeof SHOTS)[string] | undefined;
+/** ?demo (and every ?shot): a full ranch that is never saved, 12 plots with each crop at each stage and 3 of every creature. */
+const demo = shot !== undefined || params.has('demo');
+if (shot) { let s = 7; Math.random = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function demoState(now: number): State {
+  const s = newState(producers, config, now);
+  s.coins = 1e6;
+  for (const p of producers) s.owned[p.id] = 3;
+  s.plots = Array.from({ length: MAX_PLOTS }, (_, i) => {
+    const c = crops[i % crops.length];
+    return { crop: c.id, plantedAt: now - c.growSec * 1000 * [0.12, 0.55, 1.02][((i >> 2) + i) % 3] };
+  });
+  return s;
+}
+
 /** 0 = full day, 1 = full night. ?hour=22 overrides the clock so night can be previewed. */
 function nightFactor(h: number): number {
   if (h < 5 || h >= 20.5) return 1;
@@ -32,7 +54,7 @@ function nightFactor(h: number): number {
   return (h - 18) / 2.5;
 }
 const hourNow = () => {
-  const q = params.get('hour');
+  const q = shot ? String(shot.hour) : params.get('hour');
   if (q !== null) return Number(q);
   const d = new Date();
   return d.getHours() + d.getMinutes() / 60;
@@ -43,12 +65,13 @@ const HARVEST_COLORS = { flower: [0xffffff, 0xf4b6d2, 0xffd166, 0xb9a4f0], fruit
 async function main() {
   const root = document.getElementById('app')!;
   const host = document.getElementById('stage')!;
-  const state: State = load(() => newState(producers, config, Date.now()));
+  const state: State = demo ? demoState(Date.now()) : load(() => newState(producers, config, Date.now()));
+  const save = demo ? () => {} : saveGame;
   const live = { ...config, offlineEfficiency: 1 }; // while playing, harvests pay in full
   const ctx: Ctx = { state, producers, crops, now: Date.now };
   const rate = () => totalIncome(producers, state) + plotsRate(crops, state);
 
-  const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3) || Math.abs(x) > FENCE.x + 0.5);
+  const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3) || Math.abs(x) > FENCE.x + 0.5, shot ? 2 : undefined);
   const fx = createFx(world.scene);
   const field = { ...FIELD, blocked: (x: number, z: number) => onPlot(state.plots.length, x, z) };
 
@@ -142,7 +165,7 @@ async function main() {
 
   // ---- weather: now and then it rains; a rainbow follows ----
   const weather = { rain: 0, target: 0, until: 0, next: Date.now() + 8 * 60_000 + Math.random() * 8 * 60_000, rainbow: 0, rainbowUntil: 0 };
-  const wset = params.get('weather');
+  const wset = shot?.rain ? 'rain' : params.get('weather');
   if (wset === 'rain') { weather.target = 1; weather.until = Infinity; }
   if (wset === 'rainbow') { weather.rainbowUntil = Infinity; weather.rainbow = 1; }
   const weatherTick = () => {
@@ -245,6 +268,24 @@ async function main() {
     if (acc > 0.25) { acc = 0; hud(); if (sheet.isOpen()) sheet.refresh(); }
     if (saveAcc > 10) { saveAcc = 0; save(state); }
   });
+
+  if (params.has('stats')) statsOverlay(root, world);
+  if (import.meta.env.DEV) captureHook(world, { state, walkers, fx });
+  if (shot) { // settle for 20 simulated seconds (creatures spread out, rain builds, sleepers lie down), then hold one frame
+    world.stop();
+    document.body.classList.add('shot');
+    world.rig.setView(shot.view);
+    let t = 100;
+    for (let i = 0; i < 600; i++) world.step(1 / 30, (t += 1 / 30), false);
+    if (shot.burst) {
+      const [x, z] = slotPos(0);
+      fx.burst(new THREE.Vector3(x, 0.7, z), HARVEST_COLORS.flower, 28);
+      views[0].pop();
+      for (let i = 0; i < 8; i++) world.step(1 / 30, (t += 1 / 30), false);
+    }
+    world.step(0);
+    return;
+  }
 
   // battery: nothing runs while hidden (the render loop stops itself); coming back credits the gap as offline time
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(state); else { advance(Date.now()); hud(); } });
