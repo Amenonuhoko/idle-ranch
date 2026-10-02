@@ -19,7 +19,7 @@ import { specOf } from './scene/creatures.ts';
 import { forSaleMarker, geoOf, onPlot, PlotView, slotPos, usePlantModel } from './scene/plants.ts';
 import { loadModel, loadPlantGeometry } from './scene/models.ts';
 import { createFx } from './scene/fx.ts';
-import { FENCE } from './scene/env.ts';
+import { FENCE, POND, TREE } from './scene/env.ts';
 import { captureHook, statsOverlay } from './debug.ts';
 
 // Colours live in design/tokens.json (single source); CSS reads them as variables.
@@ -34,7 +34,7 @@ const params = new URLSearchParams(location.search);
 const SHOTS: Record<string, { view: number; hour: number; rain?: boolean; burst?: boolean; zoom?: number; at?: [number, number] }> = {
   'corner-day': { view: 1, hour: 12 }, 'corner-night': { view: 1, hour: 22 }, rain: { view: 1, hour: 14, rain: true },
   'front-day': { view: 0, hour: 12 }, 'top-day': { view: 2, hour: 12 }, 'low-day': { view: 3, hour: 12 }, 'low-sleep': { view: 3, hour: 23 },
-  'harvest-burst': { view: 1, hour: 12, burst: true }, crops: { view: 1, hour: 12, zoom: 0.5 }, orchard: { view: 1, hour: 12, zoom: 0.8, at: [-14, -17] },
+  'harvest-burst': { view: 1, hour: 12, burst: true }, 'front-night': { view: 0, hour: 22 }, crops: { view: 1, hour: 12, zoom: 0.5 }, orchard: { view: 1, hour: 12, zoom: 0.8, at: [-14, -17] },
 };
 const shot = SHOTS[params.get('shot') ?? ''] as (typeof SHOTS)[string] | undefined;
 /** ?demo (and every ?shot): a full ranch that is never saved, 12 plots with each crop at each stage and 3 of each shop creature. */
@@ -90,7 +90,8 @@ async function main() {
 
   const world = createWorld(host, (x, z) => onPlot(MAX_PLOTS, x, z, 0.3) || Math.abs(x) > FENCE.x + 0.5, shot ? 2 : undefined);
   const fx = createFx(world.scene);
-  const field = { ...FIELD, blocked: (x: number, z: number) => onPlot(state.plots.length, x, z) };
+  // where creatures cannot walk: plots, the pond and the trunk of the ranch tree
+  const field = { ...FIELD, blocked: (x: number, z: number) => onPlot(state.plots.length, x, z) || Math.hypot((x - POND.x) / (POND.rx + 0.5), (z - POND.z) / (POND.rz + 0.5)) < 1 || Math.hypot(x - TREE.x, z - TREE.z) < 0.9 };
 
   // ---- creatures: real models if the modeler delivered them, otherwise the procedural placeholders ----
   const kinds = [...new Set(producers.map((p) => p.kind))];
@@ -249,10 +250,12 @@ async function main() {
   host.addEventListener('pointerup', (e) => {
     if (!world.rig.up(e)) return;
     life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
-    const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker', 'barn']);
+    const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker', 'barn', 'tree']);
     if (!hit) return;
     if (hit.userData.walker) { (hit.userData.walker as Walker).hop = 1; prog.petted(); return; }
     if (hit.userData.barn) { world.barnHop(); return barn.openBarn(); }
+    // The ranch tree grows with the skills bought (world.setRanchTree). A stub for now: SKILLS replaces the sheet in this line.
+    if (hit.userData.tree) { world.treeHop(); return sheet.open(() => '<h2>The ranch tree</h2><p class="soon">It grows as your ranch learns new skills. Skills will open from here soon.</p>'); }
     if (hit.userData.forSale) return openShop('land');
     const i = hit.userData.plot as number, p = state.plots[i], cr = p && cropOf(crops, p);
     if (cr && isRipe(p, cr, Date.now(), fxs().mods)) {
