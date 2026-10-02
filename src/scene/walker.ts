@@ -22,7 +22,51 @@ const zAt = new THREE.Vector3();
 const ringGeo = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
 const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, depthWrite: false });
 
-/** One wandering creature: walks to a spot, rests (grazes, watches a neighbour, fidgets, or looks at a tap), repeats.
+// Locomotion limits. A creature always walks the way it faces (never sideways), turns at a capped rate, and eases its speed in and out.
+const MAX_TURN = 2.6;          // rad/s: about 1.2 s for a full about-turn (the old turn could swing 18 rad/s on a reversal)
+const ACCEL = 1.1, DECEL = 1.8; // m/s/s: walks off over about half a second, pulls up a little quicker
+const CELL = 0.4, CLEAR = 0.32; // path grid size, and how far the body keeps from a plot, the pond or the tree
+
+// Room for a body, cached per field on a 0.2 m grid: blocked() can be slow (main.ts tests every plot) and a path search asks it thousands
+// of times. Every 3 s a 1 m lattice of blocked() is compared with the last one and the cache is dropped only if it changed (a plot was bought).
+// ponytail: a 1 m lattice catches anything 1 m or bigger (plots are 3.5 m, the pond and tree trunk well over 1 m); a smaller new obstacle
+// would be walked round by the exact check in hard() until something else changes. Give Field a version number if that ever matters.
+interface RoomCache { at: number; epoch: number; x0: number; z0: number; w: number; h: number; val: Uint8Array; ep: Uint32Array; sig: Uint8Array }
+const rooms = new WeakMap<Field, RoomCache>();
+const RES = 0.2;
+// Path searches started this frame, across all walkers: capped so a crowd that sets off at once cannot stall a frame.
+let frameT = NaN, searches = 0;
+const MAX_SEARCHES = 2;
+
+// Path search buffers, shared by every walker (a search runs only when a walk starts, never per frame).
+let gw = 0, gh = 0, gx0 = 0, gz0 = 0, stamp = 0;
+let gCost = new Float32Array(0), fCost = new Float32Array(0), came = new Int32Array(0), seen = new Uint32Array(0), shut = new Uint32Array(0), okAt = new Uint32Array(0), okVal = new Uint8Array(0);
+const heap: number[] = [];
+function heapPush(i: number) {
+  let k = heap.push(i) - 1;
+  while (k > 0) { const up = (k - 1) >> 1; if (fCost[heap[up]] <= fCost[i]) break; heap[k] = heap[up]; k = up; }
+  heap[k] = i;
+}
+function heapPop() {
+  const top = heap[0], last = heap.pop()!;
+  if (heap.length) {
+    let k = 0;
+    for (;;) {
+      const l = 2 * k + 1, r = l + 1;
+      let m = k, fm = fCost[last];
+      if (l < heap.length && fCost[heap[l]] < fm) { m = l; fm = fCost[heap[l]]; }
+      if (r < heap.length && fCost[heap[r]] < fm) m = r;
+      if (m === k) break;
+      heap[k] = heap[m]; k = m;
+    }
+    heap[k] = last;
+  }
+  return top;
+}
+
+/** One wandering creature: ambles to a spot nearby, rests (grazes, watches a neighbour, fidgets, or looks at a tap), repeats.
+ *  It walks the way it faces, turns at a capped rate, eases in and out of a walk, finds a way round plots, the pond, the tree and
+ *  the back fence, and gives way to other creatures.
  *  It yawns and settles down at night, stretches when it wakes, hops when tapped and cheers when a plot nearby is harvested.
  *  Everything is rotations and scales of the named parts, so it costs no extra draw calls and allocates nothing per frame. */
 export class Walker {
@@ -45,7 +89,15 @@ export class Walker {
   private amp = 0; // how much it is walking, eased 0 to 1, so legs and bob start and stop softly
   private emote: Emote = ''; private emoteT = 0; private emoteLen = 1;
   private fidgetT = 0; private fidgetIn = 2 + Math.random() * 5; private cheerIn = 0;
-  private path: [number, number][] = []; private hold = false; private onArrive: (() => void) | null = null; // being sent somewhere (goTo)
+  private path: [number, number][] = []; private hold = false; private onArrive: (() => void) | null = null; // waypoints; held where it was sent (goTo)
+  private trip = false; // sent somewhere (or walking back in): may use the back gate, walks a bit quicker, no dawdling
+  private v = 0; private yawRate = 0; private pace = 1; // forward speed, turn speed, and this walk's pace (each walk differs a little)
+  private waited = 0; // seconds it has been held up by someone in its way
+  private braked = 0; // seconds it has been pulled up at an obstacle edge
+  private seenEpoch = 0; // the field as it was when it planned (a plot bought since then may sit on its target)
+  private fleeing = false; // walking off a plot bought under it: squeezes past anyone in the way rather than waiting
+  private escapeIn = Math.random() * 0.5; // next check that it is not standing on a plot (twice a second, staggered)
+  private dodge = 0; // which way it is stepping round someone in its way (-1 or 1), kept until they are passed so it does not dither
   private ring: THREE.Mesh | null = null;
   private born = 1; // 0 to 1 while popping into the world (emerge)
 
@@ -85,7 +137,6 @@ export class Walker {
     this.group.userData.walker = this;
     this.rig.traverse((o) => { o.userData.walker = this; });
     this.place();
-    this.pick();
     this.heading = this.group.rotation.y = Math.random() * 6.28;
   }
 
@@ -111,14 +162,15 @@ export class Walker {
    *  there and calls `onArrive`. `release` lets it wander again. */
   goTo(x: number, z: number, onArrive?: () => void) {
     this.sleeping = false; this.emote = ''; this.grazing = false;
-    this.route(x, z);
-    this.hold = true; this.onArrive = onArrive ?? null;
+    this.trip = true; this.hold = true; this.onArrive = onArrive ?? null;
+    if (!this.route(x, z)) this.path.push([x, z]);
   }
   /** Back to normal wandering (walking back in through the gate first if it is outside the field). */
   release() {
     this.hold = false; this.onArrive = null; this.path.length = 0; this.rest = 0.4;
-    const g = this.field.backGate;
-    if (g && this.group.position.z < g[1]) this.path.push([g[0], g[1]], [g[0], g[1] + 1.2]);
+    const g = this.field.backGate, p = this.group.position;
+    this.trip = p.z < this.field.minZ;
+    if (this.trip && g && !this.route(g[0], g[1] + 1.4)) this.path.push([g[0], g[1]], [g[0], g[1] + 1.4]);
   }
   /** Pops into the world at `from` (growing from nothing with a hop), then walks into the field. */
   emerge(from: THREE.Vector3) {
@@ -126,35 +178,194 @@ export class Walker {
     this.born = 0; this.hop = 1; this.sleeping = false;
     this.release();
   }
+  /** Room for the body at (x, z): inside the field, clear of plots, the pond and the tree by CLEAR; behind the back fence only on a
+   *  trip, and across the fence line only at its gate. */
+  private free(x: number, z: number) {
+    const f = this.field, g = f.backGate;
+    if (x < f.minX || x > f.maxX || z > f.maxZ) return false;
+    if (z < f.minZ) {
+      if (!this.trip || !g || z < g[1] - 4) return false;
+      if (Math.abs(z - g[1]) < 0.3 && Math.abs(x - g[0]) > 0.7) return false;
+    }
+    return this.room(x, z);
+  }
+  private room(x: number, z: number) {
+    const f = this.field, bare = (x: number, z: number) => !f.blocked(x, z) && !f.blocked(x + CLEAR, z) && !f.blocked(x - CLEAR, z) && !f.blocked(x, z + CLEAR) && !f.blocked(x, z - CLEAR);
+    let c = rooms.get(f);
+    if (!c) {
+      const z0 = Math.min(f.minZ, (f.backGate ? f.backGate[1] : f.minZ) - 4.5), w = Math.ceil((f.maxX - f.minX) / RES) + 1, h = Math.ceil((f.maxZ - z0) / RES) + 1;
+      c = { at: 0, epoch: 1, x0: f.minX, z0, w, h, val: new Uint8Array(w * h), ep: new Uint32Array(w * h), sig: new Uint8Array(0) };
+      rooms.set(f, c);
+    }
+    const i = Math.round((x - c.x0) / RES), j = Math.round((z - c.z0) / RES);
+    if (i < 0 || j < 0 || i >= c.w || j >= c.h) return bare(x, z);
+    const k = j * c.w + i;
+    if (c.ep[k] !== c.epoch) { c.ep[k] = c.epoch; c.val[k] = bare(c.x0 + i * RES, c.z0 + j * RES) ? 1 : 0; }
+    return c.val[k] === 1;
+  }
+  /** A real obstacle (not just the planning margin): a plot, the pond, the tree, the edge of the field, or the back fence away from its gate.
+   *  Walking stops only for these, so brushing the margin on a bend does not make it brake. */
+  private hard(x: number, z: number) {
+    const f = this.field, g = f.backGate;
+    if (f.blocked(x, z) || x < f.minX - 0.2 || x > f.maxX + 0.2 || z > f.maxZ + 0.2) return true;
+    if (!this.trip) return z < f.minZ - 0.2;
+    return !!g && Math.abs(z - g[1]) < 0.15 && Math.abs(x - g[0]) > 0.8;
+  }
+  /** A straight walk from a to b has room all the way. A start in the margin (a plot was just bought next to it) is let off until the
+   *  line reaches open ground, but may not cut into the obstacle itself; only a start inside one (bought under it) may walk through it. */
+  private clear(ax: number, az: number, bx: number, bz: number) {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2));
+    let tight = !this.free(ax, az), inside = tight && this.field.blocked(ax, az);
+    for (let i = 1; i <= n; i++) {
+      const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
+      if (this.free(x, z)) { tight = inside = false; continue; }
+      if (!tight) return false;
+      const b = this.field.blocked(x, z);
+      if (b && !inside) return false;
+      if (!b) inside = false;
+    }
+    return !tight;
+  }
+  /** Plans a way to (x, z): straight if there is room, otherwise A* on a 0.4 m grid with the corners pulled tight.
+   *  Fills `path` and returns true, or returns false (and leaves `path` empty) if there is no way. */
   private route(x: number, z: number) {
-    const g = this.field.backGate;
+    const f = this.field, p = this.group.position, g = f.backGate;
     this.path.length = 0;
-    if (g && (z < g[1]) !== (this.group.position.z < g[1])) this.path.push([g[0], g[1]]);
-    this.path.push([x, z]);
+    if (this.clear(p.x, p.z, x, z)) { this.path.push([x, z]); return true; }
+    searches++;
+    gx0 = f.minX; gz0 = Math.min(f.minZ, z - 1, g && this.trip ? g[1] - 4 : f.minZ);
+    gw = Math.ceil((f.maxX - gx0) / CELL) + 1; gh = Math.ceil((f.maxZ - gz0) / CELL) + 1;
+    const n = gw * gh;
+    if (gCost.length < n) {
+      gCost = new Float32Array(n); fCost = new Float32Array(n); came = new Int32Array(n);
+      seen = new Uint32Array(n); shut = new Uint32Array(n); okAt = new Uint32Array(n); okVal = new Uint8Array(n);
+    }
+    stamp++;
+    const ci = (v: number, lo: number, m: number) => Math.min(m - 1, Math.max(0, Math.round((v - lo) / CELL)));
+    const start = ci(p.z, gz0, gh) * gw + ci(p.x, gx0, gw), end = ci(z, gz0, gh) * gw + ci(x, gx0, gw);
+    const ok = (i: number) => {
+      if (i === start || i === end) return true;
+      if (okAt[i] !== stamp) { okAt[i] = stamp; okVal[i] = this.free(gx0 + (i % gw) * CELL, gz0 + Math.floor(i / gw) * CELL) ? 1 : 0; }
+      return okVal[i] === 1;
+    };
+    const ex = end % gw, ez = Math.floor(end / gw);
+    const h = (i: number) => { const dx = Math.abs((i % gw) - ex), dz = Math.abs(Math.floor(i / gw) - ez); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+    heap.length = 0;
+    gCost[start] = 0; fCost[start] = h(start); seen[start] = stamp; came[start] = -1; heapPush(start);
+    let found = false, budget = this.trip ? Infinity : 700; // an amble that needs a long detour is not worth it: give up and pick another spot
+    while (heap.length && budget-- > 0) {
+      const c = heapPop();
+      if (shut[c] === stamp) continue;
+      shut[c] = stamp;
+      if (c === end) { found = true; break; }
+      const cx = c % gw, cz = Math.floor(c / gw);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue;
+        const nx = cx + dx, nz = cz + dz;
+        if (nx < 0 || nz < 0 || nx >= gw || nz >= gh) continue;
+        const i = nz * gw + nx;
+        if (shut[i] === stamp || !ok(i)) continue;
+        if (dx && dz && (!ok(cz * gw + nx) || !ok(nz * gw + cx))) continue; // no cutting a corner
+        const gc = gCost[c] + (dx && dz ? 1.414 : 1);
+        if (seen[i] === stamp && gc >= gCost[i]) continue;
+        seen[i] = stamp; gCost[i] = gc; fCost[i] = gc + h(i); came[i] = c; heapPush(i);
+      }
+    }
+    if (!found) return false;
+    const cells: [number, number][] = [];
+    for (let c = came[end]; c !== -1 && c !== start; c = came[c]) cells.push([gx0 + (c % gw) * CELL, gz0 + Math.floor(c / gw) * CELL]);
+    cells.reverse(); cells.push([x, z]);
+    // pull the corners tight: from each waypoint, go straight to the furthest one that has room in a straight line
+    let ax = p.x, az = p.z;
+    for (let i = 0; i < cells.length;) {
+      let j = i;
+      while (j + 1 < cells.length && this.clear(ax, az, cells[j + 1][0], cells[j + 1][1])) j++;
+      this.path.push(cells[j]); ax = cells[j][0]; az = cells[j][1]; i = j + 1;
+    }
+    return true;
+  }
+  /** Picks the next amble: somewhere 1.8 to 5.5 m away, mostly ahead (big turns are rarer), with room to stand and not on top of
+   *  another creature or where one is heading. Straight if it can, else round whatever is in the way; waits a moment if boxed in. */
+  private wander(life: Life) {
+    const p = this.group.position, f = this.field;
+    for (let i = 0; i < 18; i++) {
+      const wide = i >= 10;
+      const a = this.group.rotation.y + (Math.random() - 0.5) * (wide ? 6.28 : 2.4), r = 1.8 + Math.random() * (wide ? 6 : 3.7);
+      const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      if (x < f.minX + 0.3 || x > f.maxX - 0.3 || z < f.minZ + 0.3 || z > f.maxZ - 0.3 || !this.free(x, z)) continue;
+      if (this.crowded(x, z, life)) continue;
+      if (this.clear(p.x, p.z, x, z)) { this.path.length = 0; this.path.push([x, z]); }
+      else if (i < 6 || searches >= MAX_SEARCHES || !this.route(x, z)) continue;
+      this.tx = x; this.tz = z; this.pace = 0.85 + Math.random() * 0.3;
+      return;
+    }
+    this.rest = 0.4 + Math.random() * 0.8; // boxed in (or the frame's path searches are used up): look about, then try again
+  }
+  /** Asked to let someone past who is heading `way`: a wandering creature (resting or ambling) takes a couple of steps to one side,
+   *  whichever has room. One that is itself sent somewhere, or asleep, stays put. */
+  makeWay(way: number) {
+    if (this.hold || this.trip || this.sleeping || this.fleeing) return;
+    const p = this.group.position;
+    for (const k of [1, -1]) {
+      const a = way + k * Math.PI / 2, x = p.x + Math.sin(a) * 1.1, z = p.z + Math.cos(a) * 1.1;
+      if (this.free(x, z) && this.clear(p.x, p.z, x, z)) { this.emote = ''; this.grazing = false; this.rest = 0; this.path.length = 0; this.path.push([x, z]); this.pace = 1; return; }
+    }
+  }
+  /** Someone stands at (x, z), or is on their way there. */
+  private crowded(x: number, z: number, life: Life) {
+    const me = this.spec.radius * this.spec.size;
+    for (const o of life.walkers) {
+      if (o === this) continue;
+      const room = me + o.spec.radius * o.spec.size + 0.35, op = o.group.position, ot = o.path.length ? o.path[o.path.length - 1] : null;
+      if (Math.hypot(op.x - x, op.z - z) < room || (ot && Math.hypot(ot[0] - x, ot[1] - z) < room)) return true;
+    }
+    return false;
+  }
+  /** Standing on something it cannot be on (a plot was just bought under it): wake up and walk to the nearest open ground. */
+  private escape(life: Life) {
+    const p = this.group.position;
+    for (let r = 0.6; r <= 7; r += 0.5) for (let k = 0; k < 16; k++) { // a block of plots can be 5 m to its edge
+      const a = this.group.rotation.y + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      if (!this.free(x, z) || this.crowded(x, z, life) || !this.clear(p.x, p.z, x, z)) continue;
+      this.sleeping = false; this.emote = ''; this.grazing = false; this.rest = 0;
+      this.path.length = 0; this.path.push([x, z]); this.pace = 1.4; this.fleeing = true;
+      return;
+    }
+  }
+  /** Reached the end of its path: a sent creature waits there (and says so), a wanderer rests, grazes or looks about. */
+  private arrive() {
+    this.path.length = 0; this.fleeing = false;
+    if (this.hold) { this.rest = Infinity; const cb = this.onArrive; this.onArrive = null; cb?.(); return; }
+    if (this.trip) { this.trip = false; this.rest = 0.6 + Math.random(); return; }
+    this.rest = 0.8 + Math.random() * 2; // the owner picked "livelier": about half the daytime walking (more on an open farm, less on a full one)
+    this.grazing = !this.spec.hops && Math.random() < 0.4;
   }
 
   private play(e: Emote, len: number) { this.emote = e; this.emoteT = 0; this.emoteLen = len; this.grazing = false; this.rest = Math.max(this.rest, len + 0.3); }
 
   private place() {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 30; i++) {
       const x = this.field.minX + Math.random() * (this.field.maxX - this.field.minX), z = this.field.minZ + Math.random() * (this.field.maxZ - this.field.minZ);
-      if (!this.field.blocked(x, z)) { this.group.position.set(x, 0, z); return; }
+      if (this.free(x, z) || (i > 20 && !this.field.blocked(x, z))) { this.group.position.set(x, 0, z); return; }
     }
     this.group.position.set(this.field.maxX, 0, this.field.maxZ);
   }
 
-  private pick() {
-    for (let i = 0; i < 20; i++) {
-      this.tx = this.field.minX + Math.random() * (this.field.maxX - this.field.minX);
-      this.tz = this.field.minZ + Math.random() * (this.field.maxZ - this.field.minZ);
-      if (!this.field.blocked(this.tx, this.tz)) return;
-    }
-  }
-
-  private turnTo(yaw: number, dt: number) { this.group.rotation.y += wrap(yaw - this.group.rotation.y) * Math.min(1, 6 * dt); }
-
   update(dt: number, t: number, life: Life) {
     const p = this.group.position, sp = this.spec;
+    if (t !== frameT) { frameT = t; searches = 0; }
+    const cache = rooms.get(this.field);
+    if (cache && Math.abs(t - cache.at) > 3) {
+      cache.at = t;
+      const f = this.field, nx = Math.ceil(f.maxX - f.minX) + 1, nz = Math.ceil(f.maxZ - f.minZ) + 1;
+      if (cache.sig.length !== nx * nz) cache.sig = new Uint8Array(nx * nz);
+      let changed = false;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const b = f.blocked(f.minX + i, f.minZ + j) ? 1 : 0;
+        if (cache.sig[j * nx + i] !== b) { cache.sig[j * nx + i] = b; changed = true; }
+      }
+      if (changed) cache.epoch++;
+    }
     let moving = false;
 
     // night and morning: a sit-and-yawn before sleeping (the next time it rests), a stretch after waking when the sun is well up
@@ -174,50 +385,113 @@ export class Walker {
       }
     }
 
-    if (this.path.length) { // sent somewhere: straight there, sliding along any plot in the way
-      const g = this.path[0], dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz);
-      if (d < 0.25) {
-        this.path.shift();
-        if (!this.path.length) { if (this.hold) this.rest = Infinity; const cb = this.onArrive; this.onArrive = null; cb?.(); }
-      } else {
-        const step = Math.min(d, sp.speed * 1.5 * dt), nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
-        if (!this.field.blocked(nx, nz)) { p.x = nx; p.z = nz; }
-        else if (!this.field.blocked(nx, p.z) && Math.abs(dx) > 0.02) p.x += Math.sign(dx) * step;
-        else if (!this.field.blocked(p.x, nz) && Math.abs(dz) > 0.02) p.z += Math.sign(dz) * step;
-        else { p.x = nx; p.z = nz; }
-        moving = true; this.walked += step;
-        this.turnTo(Math.atan2(dx, dz), dt);
-        this.printAcc += step;
-        if (this.printAcc > 0.55) { this.printAcc = 0; life.fx.footprint(p.x, p.z, this.group.rotation.y); }
-      }
-    } else if (this.sleeping) { /* stays put */ }
-    else if (this.rest > 0) {
-      this.rest -= dt;
-      if (t < this.lookUntil) this.turnTo(this.heading, dt);
-      else for (const o of life.walkers) { // watching a neighbour
-        if (o === this || o.sleeping || Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) >= 2.4) continue;
-        this.turnTo(Math.atan2(o.group.position.x - p.x, o.group.position.z - p.z), dt);
-        break;
-      }
-      if (!this.emote && !this.grazing && (this.fidgetIn -= dt) <= 0) { this.fidgetT = 1; this.fidgetIn = 3 + Math.random() * 6; }
-      if (this.rest <= 0) this.pick();
-    } else {
-      const dx = this.tx - p.x, dz = this.tz - p.z, d = Math.hypot(dx, dz);
-      if (d < 0.2) { this.rest = 1 + Math.random() * 3; this.grazing = !sp.hops && Math.random() < 0.55; }
-      else {
-        const step = Math.min(d, sp.speed * dt), nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
-        if (this.field.blocked(nx, nz)) { this.pick(); } // ran into a plot: choose somewhere else
-        else {
-          p.x = nx; p.z = nz; moving = true; this.walked += step;
-          this.turnTo(Math.atan2(dx, dz), dt);
-          this.printAcc += step;
-          if (this.printAcc > 0.55) { this.printAcc = 0; life.fx.footprint(p.x, p.z, this.group.rotation.y); }
-        }
+    if (!this.hold && !this.trip && !this.path.length && (this.escapeIn -= dt) <= 0) {
+      this.escapeIn = 0.5;
+      if (this.hard(p.x, p.z)) {
+        if (this.room(p.x, p.z) && cache) cache.epoch++; // the room cache has not seen the new plot yet: drop it now
+        this.escape(life);
       }
     }
 
+    if (cache && cache.epoch !== this.seenEpoch) { // the field changed: is the spot it is heading for now under a plot?
+      this.seenEpoch = cache.epoch;
+      const end = this.path[this.path.length - 1];
+      if (end && !this.fleeing && !this.free(end[0], end[1])) {
+        if (this.hold || this.trip) { if (!this.route(end[0], end[1])) { this.path.length = 0; this.path.push(end); } }
+        else { this.path.length = 0; this.rest = 0.4 + Math.random() * 0.6; }
+      }
+    }
+
+    // ---- where it wants to face and how fast it wants to go; the steering below turns that into motion ----
+    const yaw = this.group.rotation.y, me = sp.radius * sp.size;
+    let want = yaw, vT = 0;
+    if (this.sleeping) { /* stays put */ }
+    else if (this.path.length) {
+      const g = this.path[0], dx = g[0] - p.x, dz = g[1] - p.z, d = Math.hypot(dx, dz), last = this.path.length === 1;
+      if (d < (last ? 0.22 : 0.45)) { this.path.shift(); if (!this.path.length) this.arrive(); }
+      else {
+        const way = Math.atan2(dx, dz);
+        want = way + (this.trip ? 0 : Math.sin(t * 0.8 + this.phase) * 0.12); // a lazy meander while ambling
+        vT = sp.speed * (this.trip ? 1.35 : this.pace) * (last ? Math.min(1, Math.max(0.3, d / 0.9)) : 1); // slows as it arrives
+        let inWay = false, slow = 1, blocker: Walker | null = null, near = Infinity;
+        for (const o of life.walkers) { // give way: step round anyone in its way, slow down when close, stop short of one on its spot
+          if (o === this) continue;
+          const ox = o.group.position.x - p.x, oz = o.group.position.z - p.z, od = Math.hypot(ox, oz);
+          if (od > 1.8 || od < 1e-4) continue;
+          const ang = wrap(Math.atan2(ox, oz) - way), room = od - me - o.spec.radius * o.spec.size;
+          if (last && !this.trip && Math.hypot(o.group.position.x - g[0], o.group.position.z - g[1]) < me + o.spec.radius * o.spec.size + 0.15 && d < 1.6) { this.arrive(); vT = 0; break; }
+          if (Math.abs(ang) > 1.1) continue; // beside or behind the way it is going: not in the way
+          inWay = true;
+          if (Math.abs(ang) < 0.6 && od < near) { near = od; blocker = o; }
+          if (!this.dodge) { // step round on the side away from them, unless that side is a plot edge or a fence: then the other side
+            const side = ang >= 0 ? -1 : 1, look = (k: number) => this.free(p.x + Math.sin(way + k * 0.7) * 0.6, p.z + Math.cos(way + k * 0.7) * 0.6);
+            this.dodge = look(side) ? side : look(-side) ? -side : 0;
+          }
+          want += this.dodge * (1 - od / 1.8) * 0.9;
+          // right in the way: slow to a stop before touching; off to one side: only ease off a little
+          slow = Math.min(slow, Math.abs(ang) < 0.6 ? Math.max(0, Math.min(1, room / 0.9)) : Math.max(0.5, Math.min(1, 0.5 + room / 0.9)));
+        }
+        if (!inWay) this.dodge = 0;
+        vT *= this.fleeing ? Math.max(slow, 0.35) : slow;
+        this.waited = slow < 0.25 ? this.waited + dt : 0;
+        if (this.waited > 1.5 && !this.trip && !this.fleeing) { this.waited = 0; this.arrive(); vT = 0; } // someone will not budge: stop here and rest instead
+        else if (this.trip && this.waited > 0.6 && blocker) { this.waited = 0; blocker.makeWay(way); } // sent somewhere: the one in the way steps aside
+      }
+    } else if (this.rest > 0) {
+      this.rest -= dt;
+      if (!this.hold && !this.emote && this.rest < Infinity) for (const o of life.walkers) { // standing on top of another: one of the two shuffles aside
+        if (o === this || o.path.length || o.phase < this.phase) continue;
+        const ox = p.x - o.group.position.x, oz = p.z - o.group.position.z, od = Math.hypot(ox, oz) || 1e-3;
+        if (od > me + o.spec.radius * o.spec.size - 0.1) continue;
+        const step = me + o.spec.radius * o.spec.size + 0.3 - od, away = Math.atan2(ox, oz);
+        for (const k of [0, 0.8, -0.8, 1.6, -1.6]) { // straight away from them, or angled off if a fence or plot is that way
+          const x = p.x + Math.sin(away + k) * step, z = p.z + Math.cos(away + k) * step;
+          if (this.free(x, z) && this.clear(p.x, p.z, x, z)) { this.path.length = 0; this.path.push([x, z]); this.pace = 0.6; this.grazing = false; this.rest = 0; break; }
+        }
+        break;
+      }
+      if (t < this.lookUntil) want = this.heading;
+      else for (const o of life.walkers) { // watching a neighbour
+        if (o === this || o.sleeping || Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) >= 2.4) continue;
+        want = Math.atan2(o.group.position.x - p.x, o.group.position.z - p.z);
+        break;
+      }
+      if (!this.emote && !this.grazing && (this.fidgetIn -= dt) <= 0) { this.fidgetT = 1; this.fidgetIn = 3 + Math.random() * 6; }
+      if (this.rest <= 0) { this.grazing = false; this.wander(life); }
+    } else this.wander(life);
+
+    // ---- steering: turn at a capped rate, only walk when roughly facing the way, ease the speed, move along the facing ----
+    const err = wrap(want - yaw);
+    this.yawRate += (Math.max(-MAX_TURN, Math.min(MAX_TURN, err * 3.5)) - this.yawRate) * Math.min(1, 8 * dt);
+    this.group.rotation.y = wrap(yaw + this.yawRate * dt);
+    if (vT > 0) vT *= Math.max(0, Math.cos(err)) ** 2; // facing away: turn on the spot first, then walk off
+    this.v += Math.max(-DECEL * dt, Math.min(ACCEL * dt, vT - this.v));
+    if (this.v > 1e-3) {
+      const ry = this.group.rotation.y, step = this.v * dt, inside = this.hard(p.x, p.z); // (inside one, say a plot just bought under it: let it walk out)
+      let nx = p.x + Math.sin(ry) * step, nz = p.z + Math.cos(ry) * step;
+      let grazed = false;
+      if (!inside && this.hard(nx, nz)) { // grazing a corner: slide along the edge for this step (a centimetre, not visible)
+        grazed = true;
+        if (!this.hard(nx, p.z)) nz = p.z; else if (!this.hard(p.x, nz)) nx = p.x;
+      }
+      if (!inside && this.hard(nx, nz)) {
+        this.v = Math.max(0, this.v - 4 * DECEL * dt); // about to clip a plot corner: pull up and find another way
+        const end = this.path[this.path.length - 1];
+        if ((this.braked += dt) > 1.5 && !this.hold && !this.trip) { this.braked = 0; this.arrive(); } // still no way after 1.5 s: rest, then try elsewhere
+        else if (end && !this.route(end[0], end[1])) { this.path.length = 0; if (this.hold || this.trip) this.path.push(end); else this.rest = 0.5; }
+      } else {
+        p.x = nx; p.z = nz; moving = true; this.walked += step;
+        this.braked = grazed ? this.braked + dt : 0; // sliding along an edge is not progress: after 1.5 s of it, it gives up as if stopped
+        if (this.braked > 1.5 && !this.hold && !this.trip) { this.braked = 0; this.arrive(); }
+        this.printAcc += step;
+        if (this.printAcc > 0.55) { this.printAcc = 0; life.fx.footprint(p.x, p.z, ry); }
+      }
+    }
+    this.walked += Math.abs(this.yawRate) * dt * 0.25; // the feet step round when it turns on the spot
+
     // ---- pose: everything below only reads the state above ----
-    this.amp += ((moving ? 1 : 0) - this.amp) * Math.min(1, 8 * dt);
+    const stride = Math.min(1, this.v / (sp.speed * 0.8) + (Math.abs(this.yawRate) / MAX_TURN) * 0.5);
+    this.amp += ((moving || Math.abs(this.yawRate) > 0.05 ? stride : 0) - this.amp) * Math.min(1, 8 * dt);
     this.hop = Math.max(0, this.hop - dt / 0.5);
     this.fidgetT = Math.max(0, this.fidgetT - dt / 0.9);
     const amp = this.amp, ph = this.phase, asleep = this.sleeping;
