@@ -74,6 +74,7 @@ export function claimGoal(s: State, tpls: GoalTpl[], i: number, income: number):
   if (!g || !g.done) return null;
   s.coins += g.coins; s.lifetime += g.coins; s.rep += g.rep;
   const levels = addXp(s, g.xp);
+  s.stats.goalsClaimed++;
   s.goals[i] = newGoal(tpls, s, income, s.goals.filter((_, k) => k !== i).map((x) => x.tpl).concat(g.tpl));
   return { coins: g.coins, rep: g.rep, xp: g.xp, levels };
 }

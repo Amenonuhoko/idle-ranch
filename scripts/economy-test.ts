@@ -4,6 +4,10 @@ import { buy, bulkCost, maxAffordable, milestoneMult, newState, offlineGain, tot
 import { autoHarvest, buyPlot, cropRate, isRipe, plant, plotCost, plotsRate, progress, tapHarvest, TAP_BONUS, type Crop } from '../src/game/crops.ts';
 import { addXp, isUnlocked, levelOf, plotCap, recordHarvest, xpForLevel } from '../src/game/progress.ts';
 import { claimGoal, ensureGoals, newGoal, progressOf, targetFor, textOf, tickGoals, type GoalTpl } from '../src/game/goals.ts';
+import { discover, isDiscovered, syncOwned, type Species } from '../src/game/book.ts';
+import { achievementStat, checkAchievements, type Achievement } from '../src/game/achievements.ts';
+import { claimDaily, dayBefore, dayKey, giftCoins, isDue, nextStreak } from '../src/game/daily.ts';
+import { alreadyPlaying, currentStep, STEPS } from '../src/game/tutorial.ts';
 import { fmt, fmtDuration } from '../src/game/format.ts';
 import { parseSave } from '../src/game/save.ts';
 
@@ -230,5 +234,82 @@ const partial = parseSave(JSON.stringify({ v: 1, t: 1, coins: 7, stats: { tapHar
 assert.equal(partial.stats.tapHarvests, 9);
 assert.equal(partial.stats.planted, 0); // nested defaults are filled in too
 assert.deepEqual(partial.stats.harvests, {});
+
+// ---- creature book ----
+const species: Species[] = [
+  { id: 'a', name: 'A', builder: 'slime', art: 'slime', rarity: 1, producer: 'a', habitat: '', blurb: '', hints: [] },
+  { id: 'b', name: 'B', builder: 'dragon', art: 'dragon', rarity: 1, producer: 'b', habitat: '', blurb: '', hints: [] },
+  { id: 'bred', name: 'Bred', builder: 'dragon', art: 'dragon2', rarity: 2, habitat: '', blurb: '', hints: [] },
+];
+const bk = newState(ps, cfg, 0);
+assert.deepEqual(syncOwned(bk, species, 7), ['a']); // owns one of a, none of b
+assert.equal(bk.discovered.a, 7);
+assert.deepEqual(syncOwned(bk, species, 8), []); // already known
+bk.owned.b = 1;
+assert.deepEqual(syncOwned(bk, species, 9), ['b']);
+assert.equal(discover(bk, 'bred', 10), true);
+assert.equal(discover(bk, 'bred', 11), false);
+assert.equal(isDiscovered(bk, 'bred'), true);
+assert.equal(bk.discovered.bred, 10); // the first time is kept
+
+// ---- achievements ----
+const defs: Achievement[] = [
+  { id: 'h1', name: 'First', desc: '', stat: 'harvestsTotal', atLeast: 1, icon: 'flower' },
+  { id: 'kinds', name: 'Kinds', desc: '', stat: 'cropKinds', atLeast: 2, icon: 'sprout' },
+  { id: 'rich', name: 'Rich', desc: '', stat: 'lifetime', atLeast: 1000, icon: 'coin' },
+  { id: 'all', name: 'All', desc: '', stat: 'discoveredAll', atLeast: 1, icon: 'crown' },
+  { id: 'streak', name: 'Streak', desc: '', stat: 'streak', atLeast: 3, icon: 'sun' },
+];
+const ac = newState(ps, cfg, 0);
+assert.deepEqual(checkAchievements(ac, defs, 3, 1), []);
+ac.stats.harvests = { daisy: 2 };
+assert.deepEqual(checkAchievements(ac, defs, 3, 2).map((a) => a.id), ['h1']);
+assert.deepEqual(checkAchievements(ac, defs, 3, 3), []); // only awarded once
+assert.equal(ac.achieved.h1, 2);
+ac.stats.harvests = { daisy: 2, pumpkin: 1 };
+ac.lifetime = 5000;
+ac.daily.streak = 3;
+ac.discovered = { x: 1, y: 1, z: 1 };
+assert.deepEqual(checkAchievements(ac, defs, 3, 4).map((a) => a.id).sort(), ['all', 'kinds', 'rich', 'streak']);
+assert.equal(achievementStat(ac, 'discoveredAll', 0), 0); // no species at all is not "complete"
+
+// ---- daily gift ----
+assert.equal(dayKey(new Date(2026, 9, 2)), '2026-10-2');
+assert.equal(dayBefore('2026-10-2'), '2026-10-1');
+assert.equal(dayBefore('2026-10-1'), '2026-9-30'); // month boundary
+assert.equal(dayBefore('2026-1-1'), '2025-12-31'); // year boundary
+const dl = newState(ps, cfg, 0);
+assert.equal(isDue(dl, '2026-10-2'), true);
+assert.equal(nextStreak(dl, '2026-10-2'), 1); // first ever
+const d1 = claimDaily(dl, 10, '2026-10-2')!;
+assert.equal(d1.streak, 1);
+assert.equal(d1.coins, 3000); // 10 per second for 300 seconds
+assert.equal(claimDaily(dl, 10, '2026-10-2'), null); // once a day
+assert.equal(isDue(dl, '2026-10-3'), true);
+assert.equal(claimDaily(dl, 10, '2026-10-3')!.streak, 2); // consecutive
+assert.equal(claimDaily(dl, 10, '2026-10-4')!.streak, 3);
+assert.equal(giftCoins(10, 3), Math.round(3000 * 1.5));
+assert.equal(giftCoins(10, 99), giftCoins(10, 7)); // capped at day 7
+assert.equal(giftCoins(0, 1), 50); // never nothing
+assert.equal(nextStreak(dl, '2026-10-9'), 2); // missed days: one step back, not zero
+const dz = newState(ps, cfg, 0);
+dz.daily = { last: '2026-9-1', streak: 1 };
+assert.equal(nextStreak(dz, '2026-10-9'), 1); // never below one
+
+// ---- guided first minutes ----
+const tu = newState(ps, cfg, 0);
+assert.equal(currentStep(tu), 0);
+assert.equal(alreadyPlaying(tu), false);
+tu.plots.push({ crop: null, plantedAt: 0 });
+assert.equal(currentStep(tu), 1);
+assert.equal(alreadyPlaying(tu), true); // a save with a plot skips the tutorial
+tu.stats.planted = 1;
+assert.equal(currentStep(tu), 2);
+tu.stats.harvests = { daisy: 1 };
+assert.equal(currentStep(tu), 3);
+tu.stats.creaturesBought = 1;
+assert.equal(currentStep(tu), 4);
+tu.tutorial.goalsOpened = true;
+assert.equal(currentStep(tu), STEPS.length);
 
 console.log('economy ok');
