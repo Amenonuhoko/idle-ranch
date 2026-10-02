@@ -15,14 +15,15 @@ export const VIEWS = [
 /** Orbit camera for touch and mouse. One finger orbits, two fingers pinch to zoom, twist to turn and drag to pan; the wheel zooms.
  *  Motion is damped toward targets, so view presets glide and a flick keeps turning for a moment. */
 export class CameraRig {
-  private yaw = 0; private pitch = VIEWS[0].pitch; private zoom = 1;
-  private tYaw = 0; private tPitch = VIEWS[0].pitch; private tZoom = 1;
+  // starts on the Corner view, the one the owner liked best
+  private yaw = VIEWS[1].yaw; private pitch = VIEWS[1].pitch; private zoom = VIEWS[1].zoom;
+  private tYaw = VIEWS[1].yaw; private tPitch = VIEWS[1].pitch; private tZoom = VIEWS[1].zoom;
   private vYaw = 0; private vPitch = 0;
   private target = new THREE.Vector3(0, 0, 0.3);
   private tTarget = new THREE.Vector3(0, 0, 0.3);
   private pointers = new Map<number, { x: number; y: number }>();
   private startPos = { x: 0, y: 0 }; private startT = 0; private multi = false; private moved = false;
-  private viewIndex = 0;
+  private viewIndex = 1;
 
   constructor(private cam: THREE.PerspectiveCamera, private host: HTMLElement) {}
 
@@ -64,7 +65,8 @@ export class CameraRig {
     return v.name;
   }
 
-  reset() { this.viewIndex = VIEWS.length - 1; this.nextView(); }
+  /** Back to the Corner view. */
+  reset() { this.viewIndex = 0; this.nextView(); }
 
   // ---- gestures: down and move feed the rig; up reports whether the touch was a tap ----
   down(e: PointerEvent) {
