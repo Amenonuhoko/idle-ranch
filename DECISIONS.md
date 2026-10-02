@@ -96,7 +96,7 @@ Seven items, one commit and one wall card each. Built on a separate branch and f
 6. Repeatable shots, stats, and the numbers table below: draw calls 277 to 177, triangles 658,000 to 100,000.
 7. Double-tap focus, camera limits, a haptic tick, the last view remembered.
 Extras: barn eggs and hatch, in-world breeding hooks (select, walk to the barn through a new back gate, hearts, hatchlings), the phoenix redesign the owner asked for (they chose the firebird and kept all three birds).
-Owner verdicts on the wall so far: item 1 approved, item 2 "tweak" (the phoenix shapes, since redone), item 3 approved (feel 4 of 5, "the more the better"), item 4 keep, item 5 keep ("add more").
+Owner verdicts on the wall so far: item 1 approved, item 2 "tweak" (the phoenix shapes, since redone), item 3 approved (feel 4 of 5, "the more the better"), item 4 keep, item 5 keep ("add more"), item 6 approved (smoothness on the phone 4 of 5, the same as before the batch), item 7 approved (double-tap feel 4 of 5), phoenix result approved.
 **Next.** Real models when the modeler delivers; more world detail (a scope card is on the wall); obtaining the Fire Chick and Ember Rooster; the ranch tree wired to skills and the orchard made plantable (gamification and balance); a frame-rate check on the phone.
 
 ### Review harness (groundwork, used by every item)
