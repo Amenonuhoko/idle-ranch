@@ -94,6 +94,7 @@ export class Walker {
   private v = 0; private yawRate = 0; private pace = 1; // forward speed, turn speed, and this walk's pace (each walk differs a little)
   private waited = 0; // seconds it has been held up by someone in its way
   private braked = 0; // seconds it has been pulled up at an obstacle edge
+  private seenEpoch = 0; // the field as it was when it planned (a plot bought since then may sit on its target)
   private fleeing = false; // walking off a plot bought under it: squeezes past anyone in the way rather than waiting
   private escapeIn = Math.random() * 0.5; // next check that it is not standing on a plot (twice a second, staggered)
   private dodge = 0; // which way it is stepping round someone in its way (-1 or 1), kept until they are passed so it does not dither
@@ -283,13 +284,13 @@ export class Walker {
     }
     return true;
   }
-  /** Picks the next amble: somewhere 1.4 to 5 m away, mostly ahead (big turns are rarer), with room to stand and not on top of
+  /** Picks the next amble: somewhere 1.8 to 5.5 m away, mostly ahead (big turns are rarer), with room to stand and not on top of
    *  another creature or where one is heading. Straight if it can, else round whatever is in the way; waits a moment if boxed in. */
   private wander(life: Life) {
     const p = this.group.position, f = this.field;
     for (let i = 0; i < 18; i++) {
       const wide = i >= 10;
-      const a = this.group.rotation.y + (Math.random() - 0.5) * (wide ? 6.28 : 2.4), r = 1.4 + Math.random() * (wide ? 6 : 3.6);
+      const a = this.group.rotation.y + (Math.random() - 0.5) * (wide ? 6.28 : 2.4), r = 1.8 + Math.random() * (wide ? 6 : 3.7);
       const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
       if (x < f.minX + 0.3 || x > f.maxX - 0.3 || z < f.minZ + 0.3 || z > f.maxZ - 0.3 || !this.free(x, z)) continue;
       if (this.crowded(x, z, life)) continue;
@@ -298,15 +299,16 @@ export class Walker {
       this.tx = x; this.tz = z; this.pace = 0.85 + Math.random() * 0.3;
       return;
     }
-    this.rest = 0.8 + Math.random() * 1.2; // boxed in (or the frame's path searches are used up): look about, then try again
+    this.rest = 0.4 + Math.random() * 0.8; // boxed in (or the frame's path searches are used up): look about, then try again
   }
-  /** Asked to let someone past who is heading `way`: a resting creature takes a couple of steps to one side (whichever has room). */
+  /** Asked to let someone past who is heading `way`: a wandering creature (resting or ambling) takes a couple of steps to one side,
+   *  whichever has room. One that is itself sent somewhere, or asleep, stays put. */
   makeWay(way: number) {
-    if (this.path.length || this.hold || this.sleeping) return;
+    if (this.hold || this.trip || this.sleeping || this.fleeing) return;
     const p = this.group.position;
     for (const k of [1, -1]) {
       const a = way + k * Math.PI / 2, x = p.x + Math.sin(a) * 1.1, z = p.z + Math.cos(a) * 1.1;
-      if (this.free(x, z) && this.clear(p.x, p.z, x, z)) { this.emote = ''; this.grazing = false; this.rest = 0; this.path.push([x, z]); this.pace = 1; return; }
+      if (this.free(x, z) && this.clear(p.x, p.z, x, z)) { this.emote = ''; this.grazing = false; this.rest = 0; this.path.length = 0; this.path.push([x, z]); this.pace = 1; return; }
     }
   }
   /** Someone stands at (x, z), or is on their way there. */
@@ -335,8 +337,8 @@ export class Walker {
     this.path.length = 0; this.fleeing = false;
     if (this.hold) { this.rest = Infinity; const cb = this.onArrive; this.onArrive = null; cb?.(); return; }
     if (this.trip) { this.trip = false; this.rest = 0.6 + Math.random(); return; }
-    this.rest = 2 + Math.random() * 4.5;
-    this.grazing = !this.spec.hops && Math.random() < 0.6;
+    this.rest = 0.8 + Math.random() * 2; // the owner picked "livelier": about half the daytime walking (more on an open farm, less on a full one)
+    this.grazing = !this.spec.hops && Math.random() < 0.4;
   }
 
   private play(e: Emote, len: number) { this.emote = e; this.emoteT = 0; this.emoteLen = len; this.grazing = false; this.rest = Math.max(this.rest, len + 0.3); }
@@ -391,6 +393,15 @@ export class Walker {
       }
     }
 
+    if (cache && cache.epoch !== this.seenEpoch) { // the field changed: is the spot it is heading for now under a plot?
+      this.seenEpoch = cache.epoch;
+      const end = this.path[this.path.length - 1];
+      if (end && !this.fleeing && !this.free(end[0], end[1])) {
+        if (this.hold || this.trip) { if (!this.route(end[0], end[1])) { this.path.length = 0; this.path.push(end); } }
+        else { this.path.length = 0; this.rest = 0.4 + Math.random() * 0.6; }
+      }
+    }
+
     // ---- where it wants to face and how fast it wants to go; the steering below turns that into motion ----
     const yaw = this.group.rotation.y, me = sp.radius * sp.size;
     let want = yaw, vT = 0;
@@ -424,7 +435,7 @@ export class Walker {
         vT *= this.fleeing ? Math.max(slow, 0.35) : slow;
         this.waited = slow < 0.25 ? this.waited + dt : 0;
         if (this.waited > 1.5 && !this.trip && !this.fleeing) { this.waited = 0; this.arrive(); vT = 0; } // someone will not budge: stop here and rest instead
-        else if (this.waited > 1.5 && blocker) { this.waited = 0; blocker.makeWay(way); } // sent somewhere: the one in the way steps aside
+        else if (this.trip && this.waited > 0.6 && blocker) { this.waited = 0; blocker.makeWay(way); } // sent somewhere: the one in the way steps aside
       }
     } else if (this.rest > 0) {
       this.rest -= dt;
@@ -432,8 +443,11 @@ export class Walker {
         if (o === this || o.path.length || o.phase < this.phase) continue;
         const ox = p.x - o.group.position.x, oz = p.z - o.group.position.z, od = Math.hypot(ox, oz) || 1e-3;
         if (od > me + o.spec.radius * o.spec.size - 0.1) continue;
-        const step = me + o.spec.radius * o.spec.size + 0.3 - od, x = p.x + (ox / od) * step, z = p.z + (oz / od) * step;
-        if (this.free(x, z) && this.clear(p.x, p.z, x, z)) { this.path.length = 0; this.path.push([x, z]); this.pace = 0.6; this.grazing = false; this.rest = 0; }
+        const step = me + o.spec.radius * o.spec.size + 0.3 - od, away = Math.atan2(ox, oz);
+        for (const k of [0, 0.8, -0.8, 1.6, -1.6]) { // straight away from them, or angled off if a fence or plot is that way
+          const x = p.x + Math.sin(away + k) * step, z = p.z + Math.cos(away + k) * step;
+          if (this.free(x, z) && this.clear(p.x, p.z, x, z)) { this.path.length = 0; this.path.push([x, z]); this.pace = 0.6; this.grazing = false; this.rest = 0; break; }
+        }
         break;
       }
       if (t < this.lookUntil) want = this.heading;
@@ -455,7 +469,9 @@ export class Walker {
     if (this.v > 1e-3) {
       const ry = this.group.rotation.y, step = this.v * dt, inside = this.hard(p.x, p.z); // (inside one, say a plot just bought under it: let it walk out)
       let nx = p.x + Math.sin(ry) * step, nz = p.z + Math.cos(ry) * step;
+      let grazed = false;
       if (!inside && this.hard(nx, nz)) { // grazing a corner: slide along the edge for this step (a centimetre, not visible)
+        grazed = true;
         if (!this.hard(nx, p.z)) nz = p.z; else if (!this.hard(p.x, nz)) nx = p.x;
       }
       if (!inside && this.hard(nx, nz)) {
@@ -464,7 +480,9 @@ export class Walker {
         if ((this.braked += dt) > 1.5 && !this.hold && !this.trip) { this.braked = 0; this.arrive(); } // still no way after 1.5 s: rest, then try elsewhere
         else if (end && !this.route(end[0], end[1])) { this.path.length = 0; if (this.hold || this.trip) this.path.push(end); else this.rest = 0.5; }
       } else {
-        p.x = nx; p.z = nz; moving = true; this.walked += step; this.braked = 0;
+        p.x = nx; p.z = nz; moving = true; this.walked += step;
+        this.braked = grazed ? this.braked + dt : 0; // sliding along an edge is not progress: after 1.5 s of it, it gives up as if stopped
+        if (this.braked > 1.5 && !this.hold && !this.trip) { this.braked = 0; this.arrive(); }
         this.printAcc += step;
         if (this.printAcc > 0.55) { this.printAcc = 0; life.fx.footprint(p.x, p.z, ry); }
       }

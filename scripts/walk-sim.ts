@@ -1,6 +1,6 @@
 // Headless motion check for creature walking (src/scene/walker.ts): runs a field of walkers for a long stretch of game time (a day and a
 // night every 10 min, a tap every 20 s, a trip through the back gate every 90 s) and counts what looks unnatural on screen.
-// node scripts/walk-sim.ts [minutes=30] [--plots 8] [--count 12] [--seed 7] [--grow] [--no-trips] [--why] [--strict] [--root <checkout>]
+// node scripts/walk-sim.ts [minutes=30] [--plots 8] [--count 12] [--seed 7] [--grow] [--day] [--no-trips] [--why] [--strict] [--root <checkout>]
 // --grow buys plots under the creatures as it runs; --why prints each stuck / trapped / long-overlap moment with the creature's state;
 // --strict exits 1 when a limit is broken; --root measures another checkout (the old walker) for a before/after.
 import { readFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ const why = argv.includes('--why'), say = (tag: string, t: number, w: any) => wh
 
 for (let f = 0, t = 0; f < frames; f++, t += dt) {
   if (plotsNow < plots && f % Math.round(120 / dt) === 0 && f > 0) plotsNow++;
-  life.night = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 600); // a day and a night every 10 minutes: they settle, sleep and wake
+  life.night = argv.includes('--day') ? 0 : 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / 600); // a day and a night every 10 minutes (--day: always day)
   if (f % Math.round(20 / dt) === 0) life.attention = { x: FIELD.minX + Math.random() * (FIELD.maxX - FIELD.minX), z: FIELD.minZ + Math.random() * (FIELD.maxZ - FIELD.minZ), at: t };
   if (!argv.includes('--no-trips') && !sent && f % Math.round(90 / dt) === Math.round(45 / dt)) { sent = walkers[Math.floor(Math.random() * walkers.length)]; sent.goTo(gate[0], gate[1] - 1.6, () => { sentAt = t; }); sentAt = 0; }
   if (sent && sentAt && t - sentAt > 3) { sent.release(); sent = null; }
@@ -56,13 +56,15 @@ for (let f = 0, t = 0; f < frames; f++, t += dt) {
     if (v > 0.05) {
       movingFrames++;
       const dir = Math.atan2(dx, dz);
+      const sl = s.slideOn;
       edge('slide', Math.abs(wrap(dir - yaw)) > 0.6, s, 'slideOn');                       // moving more than 35 degrees off where it faces
+      if (s.slideOn && !sl && count.slide <= 8) { say('slide:', t, w); why && console.log('   off by', wrap(dir - yaw).toFixed(2), 'v', v.toFixed(2), 'inside', w.hard(s.x, s.z), 'onTile', onPlot(plotsNow, p.x, p.z, 0), 'flee', w.fleeing, 'plots', plotsNow); }
       s.dirs.push(dir); if (s.dirs.length > 24) s.dirs.shift();
       edge('zigzag', s.dirs.length === 24 && Math.abs(wrap(dir - s.dirs[0])) > 1.75, s, 'zigOn'); // reversed (100+ degrees) inside 0.4 s
     } else { s.dirs.length = 0; s.slideOn = false; s.zigOn = false; }
     edge('jerk', Math.abs(v - s.v) / dt > 6, s, 'jerkOn');                                 // speed changed faster than 6 m/s/s: a pop start or a dead stop
     edge('snapTurn', Math.abs(wrap(yaw - s.yaw)) / dt > 6 && w.hop <= 0, s, 'snapOn');       // facing swung faster than 6 rad/s (not the hop spin)
-    if (!away && onPlot(plotsNow, p.x, p.z, 0)) { count.onTile++; s.tileT = (s.tileT ?? 0) + dt; if (s.tileT > 6 && !s.tileOn) { count.tileTrapped++; s.tileOn = true; say('on a plot tile for 6 s:', t, w); } } else { s.tileT = 0; s.tileOn = false; }
+    if (!away && onPlot(plotsNow, p.x, p.z, 0)) { count.onTile++; s.tileT = (s.tileT ?? 0) + dt; if (s.tileT > 6 && !s.tileOn && (!w.path?.length || Math.hypot(p.x - s.hist[0][0], p.z - s.hist[0][1]) < 0.3)) { count.tileTrapped++; s.tileOn = true; say('stuck on a plot tile (6 s, not walking off):', t, w); } } else { s.tileT = 0; s.tileOn = false; }
     if (!away && field.blocked(p.x, p.z)) { count.inPlot++; s.inT = (s.inT ?? 0) + dt; if (s.inT > 6 && !s.trappedOn) { count.trapped++; s.trappedOn = true; } } else { s.inT = 0; s.trappedOn = false; }
     if (!away && (p.x < FIELD.minX - 0.4 || p.x > FIELD.maxX + 0.4 || p.z < FIELD.minZ - 0.4 || p.z > FIELD.maxZ + 0.4)) count.outside++;
     const amp = w.amp ?? 0, cruise = w.spec?.speed ?? 0.8;
@@ -91,7 +93,7 @@ await vite.close();
 const hours = (walkers.length * minutes) / 60, per = (k: string) => (count[k] / hours).toFixed(1);
 console.log(`walk-sim ${root.split(/[\/]/).slice(-3).join('/')}: ${walkers.length} creatures, ${plots} plots, seed ${opt('--seed', '7')}, ${minutes} min, moving ${(100 * movingFrames / (walkers.length * frames)).toFixed(0)}% of the time; update cost ${((1000 * cpu) / frames).toFixed(0)} us/frame for all, worst frame ${worst.toFixed(2)} ms, frames over 1 ms: ${slow1}, over 2 ms: ${slow2} (of ${frames})`);
 console.log('per creature-hour (events):  slide ' + per('slide') + '  jerk ' + per('jerk') + '  snapTurn ' + per('snapTurn') + '  zigzag ' + per('zigzag') + '  stuck ' + per('stuck'));
-console.log('frames per creature-hour:     onTile ' + per('onTile') + ' (on a tile over 6 s: ' + count.tileTrapped + ')  inPlot+margin ' + per('inPlot') + ' (over 6 s: ' + count.trapped + ')' + '  outside ' + per('outside') + '  overlap(pairs) ' + per('overlap') + ' (both standing ' + per('overlapStill') + ')' + '  skate ' + per('skate'));
+console.log('frames per creature-hour:     onTile ' + per('onTile') + ' (stuck on a tile 6 s: ' + count.tileTrapped + ')  inPlot+margin ' + per('inPlot') + ' (over 6 s: ' + count.trapped + ')' + '  outside ' + per('outside') + '  overlap(pairs) ' + per('overlap') + ' (both standing ' + per('overlapStill') + ')' + '  skate ' + per('skate'));
 if (argv.includes('--strict')) { // limits: under 2 events per creature-hour, never 6 s on a plot tile or off the field, little standing overlap
   const limit: Record<string, number> = { slide: 2, jerk: 2, snapTurn: 2, zigzag: 2, stuck: 2, outside: 0, overlapStill: 1000 };
   const bad = Object.keys(limit).filter((k) => count[k] / hours > limit[k]).concat(count.tileTrapped ? ['tileTrapped'] : []);
