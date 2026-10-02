@@ -29,13 +29,61 @@ type V3 = [number, number, number];
 const tint = new THREE.Color();
 /** One coloured, placed copy of a unit shape. Merge several with `merge`. */
 export function part(shape: Shape, color: THREE.ColorRepresentation, pos: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], rot: V3 = [0, 0, 0]): THREE.BufferGeometry {
-  const g = unit[shape].clone();
+  return paint(place(unit[shape].clone(), pos, scale, rot), color);
+}
+const place = (g: THREE.BufferGeometry, pos: V3, scale: V3, rot: V3) =>
   g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+function paint(g: THREE.BufferGeometry, color: THREE.ColorRepresentation): THREE.BufferGeometry {
   tint.set(color);
   const n = g.attributes.position.count, c = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) c.set([tint.r, tint.g, tint.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
+}
+
+// ---- sculpted shapes: smooth outlines from few triangles (the "looks high poly, is not" kit) ----
+
+/** A shape of revolution from a profile of [radius, height] stops, bottom to top: pear, egg and teardrop bodies with a designed outline. */
+export function lathe(profile: [number, number][], color: THREE.ColorRepresentation, pos: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], rot: V3 = [0, 0, 0], seg = 12): THREE.BufferGeometry {
+  const curve = new THREE.SplineCurve(profile.map(([r, y]) => new THREE.Vector2(r, y))); // rounded through the stops
+  const pts = curve.getPoints(profile.length).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
+  return paint(place(new THREE.LatheGeometry(pts, seg), pos, scale, rot), color);
+}
+
+/** A round tube along a smooth curve through `pts`, as thick as `radii` at those same stops: tails, necks, legs and horns that bend and
+ *  taper. Both ends are capped. `radial` is the number of sides. */
+export function tube(pts: V3[], radii: number[], color: THREE.ColorRepresentation, radial = 6, steps = (pts.length - 1) * 2): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), fr = curve.computeFrenetFrames(steps, false);
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [], c = new THREE.Vector3(), d = new THREE.Vector3();
+  for (let i = 0; i <= steps; i++) {
+    const u = (i / steps) * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(u)), r = radii[k] + (radii[k + 1] - radii[k]) * (u - k);
+    curve.getPoint(i / steps, c);
+    for (let j = 0; j < radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      d.copy(fr.normals[i]).multiplyScalar(Math.cos(a)).addScaledVector(fr.binormals[i], Math.sin(a));
+      pos.push(c.x + d.x * r, c.y + d.y * r, c.z + d.z * r); nor.push(d.x, d.y, d.z);
+      if (i < steps) { const p = i * radial + j, q = i * radial + ((j + 1) % radial); idx.push(p, q, p + radial, q, q + radial, p + radial); }
+    }
+  }
+  for (const end of [0, steps]) { // caps
+    const centre = pos.length / 3, t = fr.tangents[end], s = end ? 1 : -1;
+    curve.getPoint(end / steps, c);
+    pos.push(c.x, c.y, c.z); nor.push(t.x * s, t.y * s, t.z * s);
+    for (let j = 0; j < radial; j++) { const p = end * radial + j, q = end * radial + ((j + 1) % radial); idx.push(centre, ...(end ? [p, q] : [q, p])); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setIndex(idx);
+  return paint(g, color);
+}
+
+/** A thin plate cut to a smooth outline of [x, y] stops (given once round), standing in the XY plane: wings, fins and crests with a real edge. */
+export function plate(outline: [number, number][], color: THREE.ColorRepresentation, pos: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], rot: V3 = [0, 0, 0], thick = 0.04): THREE.BufferGeometry {
+  const shape = new THREE.Shape(new THREE.SplineCurve([...outline, outline[0]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(Math.round(outline.length * 1.5)));
+  const g = mergeVertices(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, steps: 1 }).translate(0, 0, -thick / 2));
+  return paint(place(g, pos, scale, rot), color);
 }
 
 export const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(parts)!;

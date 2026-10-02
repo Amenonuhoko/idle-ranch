@@ -11,7 +11,8 @@ import { captureHook } from './debug.ts';
 const ROW = 3.6;
 /** ?gallery=a,b,c shows just those ids (a creature id or a species builder name), bigger (for a close look, or to compare design options). */
 const only = new URLSearchParams(location.search).get('gallery')?.split(',').filter(Boolean) ?? [];
-const SHOWN = only.length ? only.map((id) => ({ id, name: creatureOf(id)?.name ?? id })) : CREATURES;
+const NAMES: Record<string, string> = { dragon: 'Now', drake_a: 'A. Chibi', drake_b: 'B. Storybook', drake_c: 'C. Gumdrop' }; // design options under review
+const SHOWN = only.length ? only.map((id) => ({ id, name: NAMES[id] ?? creatureOf(id)?.name ?? id })) : CREATURES;
 const COLS = only.length ? Math.min(2, only.length) : 3, GAP = only.length ? 2.4 : 3.1;
 const turn = Number(new URLSearchParams(location.search).get('turn') ?? 0.5); // which way they face in a still picture
 const ORIGIN = new THREE.Vector3();
@@ -43,7 +44,7 @@ export function gallery(host: HTMLElement) {
     const w = new Walker(c.id, spot);
     w.rest = Infinity;
     const row = Math.floor(i / COLS), inRow = Math.min(COLS, SHOWN.length - row * COLS); // a short last row is centred
-    w.group.position.set(((i % COLS) - (inRow - 1) / 2) * GAP, 0, (row - (rows - 1) / 2) * (only.length ? 3 : ROW) + 0.8);
+    w.group.position.set(((i % COLS) - (inRow - 1) / 2) * GAP, 0, (row - (rows - 1) / 2) * ROW + 0.8);
     const tris = trianglesOf(specOf(c.id)), l = label(c.name, `${tris} triangles`);
     l.position.set(w.group.position.x, 0.1, w.group.position.z + 1.05);
     world.scene.add(w.group, l);
@@ -73,5 +74,12 @@ export function gallery(host: HTMLElement) {
     for (let i = 0, t = 0; i < sec * 30; i++) { world.step(1 / 30, (t += 1 / 30), false); walkers.forEach((w, k) => { low[k] = Math.min(low[k], box.setFromObject(w.group, true).min.y); }); }
     return Object.fromEntries(SHOWN.map((c, k) => [c.id, +low[k].toFixed(3)]));
   };
+  if (new URLSearchParams(location.search).has('sil')) { // &sil: black shapes on white, to judge the silhouettes alone
+    const keep = new Set<THREE.Object3D>(walkers.map((w) => w.group));
+    for (const c of world.scene.children) if (!keep.has(c)) c.visible = false;
+    for (const w of walkers) w.group.children[0].visible = false; // the ground shadow
+    world.scene.background = new THREE.Color(0xffffff);
+    world.scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x2c1f3a });
+  }
   if (import.meta.env.DEV) captureHook(world, { walkers, lowest });
 }
