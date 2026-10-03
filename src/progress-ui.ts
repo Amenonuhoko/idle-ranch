@@ -20,6 +20,7 @@ import { fmt } from './game/format.ts';
 import { bookView, speciesView, stickersView, type BookCtx } from './ui/book.ts';
 import type { Sheet } from './ui/sheet.ts';
 import { audio } from './audio.ts';
+import './ui/daily.css';
 
 export const tpls = goalsJson as GoalTpl[];
 export const unlocks = levelsJson as Unlocks;
@@ -175,16 +176,43 @@ export function setupProgress(d: ProgressDeps) {
   };
 
   // ---- daily gift ----
+  // A gift box the player taps open (lid pops, rays turn, coins burst, the amount rolls up), then Collect. All motion is CSS in ui/daily.css
+  // and runs once; the open/closed state lives here so the sheet's redraws (four a second) keep it.
+  let dailyOpen = false;
+  const giftSvg = (w: number) => '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" class="b"/>' +
+    '<rect x="2" y="6" width="20" height="5" rx="1.5" class="b"/><rect x="10.5" y="6" width="3" height="15" fill="#e98a8a"/></svg>';
+  const BURST = [[-110, -70], [-80, -120], [-30, -140], [30, -135], [85, -115], [115, -60], [-120, 10], [120, 15], [-60, -95], [60, -90]];
   const dailyView = () => {
     const today = dayKey(new Date());
     const streak = nextStreak(state, today);
-    const dots = Array.from({ length: STREAK_CAP }, (_, i) => '<i' + (i < streak ? ' class="on"' : '') + '></i>').join('');
-    return '<h2>Daily gift</h2><div class="welcome"><p>Day ' + streak + ' of your streak</p><div class="streak">' + dots + '</div>' +
-      '<div class="gain">+' + fmt(giftCoins(income(), streak, skillEffects(state, skillDefs).daily)) + ' coins</div><button class="collect" data-act="daily">Collect</button></div>';
+    const coins = fmt(giftCoins(income(), streak, skillEffects(state, skillDefs).daily));
+    const gold = streak >= STREAK_CAP ? ' gold' : '';
+    const at = Math.min(streak, STREAK_CAP); // the row's "today"; past the cap every day is the golden crate
+    const row = Array.from({ length: STREAK_CAP }, (_, i) => {
+      const day = i + 1, cls = (day < at ? ' past' : day === at ? ' now' : '') + (day === STREAK_CAP ? ' big' : '');
+      return '<li class="d' + cls + '">' + giftSvg(day === STREAK_CAP ? 30 : 22) + (day === at ? 'TODAY' : 'DAY ' + day) + '</li>';
+    }).join('');
+    let n = 0; // digits roll up like an odometer; everything else in the number stays put
+    const amount = '+' + coins.replace(/\d/g, (c) => '<span class="dg"><b style="--d:' + c + ';--i:' + n++ + '">0 1 2 3 4 5 6 7 8 9</b></span>');
+    const box = '<svg viewBox="0 0 160 200" aria-hidden="true">' +
+      '<circle cx="56" cy="74" r="12" class="c"/><circle cx="80" cy="64" r="14" class="c"/><circle cx="104" cy="76" r="12" class="c"/>' +
+      '<rect x="22" y="84" width="116" height="100" rx="8" class="b"/><rect x="70" y="84" width="20" height="100" class="r"/>' +
+      '<g class="lid"><rect x="12" y="62" width="136" height="28" rx="7" class="b"/><rect x="70" y="62" width="20" height="28" class="r"/>' +
+      '<ellipse cx="66" cy="54" rx="15" ry="9" class="r"/><ellipse cx="94" cy="54" rx="15" ry="9" class="r"/><circle cx="80" cy="57" r="7" class="r"/></g></svg>';
+    const burst = BURST.map(([x, y], i) => '<i style="--x:' + x + 'px;--y:' + y + 'px;--k:' + i + '"></i>').join('');
+    return '<h2>Daily gift!</h2><div class="daily' + (dailyOpen ? ' open' : '') + gold + '">' +
+      '<div class="stage"><div class="rays"></div><div class="burst">' + burst + '</div>' +
+      '<button class="gift"' + (dailyOpen ? ' disabled' : ' data-act="dailyopen"') + ' aria-label="Open the gift">' + box + '</button></div>' +
+      (dailyOpen ? '<div class="amt" aria-label="+' + coins + ' coins">' + amount + '</div>' : '<div class="amt tap">Tap the box!</div>') +
+      '<p class="line">Day ' + streak + ' of your streak</p>' +
+      '<div class="card"><ol class="row">' + row + '</ol><p class="note">' +
+      (streak < STREAK_CAP ? "Tomorrow's box is bigger. Day 7: the golden crate." : 'Golden crate every day now. Lovely!') + '</p>' +
+      (dailyOpen ? '<button class="collect" data-act="daily">Collect!</button>' : '<button class="collect" data-act="dailyopen">Open!</button>') + '</div></div>';
   };
   let dailyAt = Date.now() + 2500; // give the ranch a moment before offering the gift
   const maybeDaily = () => {
     if (Date.now() < dailyAt || sheet.isOpen() || !state.tutorial.done || !isDue(state, dayKey(new Date()))) return;
+    dailyOpen = matchMedia('(prefers-reduced-motion: reduce)').matches; // reduced motion: no reveal, the open box at once
     sheet.open(dailyView);
   };
 
@@ -264,6 +292,7 @@ export function setupProgress(d: ProgressDeps) {
       if (act === 'booktab') { bookTab = data.tab!; page = null; sheet.open(bookRender); return true; }
       if (act === 'species') { page = data.id!; sheet.open(bookRender); return true; }
       if (act === 'bookback') { page = null; sheet.open(bookRender); return true; }
+      if (act === 'dailyopen') { dailyOpen = true; buzz([15, 40, 30]); sheet.refresh(); return true; }
       if (act === 'daily') {
         const got = claimDaily(state, income(), dayKey(new Date()), skillEffects(state, skillDefs).daily);
         if (got) { toast('+' + fmt(got.coins) + ' coins. Day ' + got.streak + ' of your streak'); audio.sfx('gift'); confetti(50, 70, 24); buzz(25); d.save(); d.hud(); }

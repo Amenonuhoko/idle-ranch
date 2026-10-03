@@ -1,0 +1,69 @@
+/* Daily gift box reveal (D046). Every animation runs once and stops: nothing keeps ticking while the sheet is open. */
+#sheet:has(.daily) .backdrop { background: #2c1f3acc; }
+#sheet .panel:has(> .daily) { background: none; border: 0; box-shadow: none; padding: 0; max-height: 100%; overflow-x: hidden; }
+#sheet .panel:has(> .daily) > h2 { position: relative; z-index: 2; width: fit-content; margin: 4px auto 0; padding: 8px 30px; min-height: 0; font-size: 22px; font-weight: 900;
+  color: var(--wood-text); text-shadow: 0 2px 0 var(--wood-ink); border: 2.5px solid var(--wood-ink); border-radius: 8px; box-shadow: 0 3px 0 var(--wood-shadow);
+  background: repeating-linear-gradient(180deg, #e9a0a0 0 7px, #df9090 7px 9px); white-space: nowrap; }
+#sheet .panel:has(> .daily) > h2::before, #sheet .panel:has(> .daily) > h2::after { display: none; }
+#sheet .panel:has(> .daily) > .x { margin-right: 0; }
+
+.daily { text-align: center; }
+.daily .stage { position: relative; height: 210px; margin-top: -6px; }
+.daily .amt, .daily .line, .daily .card { position: relative; z-index: 1; }
+.daily .rays { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; opacity: 0;
+  background: repeating-conic-gradient(#ffe9a866 0 9deg, transparent 9deg 22.5deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent); mask: radial-gradient(closest-side, #000 25%, transparent); }
+.daily.open .rays { opacity: 1; animation: d-rays 1.4s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes d-rays { from { opacity: 0; transform: rotate(-60deg) scale(.4); } }
+
+.daily .gift { position: relative; display: block; width: 160px; height: 200px; margin: 6px auto 0; padding: 0; border: 0; background: none; font: inherit; }
+.daily .gift svg { width: 100%; height: 100%; overflow: visible; }
+.daily .gift .b { fill: #fff4ee; stroke: #5b4636; stroke-width: 4; }
+.daily .gift .r { fill: #e98a8a; stroke: #5b4636; stroke-width: 3.5; }
+.daily .gift .c { fill: #ffd166; stroke: #e9a23b; stroke-width: 3; opacity: 0; }
+.daily.gold .gift .b, .daily.gold .row .big .b { fill: #ffd166; }
+.daily .lid { transform-box: fill-box; transform-origin: 0 100%; }
+.daily:not(.open) .gift { animation: d-wobble .8s ease-in-out .3s 2; }
+.daily:not(.open) .gift:active { transform: scale(.95); }
+@keyframes d-wobble { 25% { transform: rotate(-6deg); } 50% { transform: rotate(5deg) translateY(-4px); } 75% { transform: rotate(-3deg); } }
+.daily.open .gift .lid { transform: translate(-8px, -44px) rotate(-16deg); animation: d-lid .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes d-lid { from { transform: none; } }
+.daily.open .gift .c { opacity: 1; animation: d-pop .35s .15s ease-out both; }
+@keyframes d-pop { from { opacity: 0; transform: translateY(20px); } }
+.daily.open .gift { animation: d-squash .3s ease-out; }
+@keyframes d-squash { 40% { transform: scale(1.08, .9); } }
+
+.daily .burst { position: absolute; left: 50%; top: 45%; z-index: 1; pointer-events: none; }
+.daily .burst i { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #ffd166; border: 3px solid #e9a23b; opacity: 0; }
+.daily.open .burst i { animation: d-burst .9s calc(.1s + var(--k) * .02s) cubic-bezier(.2, .8, .4, 1) both; }
+@keyframes d-burst { 0% { opacity: 1; transform: scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); } }
+
+.daily .amt { height: 52px; font-size: 44px; line-height: 52px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 var(--wood-ink), 0 0 18px #ffd166;
+  font-variant-numeric: tabular-nums; display: flex; justify-content: center; }
+.daily .amt.tap { font-size: 24px; color: #ffe9a8; animation: d-fade .4s .6s both; }
+@keyframes d-fade { from { opacity: 0; } }
+.daily .dg { display: inline-block; height: 1em; line-height: 1em; margin-top: calc((52px - 1em) / 2); overflow: hidden; }
+.daily .dg b { display: block; width: min-content; font-weight: inherit; transform: translateY(calc(var(--d) * -1em));
+  animation: d-roll calc(.7s + var(--i) * .12s) .25s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes d-roll { from { transform: none; } }
+.daily .line { margin: 2px 0 12px; font-weight: 800; color: #ffe9a8; }
+
+.daily .card { background: var(--ui); border: 2.5px solid var(--wood-ink); border-radius: 14px; box-shadow: 0 3px 0 var(--wood-shadow), 0 6px 12px #0003; padding: 14px 12px 16px; margin-bottom: 6px; }
+.daily .row { display: flex; gap: 5px; align-items: flex-end; margin: 0; padding: 0; list-style: none; }
+.daily .row .d { position: relative; flex: 1; min-width: 0; height: 52px; border: 2.5px solid var(--wood-ink); border-radius: 10px; background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: var(--muted); }
+.daily .row .b { fill: #fff4ee; stroke: #5b4636; stroke-width: 2; }
+.daily .row .big { flex: 1.6; height: 62px; background: #ffd166; }
+.daily .row .big .b { fill: #ffd166; }
+.daily .row .now { box-shadow: 0 0 0 3px var(--accent), 0 0 14px #ffd166; color: var(--accent); }
+.daily .row .past { background: #eef3e4; }
+.daily .row .past svg { opacity: .35; }
+.daily .row .past::after { content: '✓'; position: absolute; top: 4px; font-size: 20px; color: #6f9e5a; }
+.daily .note { margin: 10px 0 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.daily .collect { min-height: 56px; font-size: 19px; border: 2.5px solid var(--wood-ink); box-shadow: 0 4px 0 #d06f6f, 0 6px 0 var(--wood-ink); text-shadow: 0 1px 0 #0003; }
+.daily .collect:active { transform: translateY(4px); box-shadow: 0 0 0 #d06f6f, 0 2px 0 var(--wood-ink); }
+.daily.open .collect { animation: d-pop .3s .5s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .daily *, .daily.open * { animation: none !important; }
+}
