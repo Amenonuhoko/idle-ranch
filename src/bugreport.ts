@@ -15,6 +15,8 @@ export interface BugDeps {
   world: World;
   sheet: Sheet;
   toast: (text: string) => void;
+  /** Writes the game to storage (a no-op in ?demo). Runs before a "Reload view" so a reload never loses progress. */
+  save: () => void;
   /** The "Settings" back button: reopen the sheet this one was opened from. */
   onBack: () => void;
 }
@@ -84,6 +86,25 @@ export function bugView(attached: string): string {
 export function setupBugReport(d: BugDeps) {
   const { sheet } = d;
   let attached = '';
+  // The graphics context can be taken away by the phone (memory pressure, backgrounding). three.js restores it by itself where the browser allows (Android did,
+  // research/phone/pixel9a.md), so this only makes it visible: a line in the report, a toast, and a way to reload by hand if the view stays blank.
+  // preventDefault is what lets the browser restore the context at all.
+  let lossSheet = false;
+  const lossView = () => '<div class="welcome"><h2>The view stopped</h2><p>The phone took the graphics away. Your ranch is saved.</p><button class="collect" data-act="reloadview">Reload view</button></div>';
+  d.world.canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    note('webgl context LOST');
+    try { d.save(); } catch { /* the reload button saves again */ }
+    d.toast('The view stopped. Your ranch is saved.');
+    lossSheet = true;
+    sheet.open(lossView);
+  });
+  d.world.canvas.addEventListener('webglcontextrestored', () => {
+    note('webgl context restored');
+    d.toast('View restored');
+    if (lossSheet && sheet.isOpen()) sheet.close(); // ponytail: closes whatever sheet is open, fine for a few seconds after a loss
+    lossSheet = false;
+  });
   const typed = () => (document.getElementById('bugText') as HTMLTextAreaElement | null)?.value.trim() ?? '';
   const copy = async (text: string): Promise<boolean> => {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* no clipboard API or no permission: the old way below */ }
@@ -112,6 +133,7 @@ export function setupBugReport(d: BugDeps) {
     handle(act: string): boolean {
       if (act === 'bug') { open(); return true; }
       if (act === 'settings') { d.onBack(); return true; }
+      if (act === 'reloadview') { d.save(); location.reload(); return true; }
       if (act === 'bugsend' || act === 'bugcopy') { void send(act === 'bugsend'); return true; }
       return false;
     },

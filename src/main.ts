@@ -353,7 +353,7 @@ async function main() {
     '<p class="soon">Everything is quiet while the app is in the background.</p>' +
     '<h3>Help</h3><button class="plotrow" data-act="bug"><b>Report a bug</b><span>Say what went wrong</span></button>' +
     '<p class="soon">Idle Ranch ' + __APP_VERSION__ + ', built ' + __BUILD_TIME__ + '</p>';
-  bugs = setupBugReport({ state, producers, crops, world, sheet, toast: prog.toast, onBack: () => sheet.open(settingsView) });
+  bugs = setupBugReport({ state, producers, crops, world, sheet, toast: prog.toast, save: () => save(state), onBack: () => sheet.open(settingsView) });
   const paintSound = () => soundBtn.classList.toggle('on', audio.sound);
   audio.onChange(paintSound);
   paintSound();
