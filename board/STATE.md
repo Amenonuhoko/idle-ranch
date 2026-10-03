@@ -5,7 +5,7 @@ Lead: the "lead loop" session (branch claude/reverent-curran-22b001), since 2026
 Current milestone: M000 Upgrade audit (not started)
 Current step: structure landed on the Lead's branch, not pushed. Waiting for the owner's accept on the structure card.
 On continue: read the structure card's answer on the wall (project idle-ranch). Accept: merge this branch into main, run `npm test` and `npm run build` on the scratch copy, push, then open M000 (write board/milestones/M000-upgrade-audit.md and brief two Researchers). Redo: apply the note, post a revised card with `revises`.
-Open questions for Owner: the structure card (accept, plus the push rule)
+Open questions for Owner: wall card c_20261003153913_idle_ranch_accept_the_new_proj (accept the structure; push rule, to be recorded as D025)
 Blocked: nothing
 Last gated milestone: none
 
