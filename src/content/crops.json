@@ -1,6 +1,6 @@
 [
   { "id": "daisy", "xp": 0.0056, "name": "Daisy", "kind": "flower", "seedCost": 5, "growSec": 20, "yield": 8 },
   { "id": "strawberry", "xp": 0.014, "name": "Strawberry", "kind": "fruit", "seedCost": 60, "growSec": 40, "yield": 110 },
-  { "id": "pumpkin", "xp": 0.0315, "name": "Pumpkin", "kind": "fruit", "seedCost": 700, "growSec": 80, "yield": 1500 },
-  { "id": "sunflower", "xp": 0.105, "name": "Sunflower", "kind": "flower", "seedCost": 8000, "growSec": 150, "yield": 30000 }
+  { "id": "pumpkin", "xp": 0.02, "name": "Pumpkin", "kind": "fruit", "seedCost": 700, "growSec": 80, "yield": 1500 },
+  { "id": "sunflower", "xp": 0.06, "name": "Sunflower", "kind": "flower", "seedCost": 8000, "growSec": 150, "yield": 30000 }
 ]

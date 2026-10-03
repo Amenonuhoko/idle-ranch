@@ -1,12 +1,12 @@
 [
-  { "id": "harvest_any", "kind": "delta", "stat": "harvestsTotal", "text": "Harvest {n} crop(s)", "n0": 10, "perLevel": 2 },
-  { "id": "harvest_flower", "kind": "delta", "stat": "harvestsFlower", "text": "Harvest {n} flowers", "n0": 8, "perLevel": 1.5 },
-  { "id": "harvest_fruit", "kind": "delta", "stat": "harvestsFruit", "text": "Harvest {n} fruits", "n0": 3, "perLevel": 1, "minLevel": 3 },
+  { "id": "harvest_any", "kind": "delta", "stat": "harvestsTotal", "text": "Harvest {n} crop(s)", "n0": 15, "growth": 1.6 },
+  { "id": "harvest_flower", "kind": "delta", "stat": "harvestsFlower", "text": "Harvest {n} flowers", "n0": 10, "growth": 1.6 },
+  { "id": "harvest_fruit", "kind": "delta", "stat": "harvestsFruit", "text": "Harvest {n} fruits", "n0": 4, "growth": 1.5, "minLevel": 3 },
   { "id": "tap_harvest", "kind": "delta", "stat": "tapHarvests", "text": "Tap-harvest {n} ripe plots", "n0": 6, "perLevel": 1 },
   { "id": "plant_crops", "kind": "delta", "stat": "planted", "text": "Plant {n} new crop(s)", "n0": 3, "perLevel": 0.5 },
-  { "id": "welcome_creatures", "kind": "delta", "stat": "creaturesBought", "text": "Welcome {n} new creature(s)", "n0": 4, "perLevel": 1 },
+  { "id": "welcome_creatures", "kind": "delta", "stat": "creaturesBought", "text": "Welcome {n} new creature(s)", "n0": 4, "growth": 1.4 },
   { "id": "own_plots", "kind": "level", "stat": "plots", "text": "Own {n} plot(s)", "n0": 1, "perLevel": 0.22 },
-  { "id": "own_creatures", "kind": "level", "stat": "creaturesTotal", "text": "Own {n} creatures", "n0": 10, "perLevel": 4 },
+  { "id": "own_creatures", "kind": "level", "stat": "creaturesTotal", "text": "Own {n} creatures", "n0": 10, "growth": 1.4 },
   { "id": "hold_coins", "kind": "level", "stat": "coins", "text": "Save up {n} coins", "n0": 100, "growth": 2.1, "minLevel": 2 },
   { "id": "watch_night", "kind": "delta", "stat": "sleepSeconds", "text": "At night, watch your creatures sleep for {n} seconds", "n0": 20, "minLevel": 2 }
 ]
