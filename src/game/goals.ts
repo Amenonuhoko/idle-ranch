@@ -1,7 +1,8 @@
 // Ranch goals: three cosy to-dos at a time. Progress is computed from the stats in the save, so it is stable across reloads.
 import type { State } from './economy.ts';
 import type { Goal } from './types.ts';
-import { addXp, levelOf } from './progress.ts';
+import { addXp, levelOf, xpForLevel } from './progress.ts';
+import levels from '../content/levels.json' with { type: 'json' };
 
 export interface GoalTpl {
   id: string;
@@ -55,7 +56,7 @@ export function newGoal(tpls: GoalTpl[], s: State, income: number, avoid: string
   const now = statValue(s, t.stat);
   let target = targetFor(t, level);
   if (t.kind === 'level' && target <= now) target = Math.ceil(now * 1.4) + 1; // "own N" must be something still to do
-  return { tpl: t.id, target, base: t.kind === 'delta' ? now : 0, coins: Math.max(25, Math.round(income * GOAL_SECONDS)), rep: 1, xp: 8 + 2 * level, done: false };
+  return { tpl: t.id, target, base: t.kind === 'delta' ? now : 0, coins: Math.max(25, Math.round(income * GOAL_SECONDS)), rep: 1, xp: Math.round(levels.xp.goalShareOfLevel * xpForLevel(level)), done: false };
 }
 
 /** Fills the list up to three goals. With the plot cap, first drops saved plot goals that ask for more plots than the level allows (old saves). */

@@ -7,3 +7,6 @@ From the phoenix silhouette card: silhouette B (rising wings, fanned tail) becom
 - Restyle the bottom sheets, buttons and toasts to the wooden-sign look (D034 says each restyle gets its own card).
 - Add the wood tones to design/tokens.json (single colour source) once the look is confirmed on the iPhone; today they are CSS variables in index.html.
 - The camera framing may still leave room for the old 78px bottom bar; check whether the field can use that space now.
+
+## From M003 WP4 (Implementer, 2026-10-03)
+- Pacing bot (scripts/pacing-test.ts) cannot progress watch_night (sleepSeconds) or plant_crops once plots hold their best crop, nor harvest_fruit on all-flower plots: all 3 goal slots stall from 5.5 h to 130 h. Teach the bot those goals (Tester) and retune goal XP against it; `node research/balance/sim.ts --allgoals 1` is the what-if. Real players can also get stuck on plant_crops/harvest_fruit (no swap).
