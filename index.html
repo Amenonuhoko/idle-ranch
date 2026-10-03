@@ -21,14 +21,38 @@
       background: color-mix(in srgb, var(--card) 95%, transparent); font-weight: 800; font-size: 14.5px; }
     .pill.muted { margin-left: auto; color: var(--muted); font-weight: 700; font-size: 13px; }
     .pill svg { width: 18px; height: 18px; }
-    #tabs { position: absolute; left: 0; right: 0; bottom: 0; display: flex; height: calc(78px + var(--safe-bottom));
-      padding-bottom: var(--safe-bottom); background: var(--card); border-top: 2px solid var(--g2); }
-    #tabs button { flex: 1; border: 0; background: none; color: var(--muted); font: 600 11.5px inherit; font-family: inherit;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; }
-    #tabs button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    #tabs button[aria-current] { color: var(--accent); font-weight: 800; }
-    #tabs button[aria-current]::before { content: ''; position: absolute; top: 2px; width: 32px; height: 4px; border-radius: 2px; background: currentColor; }
-    #tabs button:disabled { opacity: .85; }
+    /* Edge rails (D026, look B wooden signs D034). #tabs is a click-through overlay; only the handles and signs take taps. Closed: a slim handle on each edge.
+       Open (first tap on a handle, closed again by main.ts after about 4 s idle): the signs slide in. Transforms and opacity only. */
+    :root { --wood: #c99a6b; --wood2: #bf8f60; --wood-ink: #5b4636; --wood-shadow: #3d2c20; --wood-text: #fff4ee; }
+    #tabs { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    #tabs .rail { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    #tabs .rail.l { left: 0; align-items: flex-start; padding-left: env(safe-area-inset-left, 0px); }
+    #tabs .rail.r { right: 0; align-items: flex-end; padding-right: env(safe-area-inset-right, 0px); }
+    #tabs .s, #tabs .h { pointer-events: auto; border: 2.5px solid var(--wood-ink); box-shadow: 0 3px 0 var(--wood-shadow), 0 6px 12px #0003; font-family: inherit;
+      background: repeating-linear-gradient(180deg, var(--wood) 0 7px, var(--wood2) 7px 9px); }
+    #tabs .s { position: relative; display: flex; align-items: center; gap: 7px; min-width: 112px; height: 46px; padding: 0 12px; color: var(--wood-text); font-weight: 800; font-size: 13px;
+      text-shadow: 0 1px 0 var(--wood-ink); transition: translate .24s cubic-bezier(.2, .8, .3, 1), opacity .2s, visibility 0s .24s; visibility: hidden; opacity: 0; }
+    #tabs .s svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #tabs .s::before { content: ''; position: absolute; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--wood-ink); }
+    #tabs .l .s { border-radius: 0 12px 12px 0; border-left: 0; padding-left: 8px; translate: -110% 0; }
+    #tabs .l .s::before { right: 8px; }
+    #tabs .r .s { border-radius: 12px 0 0 12px; border-right: 0; padding-right: 8px; flex-direction: row-reverse; translate: 110% 0; }
+    #tabs .r .s::before { left: 8px; }
+    #tabs .s[aria-current] { background: repeating-linear-gradient(180deg, #e9a0a0 0 7px, #df9090 7px 9px); }
+    #tabs .s:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wood-shadow), 0 3px 8px #0003; }
+    #tabs.open .s { translate: 0 0; opacity: 1; visibility: visible; transition: translate .24s cubic-bezier(.2, .8, .3, 1), opacity .2s, visibility 0s; }
+    #tabs.open .s:nth-child(4) { transition-delay: .08s; }
+    #tabs.open .s:nth-child(3) { transition-delay: .04s; }
+    #tabs .h { position: absolute; top: 50%; margin-top: -35px; width: 22px; height: 70px; padding: 0; transition: opacity .2s; }
+    #tabs .h::before { content: ''; position: absolute; top: -12px; bottom: -12px; width: 46px; }
+    #tabs .h::after { content: ''; position: absolute; top: 30px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--wood-ink); }
+    #tabs .l .h { left: env(safe-area-inset-left, 0px); border-radius: 0 10px 10px 0; border-left: 0; }
+    #tabs .l .h::before { left: 0; }
+    #tabs .r .h { right: env(safe-area-inset-right, 0px); border-radius: 10px 0 0 10px; border-right: 0; }
+    #tabs .r .h::before { right: 0; }
+    #tabs.open .h { opacity: 0; pointer-events: none; }
+    #tabs.open .h::before { display: none; }
+    @media (prefers-reduced-motion: reduce) { #tabs .s, #tabs.open .s, #tabs .h { transition: none; } }
     .pill small { font-weight: 700; font-size: 11.5px; color: var(--muted); }
     #sheet { position: absolute; inset: 0; z-index: 5; touch-action: manipulation; }
     #sheet[hidden] { display: none; }
@@ -175,11 +199,17 @@
     <button id="view" aria-label="Change camera view" title="Change view"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
     <div id="toast"></div>
     <nav id="tabs" aria-label="Main">
-      <button aria-current="page" data-nav="ranch"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
-      <button data-nav="creatures"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/><path d="M8 6 6 3M16 6l2-3"/></svg>Creatures</button>
-      <button data-nav="breed"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Breed</button>
-      <button data-nav="skills"><svg viewBox="0 0 24 24"><path d="M12 21V11M12 11 7 6M12 11l5-5M12 16l-4-3M12 16l4-3"/><circle cx="7" cy="5" r="1.6"/><circle cx="17" cy="5" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/></svg>Skills</button>
-      <button data-nav="shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button>
+      <div class="rail l">
+        <button class="h" aria-label="Open menu" aria-expanded="false" aria-controls="tabs"></button>
+      <button class="s" aria-current="page" data-nav="ranch" aria-label="Ranch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Ranch</button>
+      <button class="s" data-nav="creatures" aria-label="Creatures"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/><path d="M8 6 6 3M16 6l2-3"/></svg>Creatures</button>
+      <button class="s" data-nav="breed" aria-label="Breed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Breed</button>
+      </div>
+      <div class="rail r">
+        <button class="h" aria-label="Open menu" aria-expanded="false" aria-controls="tabs"></button>
+      <button class="s" data-nav="skills" aria-label="Skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 11 7 6M12 11l5-5M12 16l-4-3M12 16l4-3"/><circle cx="7" cy="5" r="1.6"/><circle cx="17" cy="5" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/></svg>Skills</button>
+      <button class="s" data-nav="shop" aria-label="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Shop</button>
+      </div>
     </nav>
   </div>
   <script type="module" src="/src/main.ts"></script>
