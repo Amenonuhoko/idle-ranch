@@ -57,9 +57,11 @@ export class CameraRig {
     this.apply();
   }
 
-  /** Jumps to the next preset view; returns its name. */
-  nextView(): string {
-    this.viewIndex = (this.viewIndex + 1) % VIEWS.length;
+  /** Glides to the next preset view; returns its name. */
+  nextView(): string { this.viewIndex = (this.viewIndex + 1) % VIEWS.length; return this.home(); }
+
+  /** Glides back to the current preset: undoes zoom, pan and a double-tap focus. Returns its name. */
+  home(): string {
     const v = VIEWS[this.viewIndex];
     // turn the short way round
     this.tYaw += Math.atan2(Math.sin(v.yaw - this.tYaw), Math.cos(v.yaw - this.tYaw));

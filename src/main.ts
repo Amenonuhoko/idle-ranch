@@ -12,7 +12,7 @@ import { setupProgress, unlocks, species, breedCfg, skillDefs } from './progress
 import { skillEffects, totalRanks, treeStage } from './game/skills.ts';
 import { setupBarn } from './breeding-ui.ts';
 import { audio } from './audio.ts';
-import { plotCap, unlockLevel } from './game/progress.ts';
+import { levelOf, plotCap, unlockLevel } from './game/progress.ts';
 import { plotView, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
 import { Walker, type Life } from './scene/walker.ts';
@@ -188,10 +188,20 @@ async function main() {
   let shopTab = 'land';
   const openShop = (tab = shopTab) => { shopTab = tab; sheet.open(() => shopView(ctx, shopTab)); };
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
+  /** Ranch overview (D042): numbers the game already has, rows open the menu they belong to. */
+  const ranchView = () => {
+    const lv = levelOf(state.xp), row = (to: string, name: string, val: string) => `<button class="plotrow" data-act="goto" data-to="${to}"><b>${name}</b><span>${val}</span></button>`;
+    const used = state.plots.filter((p) => cropOf(crops, p)).length, found = species.filter((s) => s.id in state.discovered).length;
+    return '<h2>Ranch</h2>' + row('level', 'Level ' + lv.level, lv.need ? `${fmt(lv.into)} / ${fmt(lv.need)} xp` : 'Top level') +
+      `<div class="plotrow"><b>Income</b><span>${fmtRate(rate())}</span></div>` + row('shop', 'Plots', `${used} planted · ${state.plots.length} of ${prog.plotCap()} owned`) +
+      row('book', 'Creatures', `${Object.values(state.owned).reduce((a, b) => a + b, 0)} on the ranch · ${found} of ${species.length} found`) +
+      row('goals', 'Goals', `${state.goals.filter((g) => g.done).length} of ${state.goals.length} done`) + row('skills', 'Skills', state.rep + ' reputation');
+  };
   const sheet = createSheet(root, (act, d) => {
     if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
     audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
     if (prog.handle(act, d) || barn.handle(act, d) || bugs.handle(act) || saveCodes(act)) return;
+    if (act === 'goto') { const go: Record<string, () => void> = { shop: () => openShop('land'), book: prog.openBook, skills: prog.openSkills, level: () => document.getElementById('lvl')!.click(), goals: () => document.getElementById('goalsChip')!.click() }; go[d.to!](); return; }
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
@@ -206,6 +216,7 @@ async function main() {
     save(state); hud(); sheet.refresh();
   });
   prog = setupProgress({ root, state, crops, producers, sheet, rate, save: () => save(state), hud });
+  document.querySelector('#tabs [data-nav="ranch"]')!.addEventListener('click', () => { world.rig.home(); sheet.open(ranchView); });
   document.querySelector('#tabs [data-nav="shop"]')!.addEventListener('click', () => openShop());
   document.querySelector('#tabs [data-nav="creatures"]')!.addEventListener('click', () => prog.openBook());
   barn = setupBarn({
