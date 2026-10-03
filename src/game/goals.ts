@@ -58,8 +58,9 @@ export function newGoal(tpls: GoalTpl[], s: State, income: number, avoid: string
   return { tpl: t.id, target, base: t.kind === 'delta' ? now : 0, coins: Math.max(25, Math.round(income * GOAL_SECONDS)), rep: 1, xp: 8 + 2 * level, done: false };
 }
 
-/** Fills the list up to three goals. */
-export function ensureGoals(s: State, tpls: GoalTpl[], income: number) {
+/** Fills the list up to three goals. With the plot cap, first drops saved plot goals that ask for more plots than the level allows (old saves). */
+export function ensureGoals(s: State, tpls: GoalTpl[], income: number, plotCap = Infinity) {
+  s.goals = s.goals.filter((g) => !(tpls.find((t) => t.id === g.tpl)?.stat === 'plots' && g.target > plotCap));
   while (s.goals.length < GOALS) s.goals.push(newGoal(tpls, s, income, s.goals.map((g) => g.tpl)));
 }
 

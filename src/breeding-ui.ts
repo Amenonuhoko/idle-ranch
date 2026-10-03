@@ -8,6 +8,7 @@ import type { Egg } from './game/types.ts';
 import type { Effects } from './game/skills.ts';
 import type { Sheet } from './ui/sheet.ts';
 import { audio } from './audio.ts';
+import { fmtDuration } from './game/format.ts';
 
 export interface BarnDeps {
   state: State;
@@ -24,7 +25,7 @@ export interface BarnDeps {
   onPair: (a: string, b: string) => boolean;
 }
 
-const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const mmss = (ms: number) => { if (ms >= 3600000) return fmtDuration(ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 export function setupBarn(d: BarnDeps) {
   const { state, species, sheet } = d;

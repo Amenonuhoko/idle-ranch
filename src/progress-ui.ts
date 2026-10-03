@@ -109,7 +109,7 @@ export function setupProgress(d: ProgressDeps) {
   };
 
   const income = () => d.rate();
-  ensureGoals(state, tpls, income());
+  ensureGoals(state, tpls, income(), plotCap(unlocks, levelOf(state.xp).level));
 
   const goalsView = () => {
     const rows = state.goals.map((g, i) => {

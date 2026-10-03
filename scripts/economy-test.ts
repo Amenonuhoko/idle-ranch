@@ -190,6 +190,11 @@ assert.ok(gs.goals.every((g) => g.coins >= 900 && g.rep === 1 && !g.done)); // 9
 const gs2 = newState(ps, cfg, 0);
 ensureGoals(gs2, tpls, 10);
 assert.deepEqual(gs2.goals, gs.goals);
+// an old save's plot goal past the cap is dropped on load and refilled; other goals stay
+const gs3 = newState(ps, cfg, 0);
+gs3.goals = [{ tpl: 'own_plots', target: 13, base: 0, coins: 1, rep: 1, xp: 1, done: false }, { tpl: 'harvest_any', target: 99, base: 0, coins: 1, rep: 1, xp: 1, done: false }];
+ensureGoals(gs3, tpls, 10, 12);
+assert.ok(!gs3.goals.some((g) => g.tpl === 'own_plots' && g.target > 12) && gs3.goals.some((g) => g.target === 99) && gs3.goals.length === 3);
 // progress counts only what happened after the goal appeared, and finishing is remembered
 const hg = gs.goals.findIndex((g) => g.tpl === 'harvest_any');
 gs.stats.harvests.daisy = 40; // harvests before the goal does not matter if the goal was made after; make the goal now
