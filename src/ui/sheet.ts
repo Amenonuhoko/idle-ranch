@@ -30,7 +30,7 @@ function patch(cur: Node, next: Node) {
 }
 
 /** One floating wooden panel over the game. Buttons carry data-act (plus any data-*), delegated to `onAct`; data-close dismisses. */
-export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStringMap) => void): Sheet {
+export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStringMap, el: HTMLElement) => void): Sheet {
   const el = document.createElement('div');
   el.id = 'sheet';
   el.hidden = true;
@@ -54,7 +54,7 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
     const t = e.target as HTMLElement;
     if (t.dataset.close !== undefined) return close();
     const b = t.closest<HTMLButtonElement>('[data-act]');
-    if (b && !b.disabled) onAct(b.dataset.act!, b.dataset);
+    if (b && !b.disabled) onAct(b.dataset.act!, b.dataset, b);
   });
 
   return {

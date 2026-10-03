@@ -1,0 +1,106 @@
+/* Shop catalogue with Barnaby, the Plot sheet and the Ranch overview (M004 WP4 + WP6b, D046). Mockup: design/mockups/m004/shop_menu.html.
+   Chunky cards, 3D-press buttons, a coin burst on a buy. Bars change width on the 4 Hz redraw; nothing animates while the sheet just sits. */
+.cn { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #ffd166; border: 2px solid #e9a23b; box-shadow: inset 0 0 0 1.5px #fff6; vertical-align: -1px; }
+
+/* Barnaby Pocket at his stall, edge to edge under the plank */
+.shop .mer { display: flex; gap: 10px; align-items: center; margin: -12px -14px 12px; padding: 10px 12px; border-bottom: 2.5px solid var(--wood-ink);
+  background: repeating-linear-gradient(90deg, #6d5a8a 0 20px, #64527f 20px 22px); }
+.shop .mer .cx-barnaby { width: 46px; height: 46px; border-width: 3px; }
+.shop .mer p { flex: 1; margin: 0; padding: 6px 9px; background: #fff; border: 2.5px solid var(--wood-ink); border-radius: 12px 12px 12px 4px; font-size: 12.5px; font-weight: 700; }
+
+.shop .seg { gap: 8px; padding: 0; background: none; }
+.shop .seg button { min-height: 44px; border: 2.5px solid var(--wood-ink); border-radius: 12px; background: #fff; font-weight: 800; color: var(--muted); }
+.shop .seg button[aria-pressed="true"] { color: var(--wood-text); text-shadow: 0 1px 0 var(--wood-ink); box-shadow: 0 3px 0 var(--wood-shadow);
+  background: repeating-linear-gradient(180deg, #e9a0a0 0 7px, #df9090 7px 9px); }
+
+/* catalogue cards */
+.shop .card { background: #fff; border: 2.5px solid var(--wood-ink); border-radius: 16px; padding: 10px; margin-bottom: 12px; box-shadow: 0 3px 0 #e5d6cc; }
+.shop .card.here { box-shadow: 0 0 0 3px #c4d3a8, 0 3px 0 #e5d6cc; }
+.shop .top { display: flex; gap: 10px; align-items: center; }
+.shop .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop .info > b { font-size: 16px; font-weight: 900; }
+.shop .info > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.shop .card.locked { opacity: .65; box-shadow: none; border-style: dashed; }
+.shop .card.locked .pic { filter: grayscale(1); }
+
+/* round portraits: ink rim, coloured ring, the picture filling the circle */
+.shop .pic { flex: none; padding: 3px; border-radius: 50%; background: var(--ring); border: 2.5px solid var(--wood-ink); }
+.shop .pic > i { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fffaf0, #efe2cc); }
+.shop .pic img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.18); }
+.shop .pic .emo { font-style: normal; font-size: 36px; line-height: 1; }
+
+/* 3D-press buy buttons */
+.shop .buys { gap: 8px; margin-top: 12px; }
+.shop .buys button { min-height: 50px; justify-content: center; border: 2.5px solid var(--wood-ink); font-size: 15px; font-weight: 800; text-shadow: 0 1px 0 #0003;
+  box-shadow: 0 4px 0 #d06f6f, 0 6px 0 var(--wood-ink); margin-bottom: 6px; transition: transform .06s, box-shadow .06s; }
+.shop .buys button span { display: flex; gap: 3px; align-items: center; font-size: 11.5px; font-weight: 800; opacity: 1; }
+.shop .buys button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 #d06f6f, 0 2px 0 var(--wood-ink); }
+.shop .buys button:disabled { text-shadow: none; box-shadow: 0 4px 0 #a9b98c, 0 6px 0 var(--wood-ink); }
+.shop .buys button.on { background: #9fcf8a; color: #fff; text-shadow: 0 1px 0 #0003; box-shadow: 0 4px 0 #78a866, 0 6px 0 var(--wood-ink); }
+
+/* the coin burst: a "+N!" and six coins out of the pressed button, once */
+.cburst { position: fixed; z-index: 9; width: 0; height: 0; pointer-events: none; }
+.cburst b { position: absolute; left: -30px; width: 60px; top: -14px; text-align: center; font-size: 17px; font-weight: 900; color: #fff;
+  text-shadow: 0 2px 0 var(--wood-ink), 0 0 4px var(--wood-ink); animation: cb-up .8s ease-out forwards; }
+.cburst i { position: absolute; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: #ffd166; border: 2px solid #e9a23b; opacity: 0;
+  animation: cb-coin .65s cubic-bezier(.2, .8, .4, 1) forwards; }
+.cburst i:nth-of-type(1) { --x: -60px; --y: -22px; }
+.cburst i:nth-of-type(2) { --x: -38px; --y: -58px; animation-delay: .03s; }
+.cburst i:nth-of-type(3) { --x: -10px; --y: -74px; animation-delay: .06s; }
+.cburst i:nth-of-type(4) { --x: 18px; --y: -68px; animation-delay: .04s; }
+.cburst i:nth-of-type(5) { --x: 44px; --y: -52px; animation-delay: .02s; }
+.cburst i:nth-of-type(6) { --x: 62px; --y: -18px; animation-delay: .05s; }
+@keyframes cb-coin { 0% { opacity: 1; transform: scale(.5); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes cb-up { from { transform: translateY(0) rotate(-6deg) scale(.7); } 25% { transform: translateY(-18px) rotate(-6deg) scale(1.15); } 70% { opacity: 1; transform: translateY(-26px) rotate(-6deg); }
+  to { opacity: 0; transform: translateY(-34px) rotate(-6deg); } }
+
+/* ripeness and level bars */
+.rp { display: block; height: 9px; border-radius: 5px; border: 2px solid var(--wood-ink); background: #f1e6d8; overflow: hidden; }
+.rp > i { display: block; height: 100%; background: var(--tree); }
+.rp.ripe > i { background: #ffd166; }
+
+/* rows (your plots, ranch overview): icon, name over value, a chevron */
+.shop .plotrow, .ranch .plotrow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: 64px; padding: 8px 12px 8px 8px;
+  border: 2.5px solid var(--wood-ink); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #e5d6cc; margin-bottom: 10px; }
+.shop .plotrow .pic > i { width: 40px; height: 40px; }
+.shop .plotrow .emo { font-size: 24px; }
+.shop .plotrow b { display: flex; flex-direction: column; font-weight: 900; }
+.shop .plotrow b span { font-weight: 600; }
+.shop .plotrow .rp { width: 64px; }
+button.plotrow:active { transform: translateY(2px); box-shadow: 0 1px 0 #e5d6cc; }
+
+/* the Plot sheet: what grows now, and each crop's maths */
+.plot .now { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; font-weight: 700; }
+.plot .now p { flex: 1; margin: 0; }
+.plot .now .rp { margin-top: 6px; height: 12px; }
+.plot .math { display: flex; gap: 8px; align-items: center; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+.plot .math b { color: var(--text); }
+.plot .stk { display: flex; flex-direction: column-reverse; align-items: center; flex: none; width: 22px; font-style: normal; }
+.plot .stk .cn { width: 20px; height: 8px; margin-top: -3px; border-width: 1.5px; box-shadow: none; }
+.plot .math > span { flex: 1; }
+.cyc { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: #efe6f7; }
+.cyc i { display: block; height: 100%; border-radius: 3px; background: #b9a3e6; }
+.plot .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+.plot .chips em { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 10px; background: #f1e6d8; color: var(--text); }
+.plot .chips .vs { background: #ffe9a8; }
+
+/* Ranch overview */
+.ranch .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid var(--wood-ink); background: #fff1d6; font-style: normal; font-size: 22px; overflow: hidden; }
+.ranch .plotrow:nth-child(2) .ico { background: #ffe3a3; }
+.ranch .plotrow:nth-child(3) .ico { background: #d9ecc4; }
+.ranch .plotrow:nth-child(4) .ico { background: #e6dcf7; }
+.ranch .plotrow:nth-child(5) .ico { background: #ffd6d6; }
+.ranch .plotrow:nth-child(6) .ico { background: #cfe9d4; }
+.ranch div.plotrow span { font-size: 16px; font-weight: 900; color: #c9892b; }
+.ranch .ico img { width: 100%; height: 100%; transform: scale(1.2); }
+.ranch .ico .cn { width: 22px; height: 22px; border-width: 3px; }
+.ranch .plotrow b { font-size: 15.5px; font-weight: 900; }
+.ranch .plotrow span { text-align: right; font-weight: 700; }
+.ranch .plotrow .rp { width: 110px; margin: 4px 0 0 auto; }
+.ranch button.plotrow::after { content: '\203A'; position: absolute; right: 8px; font-size: 22px; font-weight: 900; color: var(--muted); }
+.ranch button.plotrow { position: relative; padding-right: 24px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cburst { display: none; }
+  .shop .buys button { transition: none; }
+}

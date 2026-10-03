@@ -13,13 +13,13 @@ import { skillEffects, totalRanks, treeStage } from './game/skills.ts';
 import { setupBarn } from './breeding-ui.ts';
 import { audio } from './audio.ts';
 import { levelOf, plotCap, unlockLevel } from './game/progress.ts';
-import { plotView, shopView, type Ctx } from './ui/views.ts';
+import { coinBurst, plotView, shopTalk, shopView, type Ctx } from './ui/views.ts';
 import { createWorld, FIELD } from './scene/world.ts';
 import { Walker, type Life } from './scene/walker.ts';
 import { specOf } from './scene/creatures.ts';
 import { forSaleMarker, geoOf, onPlot, PlotView, slotPos, usePlantModel } from './scene/plants.ts';
 import { loadModel, loadPlantGeometry } from './scene/models.ts';
-import { initPortraits } from './scene/portraits.ts';
+import { initPortraits, portraitSrc } from './scene/portraits.ts';
 import { createFx } from './scene/fx.ts';
 import { FENCE, POND, TREE } from './scene/env.ts';
 import { captureHook, statsOverlay } from './debug.ts';
@@ -192,14 +192,17 @@ async function main() {
   const openPlot = (i: number) => sheet.open(() => plotView(ctx, i));
   /** Ranch overview (D042): numbers the game already has, rows open the menu they belong to. */
   const ranchView = () => {
-    const lv = levelOf(state.xp), row = (to: string, name: string, val: string) => `<button class="plotrow" data-act="goto" data-to="${to}"><b>${name}</b><span>${val}</span></button>`;
+    const lv = levelOf(state.xp), row = (to: string, ico: string, name: string, val: string) => `<button class="plotrow" data-act="goto" data-to="${to}"><i class="ico">${ico}</i><b>${name}</b><span>${val}</span></button>`;
     const used = state.plots.filter((p) => cropOf(crops, p)).length, found = species.filter((s) => s.id in state.discovered).length;
-    return '<h2>Ranch</h2>' + row('level', 'Level ' + lv.level, lv.need ? `${fmt(lv.into)} / ${fmt(lv.need)} xp` : 'Top level') +
-      `<div class="plotrow"><b>Income</b><span>${fmtRate(rate())}</span></div>` + row('shop', 'Plots', `${used} planted · ${state.plots.length} of ${prog.plotCap()} owned`) +
-      row('book', 'Creatures', `${Object.values(state.owned).reduce((a, b) => a + b, 0)} on the ranch · ${found} of ${species.length} found`) +
-      row('goals', 'Goals', `${state.goals.filter((g) => g.done).length} of ${state.goals.length} done`) + row('skills', 'Skills', state.rep + ' reputation');
+    const owned = state.plots.length, more = prog.plotCap() - owned; // plotCap is the level's cap, not plots owned (D042)
+    return '<h2>Ranch</h2><div class="ranch">' + row('level', '⭐', 'Level ' + lv.level, (lv.need ? `${fmt(lv.into)} / ${fmt(lv.need)} xp` : 'Top level') +
+      `<i class="rp"><i style="width:${lv.need ? Math.floor((lv.into / lv.need) * 100) : 100}%"></i></i>`) +
+      `<div class="plotrow"><i class="ico"><i class="cn"></i></i><b>Income</b><span>${fmtRate(rate())}</span></div>` +
+      row('shop', '🌱', 'Plots', `${used} of ${owned} planted` + (more > 0 ? ` · ${more} more to buy` : '')) +
+      row('book', `<img src="${portraitSrc('slime', import.meta.env.BASE_URL + 'art/slime.svg')}" alt="" />`, 'Creatures', `${Object.values(state.owned).reduce((a, b) => a + b, 0)} on the ranch · ${found} of ${species.length} found`) +
+      row('goals', '🎯', 'Goals', `${state.goals.filter((g) => g.done).length} of ${state.goals.length} done`) + row('skills', '🌳', 'Skills', state.rep + ' reputation') + '</div>';
   };
-  const sheet = createSheet(root, (act, d) => {
+  const sheet = createSheet(root, (act, d, el) => {
     if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
     audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
     if (prog.handle(act, d) || barn.handle(act, d) || bugs.handle(act) || saveCodes(act)) return;
@@ -209,10 +212,10 @@ async function main() {
       const p = producers.find((x) => x.id === d.id)!;
       if (!prog.isProducerUnlocked(p.id)) return;
       const bought = buy(producers, state, p.id, d.k === 'max' ? maxAffordable(p, state.owned[p.id] ?? 0, state.coins) : Number(d.k));
-      if (bought > 0) prog.creaturesBought(bought);
+      if (bought > 0) { prog.creaturesBought(bought); shopTalk.said = p.id; coinBurst(el.getBoundingClientRect(), `+${bought}!`); }
       syncWalkers();
     } else if (act === 'plot') {
-      if (buyPlot(state, Date.now(), prog.plotCap())) { prog.plotBought(); syncPlots(); save(state); hud(); openPlot(state.plots.length - 1); return; }
+      if (buyPlot(state, Date.now(), prog.plotCap())) { coinBurst(el.getBoundingClientRect(), '+1!'); prog.plotBought(); syncPlots(); save(state); hud(); openPlot(state.plots.length - 1); return; }
     } else if (act === 'plant') { if (prog.isCropUnlocked(d.crop!) && plant(state, crops, Number(d.i), d.crop!, Date.now())) { prog.planted(); plantFx(Number(d.i)); } }
     else if (act === 'edit') { openPlot(Number(d.i)); return; }
     save(state); hud(); sheet.refresh();
