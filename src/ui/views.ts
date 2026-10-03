@@ -2,10 +2,11 @@ import { bulkCost, incomeOf, maxAffordable, unitCost, type Producer, type State 
 import { cropOf, cropRate, cycleSec, MAX_PLOTS, plotCost, progress, type Crop, type Mods } from '../game/crops.ts';
 import { fmt, fmtRate } from '../game/format.ts';
 import creaturesJson from '../content/creatures.json';
+import { portraitSrc } from '../scene/portraits.ts';
 
 const base = import.meta.env.BASE_URL;
-/** A producer's portrait: its creature row in creatures.json says which SVG. */
-const art = (p: Producer) => `${base}art/${(creaturesJson as { id: string; art: string }[]).find((c) => c.id === p.kind)?.art ?? p.kind}.svg`;
+/** A producer's portrait, rendered from its 3D model; until that is ready, the SVG its creatures.json row names. */
+const art = (p: Producer) => portraitSrc(p.kind, `${base}art/${(creaturesJson as { id: string; art: string }[]).find((c) => c.id === p.kind)?.art ?? p.kind}.svg`);
 
 /** Each gate returns the ranch level that unlocks the thing, or 0 when it is already available. */
 export interface Gate { producer(id: string): number; crop(id: string): number; plotCap(): number; plotLevel(n: number): number }

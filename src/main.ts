@@ -19,6 +19,7 @@ import { Walker, type Life } from './scene/walker.ts';
 import { specOf } from './scene/creatures.ts';
 import { forSaleMarker, geoOf, onPlot, PlotView, slotPos, usePlantModel } from './scene/plants.ts';
 import { loadModel, loadPlantGeometry } from './scene/models.ts';
+import { initPortraits } from './scene/portraits.ts';
 import { createFx } from './scene/fx.ts';
 import { FENCE, POND, TREE } from './scene/env.ts';
 import { captureHook, statsOverlay } from './debug.ts';
@@ -110,6 +111,7 @@ async function main() {
   // a species the model builders do not know yet (a bred colour variant) is drawn as the species it is a variant of
   const builderOf = (k: string) => species.find((s) => s.id === k)?.builder ?? k;
   const tag = new WeakMap<Walker, string>();
+  initPortraits(world.renderer, (k) => models[k]); // menu pictures come from the same models
   const makeWalker = (k: string) => { try { return new Walker(k, field, models[k]?.clone(true)); } catch { return new Walker(builderOf(k), field, models[builderOf(k)]?.clone(true)); } };
   const ownedOfKind = (k: string) => producers.filter((p) => p.kind === k).reduce((a, p) => a + (state.owned[p.id] ?? 0), 0);
   const syncWalkers = () => {

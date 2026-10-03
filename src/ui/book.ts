@@ -2,8 +2,11 @@ import type { State } from '../game/economy.ts';
 import type { Species } from '../game/book.ts';
 import type { Achievement } from '../game/achievements.ts';
 import { stickerSvg } from './stickers.ts';
+import { portraitSrc } from '../scene/portraits.ts';
 
 const base = import.meta.env.BASE_URL;
+/** A species picture: rendered from its 3D model, the old SVG until that is ready. Unknown ones are blacked out by CSS. */
+const pic = (s: Species) => portraitSrc(s.id, base + 'art/' + s.art + '.svg');
 
 export interface BookCtx { state: State; species: Species[]; achievements: Achievement[]; partners: (id: string) => string[] }
 
@@ -15,7 +18,7 @@ const seg = (tab: string) => '<div class="seg"><button data-act="booktab" data-t
 export function bookView(c: BookCtx): string {
   const found = c.species.filter((s) => s.id in c.state.discovered).length;
   const cards = c.species.map((s) => {
-    const img = '<img src="' + base + 'art/' + s.art + '.svg" alt="" />';
+    const img = '<img src="' + pic(s) + '" alt="" />';
     return s.id in c.state.discovered
       ? '<button class="bcard" data-act="species" data-id="' + s.id + '">' + img + '<b>' + s.name + '</b>' + dots(s.rarity) + '</button>'
       : '<div class="bcard unknown">' + img + '<b>???</b>' + dots(s.rarity) + '</div>';
@@ -30,7 +33,7 @@ export function speciesView(c: BookCtx, id: string): string {
   if (!s) return bookView(c);
   const name = (sid: string) => { const o = c.species.find((x) => x.id === sid); return o && o.id in c.state.discovered ? o.name : '???'; };
   const owned = c.state.owned[s.producer ?? s.id] ?? 0;
-  return '<h2>' + s.name + '</h2><button class="back" data-act="bookback">&lsaquo; Book</button><div class="page"><img class="portrait" src="' + base + 'art/' + s.art + '.svg" alt="" />' + dots(s.rarity) +
+  return '<h2>' + s.name + '</h2><button class="back" data-act="bookback">&lsaquo; Book</button><div class="page"><img class="portrait" src="' + pic(s) + '" alt="" />' + dots(s.rarity) +
     '<p class="habitat"><b>Habitat</b> ' + s.habitat + '</p><p class="blurb">' + s.blurb + '</p>' +
     (owned ? '<p class="habitat"><b>On your ranch</b> ' + owned + '</p>' : '') +
     '<p class="habitat"><b>Said to breed with</b> ' + (c.partners(id).map(name).join(', ') || '???') + '</p></div>';

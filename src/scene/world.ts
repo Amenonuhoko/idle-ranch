@@ -21,6 +21,8 @@ export interface World {
   /** 2 = shadows and full resolution, 1 = no shadows, 0 = also lower resolution. Drops by itself if the phone struggles. */
   quality(): number;
   canvas: HTMLCanvasElement;
+  /** The one renderer; portraits.ts borrows it between frames for menu pictures. */
+  renderer: THREE.WebGLRenderer;
   /** The barn (see Env): door position for effects, a bounce when tapped, eggs waiting beside the door. */
   barnPoint: THREE.Vector3;
   barnHop(): void;
@@ -162,7 +164,7 @@ export function createWorld(host: HTMLElement, blocked: (x: number, z: number) =
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },
     quality: () => level,
-    canvas: renderer.domElement,
+    canvas: renderer.domElement, renderer,
     barnPoint: env.barnPoint, barnHop: env.barnHop, setBarnEggs: env.setEggs,
     treePoint: env.treePoint, setRanchTree: env.setTree, treeHop: env.treeHop,
     stop() { stopped = true; cancelAnimationFrame(raf); },

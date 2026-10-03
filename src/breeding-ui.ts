@@ -9,6 +9,7 @@ import type { Effects } from './game/skills.ts';
 import type { Sheet } from './ui/sheet.ts';
 import { audio } from './audio.ts';
 import { fmtDuration } from './game/format.ts';
+import { portraitSrc } from './scene/portraits.ts';
 
 export interface BarnDeps {
   state: State;
@@ -60,7 +61,7 @@ export function setupBarn(d: BarnDeps) {
     const mine = species.filter((s) => ownedCount(state, species, s.id) >= 1);
     return '<div class="chips">' + mine.map((s) => {
       const n = ownedCount(state, species, s.id);
-      return '<button class="chip' + (pick[slot] === s.id ? ' on' : '') + '" data-act="parent" data-slot="' + slot + '" data-id="' + s.id + '">' + s.name + ' <i>x' + n + '</i></button>';
+      return '<button class="chip' + (pick[slot] === s.id ? ' on' : '') + '" data-act="parent" data-slot="' + slot + '" data-id="' + s.id + '"><img src="' + portraitSrc(s.id, import.meta.env.BASE_URL + 'art/' + s.art + '.svg') + '" alt="" />' + s.name + ' <i>x' + n + '</i></button>';
     }).join('') + '</div>';
   };
   const hint = () => {
