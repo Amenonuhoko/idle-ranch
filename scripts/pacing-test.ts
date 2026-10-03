@@ -69,25 +69,28 @@ function simulate(p: Profile) {
     levels(now);
   }
 
-  // The bot does its goals like a casual player in a 5-minute visit: keeps one fruit plot while a fruit goal is open,
+  // The bot does its goals like a casual player in a 5-minute visit: keeps one fruit (flower) plot while a fruit (flower) goal is open,
   // swaps a crop every 10 s while a planting goal is open, and watches the creatures sleep when the visit falls at night.
   const openGoal = (id: string) => state.goals.some((g) => g.tpl === id && !g.done);
   const cropAt = (i: number) => crops.find((x) => x.id === state.plots[i].crop);
+  const GOAL_KINDS = ['fruit', 'flower'];
+  const kindCount = (k: string) => state.plots.filter((pl) => crops.find((x) => x.id === pl.crop)?.kind === k).length;
   function worstPlot() {
-    const m = fx().mods, fruits = state.plots.filter((pl) => crops.find((x) => x.id === pl.crop)?.kind === 'fruit').length;
+    const m = fx().mods;
     let worst = -1, wr = Infinity;
-    state.plots.forEach((_, i) => { const c = cropAt(i); if (c?.kind === 'fruit' && fruits === 1 && openGoal('harvest_fruit')) return; const r = c ? cropRate(c, m) : 0; if (r < wr) { wr = r; worst = i; } });
+    state.plots.forEach((_, i) => { const c = cropAt(i); if (c && GOAL_KINDS.includes(c.kind) && kindCount(c.kind) === 1 && openGoal('harvest_' + c.kind)) return; const r = c ? cropRate(c, m) : 0; if (r < wr) { wr = r; worst = i; } });
     return { worst, wr };
   }
   function plantBest(i: number, now: number, ok: (c: Crop) => boolean) {
+    if (i < 0) return;
     const L = lvl(), m = fx().mods;
     const c = crops.filter((x) => L >= unlockLevel(unlocks.crops, x.id) && x.id !== state.plots[i].crop && x.seedCost <= state.coins && ok(x)).sort((a, b) => cropRate(b, m) - cropRate(a, m))[0];
     if (c && plant(state, crops, i, c.id, now)) log('crop ' + c.id, now);
   }
   function chores(now: number) {
     if (nightFactor((now / H) % 24) > 0.65 && statValue(state, 'creaturesTotal') > 0) state.stats.sleepSeconds++;
-    const { worst } = worstPlot(); if (worst < 0) return;
-    if (openGoal('harvest_fruit') && !state.plots.some((pl) => crops.find((x) => x.id === pl.crop)?.kind === 'fruit')) plantBest(worst, now, (c) => c.kind === 'fruit');
+    if (worstPlot().worst < 0) return;
+    for (const k of GOAL_KINDS) if (openGoal('harvest_' + k) && kindCount(k) === 0) plantBest(worstPlot().worst, now, (c) => c.kind === k);
     if (openGoal('plant_crops') && Math.floor(now / 1000) % 10 === 0) plantBest(worstPlot().worst, now, () => true);
   }
 
@@ -199,6 +202,10 @@ rows.push(['goals claimed casual day 7 / 30', `${casual.goals7} / ${casual.goals
   const ratio = l !== undefined && kn !== undefined ? l / Math.max(kn, 1 / 60) : Infinity, ok = ratio <= inv.lightVsKeenMax;
   rows.push([`L${inv.lightVsKeenLevel} light / keen`, ratio.toFixed(2) + 'x', `${fmtH(l)} / ${fmtH(kn)}`, `<= ${inv.lightVsKeenMax}x`, ok ? 'ok' : 'FAIL']);
   if (!ok) fails.push(`L${inv.lightVsKeenLevel} light ${fmtH(l)} vs keen ${fmtH(kn)}: ${ratio.toFixed(2)}x, limit ${inv.lightVsKeenMax}x`);
+  // 4b. playing more is never slower: keen / light wall-clock to the level
+  const r2 = l !== undefined && kn !== undefined ? kn / l : Infinity, ok2 = r2 <= inv.keenVsLightMax;
+  rows.push([`L${inv.lightVsKeenLevel} keen / light`, r2.toFixed(2) + 'x', `${fmtH(kn)} / ${fmtH(l)}`, `<= ${inv.keenVsLightMax}x`, ok2 ? 'ok' : 'FAIL']);
+  if (!ok2) fails.push(`L${inv.lightVsKeenLevel} keen ${fmtH(kn)} slower than light ${fmtH(l)}: ${r2.toFixed(2)}x, limit ${inv.keenVsLightMax}x`);
 }
 // 5. own_plots never asks for more plots than the cap: (a) the template, (b) what newGoal actually offers for every reachable plot count
 {

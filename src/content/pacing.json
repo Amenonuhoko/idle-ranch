@@ -23,6 +23,7 @@
     "bredShareMax": 0.6,
     "bredShareDay": 30,
     "lightVsKeenLevel": 15,
-    "lightVsKeenMax": 2.5
+    "lightVsKeenMax": 2.5,
+    "keenVsLightMax": 1
   }
 }
