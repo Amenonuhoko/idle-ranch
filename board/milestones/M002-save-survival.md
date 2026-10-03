@@ -32,4 +32,12 @@ Work packages (one per Implementer):
 Out of scope: an undo button for an import (the replaced save is kept under its key, no screen for it yet); two tabs overwriting each other; type checks on saved fields; cloud saves or accounts; a downloaded save file.
 --- filled in by Lead at archive ---
 Summary (10 lines max):
-Gate: PASS for the merge, 2026-10-03 (db5a12d; tests and build green on scratch, review PASS, Lead render). Open: owner push answer and a real iPhone check.
+- Built test-first: Tester wrote scripts/save-test.ts (7 groups), a separate Implementer made it green.
+- src/game/save.ts: save() reports a failed write; load() falls back to a backup copy; exportCode/importCode ("IR1:" + base64).
+- Every ranch replaced by an import is kept on the device (dated keys); no screen to restore one yet.
+- Settings has a Save section: Copy save code, Paste save code. One toast per session when a write fails.
+- The game asks for persistent storage once at start. Context-loss view no longer closes another open sheet.
+- Review PASS; notes 1, 3 (two gaps) and 5 fixed in the milestone; notes 2 and 4 are in KNOWN_ISSUES.
+- Pushed with the plank headers: main = bcaa455, live 2026-10-03 after the owner's yes on both wall cards and in chat.
+- Not verified: a real iPhone (paste, clipboard, persistent storage answer), the failed-write toast in a browser.
+Gate: PASS for the merge, 2026-10-03 (db5a12d; tests and build green on scratch, review PASS, Lead render). Owner: yes on c_20261003191139 and c_20261003190620; pushed and live (bcaa455). Open: a real iPhone check.
