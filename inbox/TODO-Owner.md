@@ -5,7 +5,7 @@ Only decisions and reviews. Questions arrive as Approval Wall cards; answers liv
 M001: phone run (Pixel 9a estimate, blank-screen recovery) and the side rails. Cards coming: rail looks, dragon silhouettes, phoenix silhouettes.
 
 ## Open questions
-- Wall cards: rail look, phoenix silhouette (dragon answered, D032). Picks so far recorded as D026 to D032.
+- Wall cards: rail look (dragons D032 and phoenixes D033 answered). Picks so far recorded as D026 to D033.
 
 - Waiting for their milestone (see KNOWN_ISSUES.md): making the site public.
 
