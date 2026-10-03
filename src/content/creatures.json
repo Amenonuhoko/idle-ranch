@@ -7,7 +7,14 @@
     "rarity": 1,
     "producer": "slime",
     "habitat": "Soft grass under open sky",
-    "blurb": "Wobbles when happy and glows faintly at night. Mostly harmless, entirely lovable."
+    "blurb": "Wobbles when happy and glows faintly at night. Mostly harmless, entirely lovable.",
+    "lore": "Ah, the Moon Slime! Scooped fresh off the moon by yours truly, with a very long spoon. The moon has not noticed. Keep one on your ranch and the grass grows in thick, just to be polite.",
+    "facts": [
+      "Hums lullabies in a language that has not been invented yet.",
+      "Hold one to your ear and you can hear next Tuesday.",
+      "Glows a little brighter on full moon nights. A bit homesick, I think."
+    ],
+    "quip": "No refunds. It will simply come back."
   },
   {
     "id": "dragon",
@@ -18,7 +25,14 @@
     "producer": "drake",
     "habitat": "Sunny meadows",
     "blurb": "Hums when content and sneezes sparks near dry wheat. Its tiny wings are mostly for show.",
-    "model": "drake"
+    "model": "drake",
+    "lore": "The Ember Drake is a dragon, technically, the way a teacup is technically a bathtub. It keeps the ranch warm, lights the lanterns and toasts marshmallows on request. Its wings do not work. Please do not mention this to it.",
+    "facts": [
+      "Sneezes sparks near dry wheat, so it always gets the damp end of the field.",
+      "Every one has a favourite pebble and will show it to you if you wait.",
+      "Its great-great-grandmother guarded a mountain of gold. This one guards a sock."
+    ],
+    "quip": "Warm to the touch. Like a pie that loves you."
   },
   {
     "id": "unicorn",
@@ -28,7 +42,14 @@
     "rarity": 2,
     "producer": "unicorn",
     "habitat": "Flower fields at dawn",
-    "blurb": "Leaves a faint rainbow shimmer where it walks. Will accept compliments in the form of snacks."
+    "blurb": "Leaves a faint rainbow shimmer where it walks. Will accept compliments in the form of snacks.",
+    "lore": "The Pearl Unicorn walks your fields at dawn and leaves a little rainbow wherever it steps. The flowers lean toward it, which saves you a lot of watering. I got mine from a cloud that owed me money.",
+    "facts": [
+      "Accepts compliments, but only in the form of snacks.",
+      "The rainbow it leaves behind fades in about an hour, or faster if you stare.",
+      "The horn is mostly for pointing at things it wants."
+    ],
+    "quip": "Horn polished. Attitude included at no charge."
   },
   {
     "id": "phoenix",
@@ -38,7 +59,14 @@
     "rarity": 2,
     "producer": "phoenix",
     "habitat": "Warm ground near the barn",
-    "blurb": "Warms up the whole paddock on cold mornings. Naps in its own embers."
+    "blurb": "Warms up the whole paddock on cold mornings. Naps in its own embers.",
+    "lore": "Every ranch has cold mornings, and every cold morning needs a Cinder Phoenix. It warms the whole paddock just by sitting in it, and naps in its own embers like a cat in a sunbeam. When it gets old it simply starts over, a bit smaller and a lot fussier.",
+    "facts": [
+      "A fallen feather stays warm for about three days.",
+      "Has started over eleven times and still forgets where it left its hat.",
+      "Will toast your bread, but only if you say please twice."
+    ],
+    "quip": "Mind the tail. It is, technically, on fire."
   },
   {
     "id": "frost_drake",
@@ -57,7 +85,14 @@
     "shape": {
       "horn": 1.5,
       "wing": 1.3
-    }
+    },
+    "lore": "Cross a drake with a slime and you get the Frost Drake, which sneezes snowflakes instead of sparks. It keeps the pond cool in summer and the lemonade cold all year. It hates being called chilly. Call it refreshing.",
+    "facts": [
+      "Sleeps with its tail in the pond on warm days.",
+      "Every snowflake it sneezes is a different shape. It has checked.",
+      "One sneeze makes a perfect little skating rink for ants."
+    ],
+    "quip": "Keep it out of the soup. Ask me how I know."
   },
   {
     "id": "moss_drake",
@@ -78,7 +113,14 @@
       "wing": 0.75,
       "tail": 1.3
     },
-    "size": 1.1
+    "size": 1.1,
+    "lore": "The Moss Drake is what happens when a drake sits still long enough to listen to a unicorn. Flowers grow on its back, bees come to visit, and your fence posts suddenly look lovely. It is less of a pet and more of a small walking garden.",
+    "facts": [
+      "Stays so still that birds have tried to build nests on it.",
+      "Grows one new flower on its back for every nap. It naps a lot.",
+      "Once won a garden show without entering."
+    ],
+    "quip": "Water it weekly and tell it it looks nice."
   },
   {
     "id": "sun_unicorn",
@@ -97,7 +139,14 @@
     "shape": {
       "horn": 1.35,
       "tail": 1.25
-    }
+    },
+    "lore": "The Sun Unicorn's mane catches sunlight and keeps it for later, like a squirrel with nuts. On grey days it shakes out a little afternoon for the whole ranch. It is very proud of this and will tell you so, mostly by posing.",
+    "facts": [
+      "Its mane is a few degrees warmer than the rest of it.",
+      "Each hair holds about one Tuesday afternoon of sunshine.",
+      "Refuses to stand in the shade. It finds shade embarrassing."
+    ],
+    "quip": "Bring sunglasses. It insists."
   },
   {
     "id": "ash_phoenix",
@@ -118,7 +167,14 @@
       "horn": 1.4,
       "wing": 1.25,
       "tail": 1.4
-    }
+    },
+    "lore": "Mix a phoenix with a slime and the fire calms right down. The Ash Phoenix burns soft and grey and spends its days on long, thoughtful stares. Every busy ranch needs one creature who reminds everybody to sit down.",
+    "facts": [
+      "Its embers are cool enough to hold, if you hold them gently.",
+      "Has been thinking about the same cloud since spring. Nearly done.",
+      "Wrote a whole book of poems once. Every page just says \"hm.\""
+    ],
+    "quip": "Very wise. Do not ask it anything before lunch."
   },
   {
     "id": "mint_slime",
@@ -136,7 +192,14 @@
     "shape": {
       "horn": 1.3
     },
-    "size": 0.85
+    "size": 0.85,
+    "lore": "A Moon Slime with a little unicorn in it comes out green and smelling of mint. It leaves cool footprints that keep the herb patch fresh on hot days. Lick it at your own risk. Actually, please do not lick it.",
+    "facts": [
+      "Herbs planted next to it grow a little faster. Probably the company.",
+      "Has a tiny horn it cannot see and does not believe in.",
+      "One sigh can freshen a whole barn. Mine is very fresh."
+    ],
+    "quip": "Freshly picked. Do not put it in your tea."
   },
   {
     "id": "rose_slime",
@@ -153,7 +216,14 @@
     "shape": {
       "horn": 0.8
     },
-    "size": 1.12
+    "size": 1.12,
+    "lore": "Put a phoenix and a drake together and you would expect something fiery. Instead you get the Rose Slime, and nobody knows why, least of all the parents. It collects fallen petals and wears them as tiny hats, which keeps the paths tidy and the ranch fashionable.",
+    "facts": [
+      "Never wears the same petal hat twice.",
+      "Smells like a garden after rain, but only on Sundays.",
+      "Owns forty hats and keeps them under a rock you will never find."
+    ],
+    "quip": "Hat not included. It will find one."
   },
   {
     "id": "fire_chick",
@@ -162,7 +232,14 @@
     "art": "phoenix",
     "rarity": 1,
     "habitat": "Sunny spots by the fence",
-    "blurb": "Round, warm and very sure it is a full-grown phoenix. Its tail fan glows when it is proud, which is always."
+    "blurb": "Round, warm and very sure it is a full-grown phoenix. Its tail fan glows when it is proud, which is always.",
+    "lore": "The Fire Chick is round, warm and completely sure it is a full-grown phoenix. Nobody has the heart to tell it. It keeps the fence line toasty and the eggs in the barn snug, and its tail glows whenever it feels proud, which is always.",
+    "facts": [
+      "Its tail fan glows brighter when you say \"good job.\"",
+      "Practises flying every morning. Best height so far: one hop.",
+      "Signed my guestbook as \"The Great and Terrible Phoenix.\""
+    ],
+    "quip": "Tell it it's big. That part is important."
   },
   {
     "id": "ember_rooster",
@@ -171,6 +248,13 @@
     "art": "phoenix",
     "rarity": 2,
     "habitat": "The barn roof at dawn",
-    "blurb": "Crows the sun up whether the sun is ready or not. The comb stays warm enough to toast bread."
+    "blurb": "Crows the sun up whether the sun is ready or not. The comb stays warm enough to toast bread.",
+    "lore": "Every ranch needs someone to start the day, and the Ember Rooster takes that very seriously. It crows the sun up each morning whether the sun is ready or not. The sun has stopped arguing. Its comb is warm enough to toast bread, so breakfast is included.",
+    "facts": [
+      "Its comb stays warm all night, even in winter.",
+      "Knows exactly what time it is and will not tell you.",
+      "Once crowed at the moon by mistake and refuses to talk about it."
+    ],
+    "quip": "An alarm clock with feathers. No snooze button."
   }
 ]

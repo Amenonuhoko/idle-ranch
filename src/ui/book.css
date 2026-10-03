@@ -1,0 +1,46 @@
+/* Creature Book and Codex page (M004 WP5, D046: the journal page with a turntable). Mockup: design/mockups/m004/page_menu.html. */
+#sheet .bcard img { width: 76px; height: 76px; }
+
+/* the lined journal paper fills the panel under the plank */
+#sheet .codex { margin: -12px -14px -18px; padding: 6px 14px 18px; background: repeating-linear-gradient(0deg, #fffaf2 0 21px, #eadfd2 21px 22px); }
+.cx-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.cx-top .back { padding: 4px 0; font-weight: 800; }
+
+/* the model on a wooden plinth */
+.cx-stage { position: relative; height: 236px; display: grid; place-items: center; }
+.cx-stage::before { content: ''; position: absolute; bottom: 12px; left: 50%; width: 210px; height: 44px; margin-left: -105px; border-radius: 50%;
+  background: var(--wood, #c99a6b); border: 3px solid var(--wood-ink, #5b4636); box-shadow: 0 5px 0 var(--wood-shadow, #3d2c20); }
+.cx-stage canvas, .cx-stage img { position: relative; top: -10px; width: 200px; height: 200px; border-radius: 50%; border: 3px solid var(--wood-ink, #5b4636);
+  background: radial-gradient(circle at 50% 40%, #f2edc9, #ddd8a4); touch-action: pan-y; cursor: grab; }
+.cx-stage.unknown img { padding: 22px; filter: brightness(0) opacity(.22); background: none; border-style: dashed; cursor: default; }
+.cx-hint { position: absolute; left: 0; bottom: 0; font-size: 11px; font-weight: 800; color: var(--muted); transform: rotate(-8deg); }
+.cx-stamp { position: absolute; right: 0; top: 14px; transform: rotate(8deg); border: 2.5px solid var(--accent, #e98a8a); color: var(--accent, #e98a8a);
+  border-radius: 8px; padding: 2px 6px; font-weight: 900; font-size: 11px; text-transform: uppercase; background: #fffaf2cc; }
+
+/* Barnaby Pocket: a hood with two lamp-yellow eyes */
+.cx-says { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.cx-says b { color: var(--text); }
+.cx-barnaby { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid var(--wood-ink, #5b4636);
+  background: radial-gradient(circle at 40% 58%, #ffe08a 0 2.5px, transparent 3px), radial-gradient(circle at 60% 58%, #ffe08a 0 2.5px, transparent 3px),
+    radial-gradient(ellipse 13px 15px at 50% 62%, #2c1f3a 98%, transparent), #5a4a7a; }
+
+#sheet .codex h3 { margin: 12px 0 2px; color: var(--accent, #e98a8a); font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
+.cx-lore { margin: 4px 0 6px; font-size: 14.5px; line-height: 22px; font-style: italic; }
+
+/* fun facts on a sticky note */
+.cx-facts { list-style: none; counter-reset: fact; margin: 6px 0 10px; padding: 8px 9px 4px; font-size: 13.5px; line-height: 1.3; transform: rotate(-1deg);
+  background: #fff7c9; border: 2px solid #e9d27a; border-radius: 6px; box-shadow: 0 2px 0 #d9c26a; }
+.cx-facts li { counter-increment: fact; display: flex; gap: 8px; margin-bottom: 6px; }
+.cx-facts li::before { content: counter(fact); flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent, #e98a8a); color: #fff;
+  font-size: 11px; font-weight: 900; display: grid; place-items: center; }
+
+#sheet .codex .habitat { margin: 8px 0; font-size: 14px; }
+#sheet .codex .habitat b { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; display: block; }
+
+/* "said to breed with" chips, each a door to that creature's page */
+.cx-chips { display: flex; gap: 6px; flex-wrap: wrap; color: var(--muted); }
+.cx-chip { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 3px 10px 3px 3px; border: 2px solid var(--wood-ink, #5b4636); border-radius: 22px;
+  background: var(--card, #fff); font: inherit; font-size: 12.5px; font-weight: 700; color: var(--text); }
+.cx-chip img { width: 34px; height: 34px; border-radius: 50%; background: #f2edc9; }
+.cx-chip.unknown { color: var(--muted); }
+.cx-chip.unknown img { filter: brightness(0) opacity(.2); }

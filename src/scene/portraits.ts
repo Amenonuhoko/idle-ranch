@@ -12,7 +12,7 @@ let gl: THREE.WebGLRenderer | null = null;
 let modelOf: (id: string) => THREE.Object3D | null | undefined = () => null;
 const shots = new Map<string, Promise<string>>(); // `${id}:${frame}/${frames}` -> blob URL
 const done = new Map<string, string>(); // finished stills, read synchronously by the menus
-const queue: { id: string; n: number; turn: number; ok: (url: string) => void; no: (e: unknown) => void }[] = [];
+const queue: { id: string; n: number; zoom: number; turn: number; ok: (url: string) => void; no: (e: unknown) => void }[] = [];
 
 /** Called once by main with the world's renderer and the loaded .glb models (if any), so portraits match what walks the ranch. */
 export function initPortraits(renderer: THREE.WebGLRenderer, model: (id: string) => THREE.Object3D | null | undefined) {
@@ -36,8 +36,9 @@ function setup() {
 }
 
 /** Puts the creature in the studio and frames it: a still tightly at its portrait angle; a turntable so that it fits at every turn
- *  (one framing for all its frames, so it does not pulse), by bounding sphere so long tails and wings stay in the picture. */
-function sit(id: string, n: number) {
+ *  (one framing for all its frames, so it does not pulse), by bounding sphere so long tails and wings stay in the picture. `zoom` > 1
+ *  sits the camera closer, for creatures whose long tail makes them small in a turntable (the tail may leave the frame as it swings). */
+function sit(id: string, n: number, zoom: number) {
   const s = studio!;
   if (sitter) s.scene.remove(sitter.w.group);
   const w = new Walker(id, SPOT, modelOf(id)?.clone(true));
@@ -49,16 +50,16 @@ function sit(id: string, n: number) {
     ball.center.set(0, (box.max.y + box.min.y) / 2, 0);
     ball.radius = Math.hypot(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), (box.max.y - box.min.y) / 2);
   }
-  const dist = (ball.radius / Math.sin(THREE.MathUtils.degToRad(s.cam.fov / 2))) * (n === 1 ? 0.8 : 1); // a box's sphere is loose: stills sit closer
+  const dist = (ball.radius / Math.sin(THREE.MathUtils.degToRad(s.cam.fov / 2))) * (n === 1 ? 0.8 : 1) / zoom; // a box's sphere is loose: stills sit closer
   s.cam.position.set(0, dist * 0.33, dist * 0.94).add(ball.center);
   s.cam.lookAt(ball.center);
-  sitter = { key: id + '/' + n, w };
+  sitter = { key: id + '/' + n + '/' + zoom, w };
 }
 
-async function shoot(id: string, n: number, turn: number): Promise<string> {
+async function shoot(id: string, n: number, zoom: number, turn: number): Promise<string> {
   if (!gl || gl.getContext().isContextLost()) throw new Error('no WebGL');
   studio ??= setup();
-  if (sitter?.key !== id + '/' + n) sit(id, n);
+  if (sitter?.key !== id + '/' + n + '/' + zoom) sit(id, n, zoom);
   sitter!.w.group.rotation.y = turn;
   const { scene, cam, rt } = studio, prev = gl.getRenderTarget(), alpha = gl.getClearAlpha();
   gl.getClearColor(clear);
@@ -87,17 +88,17 @@ function pump() {
   busy = true;
   requestAnimationFrame(async () => {
     const job = queue.shift()!;
-    try { job.ok(await shoot(job.id, job.n, job.turn)); } catch (e) { job.no(e); }
+    try { job.ok(await shoot(job.id, job.n, job.zoom, job.turn)); } catch (e) { job.no(e); }
     busy = false;
     pump();
   });
 }
 
-function frame(id: string, i: number, n: number): Promise<string> {
-  const key = `${id}:${i}/${n}`;
+function frame(id: string, i: number, n: number, zoom = 1): Promise<string> {
+  const key = `${id}:${i}/${n}` + (zoom === 1 ? '' : 'x' + zoom);
   let p = shots.get(key);
   if (!p) {
-    p = new Promise<string>((ok, no) => queue.push({ id, n, turn: TURN + (i / n) * Math.PI * 2, ok, no }));
+    p = new Promise<string>((ok, no) => queue.push({ id, n, zoom, turn: TURN + (i / n) * Math.PI * 2, ok, no }));
     shots.set(key, p);
     pump();
   }
@@ -107,8 +108,9 @@ function frame(id: string, i: number, n: number): Promise<string> {
 /** The species' still portrait (a blob URL, 192 px, transparent), rendered the first time it is asked for. Rejects without WebGL. */
 export const portrait = (id: string) => frame(id, 0, 1);
 
-/** `n` frames of the species turning once round, from its portrait angle; rendered on first request, one per animation frame. */
-export const turntable = (id: string, n = 16) => Promise.all(Array.from({ length: n }, (_, i) => frame(id, i, n)));
+/** `n` frames of the species turning once round, from its portrait angle; rendered on first request, one per animation frame.
+ *  `zoom` > 1 frames it closer (long tails). */
+export const turntable = (id: string, n = 16, zoom = 1) => Promise.all(Array.from({ length: n }, (_, i) => frame(id, i, n, zoom)));
 
 /** For HTML built as strings: the portrait if it is ready, else `fallback` (the old SVG), while the portrait is asked for. The menus
  *  redraw a few times a second, so the picture swaps in by itself. */

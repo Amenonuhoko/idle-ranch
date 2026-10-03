@@ -11,6 +11,9 @@ export interface Species {
   producer?: string; // the shop creature this species is (bought ones); bred species have none
   habitat: string;
   blurb: string;
+  lore: string; // M004: Barnaby Pocket's pitch (design/lore-merchant.md), shown on the Codex page
+  facts: string[]; // three fun facts
+  quip: string; // his one-liner for the Shop
   palette?: Record<string, string>; // optional recolour for the 3D model
 }
 
