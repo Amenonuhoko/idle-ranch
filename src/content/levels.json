@@ -1,7 +1,7 @@
 {
-  "crops": { "daisy": 1, "strawberry": 4, "pumpkin": 7, "sunflower": 13 },
+  "crops": { "daisy": 1, "strawberry": 4, "pumpkin": 7, "sunflower": 14 },
   "producers": { "slime": 1, "drake": 3, "unicorn": 6, "phoenix": 12 },
   "features": { "goals": 1, "book": 2, "skills": 5, "breeding": 10, "retire": 15 },
   "plots": { "base": 1, "perLevel": 1 },
-  "xp": { "sticker": 5, "discovery": 10, "goalShareOfLevel": 0.15 }
+  "xp": { "sticker": 5, "discovery": 10, "goalShareOfLevel": 0.07 }
 }

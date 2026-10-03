@@ -13,6 +13,7 @@ export interface GoalTpl {
   perLevel?: number; // target = n0 + perLevel * (level - 1)
   growth?: number; // or n0 * growth^(level - 1)
   minLevel?: number;
+  max?: number; // targets stop growing here (about the L13 target), so late goals stay finishable
 }
 export const GOALS = 3;
 export const GOAL_SECONDS = 90; // a goal pays about this many seconds of income
@@ -30,7 +31,7 @@ export function statValue(s: State, stat: string): number {
   }
 }
 
-export const targetFor = (t: GoalTpl, level: number) => Math.max(1, Math.round(t.growth ? t.n0 * t.growth ** (level - 1) : t.n0 + (t.perLevel ?? 0) * (level - 1)));
+export const targetFor = (t: GoalTpl, level: number) => Math.max(1, Math.round(Math.min(t.max ?? Infinity, t.growth ? t.n0 * t.growth ** (level - 1) : t.n0 + (t.perLevel ?? 0) * (level - 1))));
 /** "{n}" becomes the target; "(s)" is dropped when the target is 1 ("crop(s)" reads "crop" or "crops"). */
 export const textOf = (g: Goal, tpls: GoalTpl[]) => (tpls.find((t) => t.id === g.tpl)?.text ?? g.tpl).replace('{n}', String(g.target)).replace(/\(s\)/g, g.target === 1 ? '' : 's');
 export const progressOf = (g: Goal, tpls: GoalTpl[], s: State) => {
@@ -55,7 +56,8 @@ export function newGoal(tpls: GoalTpl[], s: State, income: number, avoid: string
   const t = pool[Math.floor(rng(++s.goalSeq)() * pool.length)];
   const now = statValue(s, t.stat);
   let target = targetFor(t, level);
-  if (t.kind === 'level' && target <= now) target = Math.ceil(now * 1.4) + 1; // "own N" must be something still to do
+  // "own N" must be something still to do: a small step past what is owned (coins come fast, so 1.4x)
+  if (t.kind === 'level' && target <= now) target = t.stat === 'coins' ? Math.ceil(now * 1.4) + 1 : now + t.n0;
   return { tpl: t.id, target, base: t.kind === 'delta' ? now : 0, coins: Math.max(25, Math.round(income * GOAL_SECONDS)), rep: 1, xp: Math.round(levels.xp.goalShareOfLevel * xpForLevel(level)), done: false };
 }
 

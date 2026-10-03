@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bulkCost, incomeOf, milestoneMult, newState, offlineGain, totalIncome, unitCost, MILESTONES, type Config, type Producer, type State } from '../../src/game/economy.ts';
 import { autoHarvest, buyPlot, cropRate, MAX_PLOTS, plant, plotCost, plotsRate, tapHarvest, isRipe, type Crop } from '../../src/game/crops.ts';
 import { addXp, levelOf, plotCap, recordHarvest, unlockLevel, type Unlocks } from '../../src/game/progress.ts';
-import { claimGoal, ensureGoals, tickGoals, type GoalTpl } from '../../src/game/goals.ts';
+import { claimGoal, ensureGoals, statValue, tickGoals, type GoalTpl } from '../../src/game/goals.ts';
 import { hatch, startEgg, canPair, ownedKey, type BreedCfg } from '../../src/game/breeding.ts';
 import { buySkill, skillEffects, type Skill } from '../../src/game/skills.ts';
 import { claimDaily, dayKey } from '../../src/game/daily.ts';
@@ -32,8 +32,8 @@ state.t = HOURS[0] * H;
 let play = 0, onlineGain = 0, offlineGainTot = 0, lastDay = '';
 const events: { name: string; wallH: number; playMin: number }[] = [];
 const seen = new Set<string>();
-const xpBy = { goal: 0, crop: 0 }, xpShares: string[] = []; // where the XP came from, printed at L10 and L15
-const log = (name: string, now: number) => { if (seen.has(name)) return; seen.add(name); if (name === 'level 10' || name === 'level 15') xpShares.push(`${name}: goals ${(100 * xpBy.goal / state.xp).toFixed(0)}% crops ${(100 * xpBy.crop / state.xp).toFixed(0)}% other ${(100 * (state.xp - xpBy.goal - xpBy.crop) / state.xp).toFixed(0)}%`); events.push({ name, wallH: (now - HOURS[0] * H) / H, playMin: play / 60 }); };
+const xpBy = { goal: 0, crop: 0, plot: 0, buy: 0 }, xpShares: string[] = []; // where the XP came from, printed at L10 and L15
+const log = (name: string, now: number) => { if (seen.has(name)) return; seen.add(name); if (name === 'level 10' || name === 'level 15') xpShares.push(`${name}: goals ${(100 * xpBy.goal / state.xp).toFixed(0)}% crops ${(100 * xpBy.crop / state.xp).toFixed(0)}% plots ${(100 * xpBy.plot / state.xp).toFixed(0)}% buys ${(100 * xpBy.buy / state.xp).toFixed(0)}% other ${(100 * (state.xp - xpBy.goal - xpBy.crop - xpBy.plot - xpBy.buy) / state.xp).toFixed(0)}% claimed ${state.stats.goalsClaimed}`); events.push({ name, wallH: (now - HOURS[0] * H) / H, playMin: play / 60 }); };
 const fx = () => skillEffects(state, skillDefs);
 const lvl = () => levelOf(state.xp).level;
 const rate = () => totalIncome(producers, state) * fx().creatureIncome + plotsRate(crops, state, fx().mods);
@@ -55,20 +55,43 @@ function advance(now: number) {
   if (offline) offlineGainTot += gain; else onlineGain += gain;
 }
 
+// Goal chores, same rules as scripts/pacing-test.ts: keep one fruit (flower) plot while that goal is open, swap a crop every 10 s for plant_crops, watch the night.
+const nightFactor = (h: number) => (h < 5 || h >= 20.5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 18 ? 0 : (h - 18) / 2.5);
+const openGoal = (id: string) => state.goals.some((g) => g.tpl === id && !g.done);
+const GOAL_KINDS = ['fruit', 'flower'];
+const kindCount = (k: string) => state.plots.filter((pl) => crops.find((x) => x.id === pl.crop)?.kind === k).length;
+function worstPlot() {
+  const m = fx().mods; let worst = -1, wr = Infinity;
+  state.plots.forEach((pl, i) => { const c = crops.find((x) => x.id === pl.crop); if (c && GOAL_KINDS.includes(c.kind) && kindCount(c.kind) === 1 && openGoal('harvest_' + c.kind)) return; const r = c ? cropRate(c, m) : 0; if (r < wr) { wr = r; worst = i; } });
+  return { worst, wr };
+}
+function plantBest(i: number, now: number, ok: (c: Crop) => boolean) {
+  if (i < 0) return;
+  const L = lvl(), m = fx().mods;
+  const c = crops.filter((x) => L >= unlockLevel(unlocks.crops, x.id) && x.id !== state.plots[i].crop && x.seedCost <= state.coins && ok(x)).sort((a, b) => cropRate(b, m) - cropRate(a, m))[0];
+  if (c) plant(state, crops, i, c.id, now);
+}
+function chores(now: number) {
+  if (nightFactor((now / H) % 24) > 0.65 && statValue(state, 'creaturesTotal') > 0) state.stats.sleepSeconds++;
+  if (worstPlot().worst < 0) return;
+  for (const k of GOAL_KINDS) if (openGoal('harvest_' + k) && kindCount(k) === 0) plantBest(worstPlot().worst, now, (c) => c.kind === k);
+  if (openGoal('plant_crops') && Math.floor(now / 1000) % 10 === 0) plantBest(worstPlot().worst, now, () => true);
+}
+
 type Cand = { cost: number; delta: number; run: () => void; tag: string };
 function candidates(now: number): Cand[] {
   const out: Cand[] = [], L = lvl(), e = fx(), m = e.mods;
   const crit = (id: string) => L >= unlockLevel(unlocks.crops, id);
   const open = crops.filter((c) => crit(c.id));
   const n = state.plots.length;
-  if (n < Math.min(MAX_PLOTS, plotCap(unlocks, L))) for (const c of open) out.push({ tag: 'plot+' + c.id, cost: plotCost(n) + c.seedCost, delta: cropRate(c, m), run: () => { buyPlot(state, now, plotCap(unlocks, L)); xp(10 * state.plots.length, now); state.stats.plotsBought; plant(state, crops, state.plots.length - 1, c.id, now); log('plot ' + state.plots.length, now); } });
-  let worst = -1, wr = Infinity; state.plots.forEach((p, i) => { const c = crops.find((x) => x.id === p.crop); const r = c ? cropRate(c, m) : 0; if (r < wr) { wr = r; worst = i; } });
+  if (n < Math.min(MAX_PLOTS, plotCap(unlocks, L))) for (const c of open) out.push({ tag: 'plot+' + c.id, cost: plotCost(n) + c.seedCost, delta: cropRate(c, m), run: () => { buyPlot(state, now, plotCap(unlocks, L)); xpBy.plot += 10 * state.plots.length; xp(10 * state.plots.length, now); state.stats.plotsBought; plant(state, crops, state.plots.length - 1, c.id, now); log('plot ' + state.plots.length, now); } });
+  const { worst, wr } = worstPlot();
   if (worst >= 0) for (const c of open) { const d = cropRate(c, m) - wr; if (d > 0) out.push({ tag: 'crop ' + c.id, cost: c.seedCost, delta: d, run: () => { plant(state, crops, worst, c.id, now); log('first ' + c.id, now); } }); }
   for (const p of producers) {
     if (p.bred || L < unlockLevel(unlocks.producers, p.id)) continue;
     const o = state.owned[p.id] ?? 0, next = MILESTONES.find((x) => x > o);
     const ks = [1]; if (next && next - o > 1 && next - o <= 40) ks.push(next - o);
-    for (const k of ks) out.push({ tag: p.id + 'x' + k, cost: bulkCost(p, o, k), delta: (incomeOf(p, o + k) - incomeOf(p, o)) * e.creatureIncome, run: () => { state.coins -= bulkCost(p, o, k); state.owned[p.id] = o + k; state.stats.creaturesBought += k; xp(2 * k, now); log('buy ' + p.id, now); } });
+    for (const k of ks) out.push({ tag: p.id + 'x' + k, cost: bulkCost(p, o, k), delta: (incomeOf(p, o + k) - incomeOf(p, o)) * e.creatureIncome, run: () => { state.coins -= bulkCost(p, o, k); state.owned[p.id] = o + k; state.stats.creaturesBought += k; xpBy.buy += 2 * k; xp(2 * k, now); log('buy ' + p.id, now); } });
   }
   return out;
 }
@@ -90,7 +113,7 @@ function act(now: number, first: boolean) {
   if (TAP) state.plots.forEach((p) => { const c = crops.find((x) => x.id === p.crop); if (c && isRipe(p, c, now, e.mods)) { const g = tapHarvest(p, c, now, e.mods); state.coins += g; state.lifetime += g; const b = lvl(); xpBy.crop += c.xp; recordHarvest(state, c, 1, true); for (let l = b + 1; l <= lvl(); l++) log('level ' + l, now); } });
   if (first && claimDaily(state, rate(), dayKey(new Date(now)), e.daily)) log('daily d' + dayNo, now);
   if (ALLGOALS) { if ((now / H) % 24 >= 20) state.stats.sleepSeconds++; if (Math.floor(now / 1000) % 10 === 0) state.stats.planted++; }
-  ensureGoals(state, tpls, rate()); tickGoals(state, tpls);
+  ensureGoals(state, tpls, rate()); if (!ALLGOALS) chores(now); tickGoals(state, tpls);
   state.goals.forEach((g, i) => { if (g.done) { const b = lvl(), r = claimGoal(state, tpls, i, rate(), e.goalReward); if (r) { xpBy.goal += r.xp; for (let l = b + 1; l <= lvl(); l++) log('level ' + l, now); log('goals claimed ' + state.stats.goalsClaimed, now); } } });
   if (L >= unlocks.features.skills) for (const id of SKILL_ORDER) while (buySkill(state, skillDefs, id)) log('skill ' + id, now);
   if (BREED && L >= unlocks.features.breeding) {
@@ -109,7 +132,7 @@ const rows: string[] = [];
 const snap = (label: string) => {
   const part = (bred: boolean) => producers.filter((p) => !!p.bred === bred).reduce((a, p) => a + incomeOf(p, state.owned[p.id] ?? 0), 0) * fx().creatureIncome; const mix = 'crops ' + plotsRate(crops, state, fx().mods).toExponential(1) + ' bought ' + part(false).toExponential(1) + ' bred ' + part(true).toExponential(1);
   const own = producers.map((p) => (state.owned[p.id] ?? 0)).join('/');
-  rows.push(`${label.padEnd(8)} L${String(lvl()).padEnd(3)} plots ${String(state.plots.length).padEnd(2)} coins ${state.coins.toExponential(2).padEnd(9)} life ${state.lifetime.toExponential(2).padEnd(9)} rate ${rate().toExponential(2).padEnd(9)}/s own ${own} | ${mix} | rep ${state.rep} xp ${state.xp.toExponential(2)}`);
+  rows.push(`${label.padEnd(8)} L${String(lvl()).padEnd(3)} plots ${String(state.plots.length).padEnd(2)} coins ${state.coins.toExponential(2).padEnd(9)} life ${state.lifetime.toExponential(2).padEnd(9)} rate ${rate().toExponential(2).padEnd(9)}/s own ${own} | ${mix} | rep ${state.rep} xp ${state.xp.toExponential(2)} goals ${state.stats.goalsClaimed}`);
 };
 const MARKS = new Set([0, 1, 2, 6, 13, 29, 59, 119, 364]);
 for (dayNo = 0; dayNo < DAYS; dayNo++) {

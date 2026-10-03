@@ -180,6 +180,7 @@ assert.equal(textOf({ tpl: 'harvest_any', target: 1, base: 0, coins: 0, rep: 0, 
 assert.equal(textOf({ tpl: 'harvest_any', target: 5, base: 0, coins: 0, rep: 0, xp: 0, done: false }, [{ ...tpls[0], text: 'Plant {n} new crop(s)' }]), 'Plant 5 new crops');
 assert.equal(targetFor(tpls[0], 1), 5);
 assert.equal(targetFor(tpls[0], 5), 11); // 5 + 1.5 * 4
+assert.equal(targetFor({ ...tpls[0], growth: 2, max: 100 }, 20), 100); // max caps a growing target
 const gs = newState(ps, cfg, 0);
 ensureGoals(gs, tpls, 10);
 assert.equal(gs.goals.length, 3);

@@ -115,7 +115,7 @@ export function setupProgress(d: ProgressDeps) {
     const rows = state.goals.map((g, i) => {
       const p = progressOf(g, tpls, state);
       return '<div class="goal' + (g.done ? ' done' : '') + '"><div class="info"><b>' + textOf(g, tpls) + '</b><div class="bar"><i style="width:' + (p / g.target) * 100 + '%"></i></div>' +
-        '<span>' + fmt(p) + ' / ' + fmt(g.target) + ' · ' + fmt(g.coins) + ' coins · ' + g.rep + ' rep · ' + g.xp + ' xp</span></div>' +
+        '<span>' + fmt(p) + ' / ' + fmt(g.target) + ' · ' + fmt(g.coins) + ' coins · ' + g.rep + ' rep · ' + fmt(g.xp) + ' xp</span></div>' +
         (g.done ? '<button data-act="claim" data-i="' + i + '"><b>Claim</b></button>' : '') + '</div>';
     }).join('');
     return '<h2>Ranch goals</h2><p class="soon">Finish a goal, claim it, and a new one appears. No deadlines.</p>' + rows;
