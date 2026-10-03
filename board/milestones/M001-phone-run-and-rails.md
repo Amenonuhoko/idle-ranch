@@ -11,6 +11,7 @@ Public types introduced (WP0 skeleton): none
 Work packages (one per Implementer):
 - WP1 Context loss: handler, bug-report line, toast, reload view (src/scene/world.ts, src/ui).
 - WP2 Pixel run: DONE 2026-10-03 (research/phone/pixel9a.md). Context loss recovers by itself on Android, so WP1 is a log and toast, not a fix.
+- WP1 DONE 2026-10-03 (300e29a). WP3 DONE 2026-10-03 (5fa6e50, 5d77b46), awaiting iPhone X run.
 - WP3 Rails: look B wooden signs (D034). Mockup: scratchpad rails/gen.py look B.
 Out of scope: src/scene/walker.ts; the 3d-batch branch; raising any model budget; balance.
 --- filled in by Lead at archive ---
