@@ -24,3 +24,7 @@ Put these in the model-pipeline repo, in the owner's words where they gave them:
 
 ## Not in scope
 Nothing in the idle-ranch `src/` tree. The `3d-batch` branch and `src/scene/walker.ts` are not touched.
+
+## Silhouette picks (2026-10-03)
+- Dragons (D032): owner picked A storybook and wrote "use all". Ember Drake = A (four legs, big bat wing, arched neck, swept horns, spade tail). Frost Drake = B (eastern serpent, long S body, mane, antlers, whiskers, four small legs). Moss Drake = C (wyvern, two legs, wings as arms, long neck, barbed tail). Mapping of B and C is the Lead's default; the owner can swap it at review. Reference drawings: the Approval Wall card c_20261003161107_idle_ranch_dragons_which_kind.
+- Phoenixes: pending (card c_20261003161107_idle_ranch_phoenixes_which_kin).

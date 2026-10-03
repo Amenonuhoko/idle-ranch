@@ -1,0 +1,5 @@
+# D032: Dragon line uses all three silhouettes, A storybook leads
+- **Decision:** Card c_20261003161107_idle_ranch_dragons_which_kind: pick A (storybook, four legs, big bat wing, arched neck, swept horns), comment "use all". Read as: all three silhouettes are used across the dragon line. A (storybook) is Ember Drake and is modelled first; B (eastern serpent) and C (wyvern) go to Frost Drake and Moss Drake. The A/B/C-to-creature mapping for the last two is the Lead's default, not the owner's; the owner can swap it when reviewing the Frost and Moss models on the wall.
+- **Why:** Owner ticked A and wrote "use all". The alternative reading (A only, ignore B and C) drops the comment, so it is not used. Three drakes and three silhouettes also fit D028 without extra work.
+- **Open:** Whether "use all" meant exactly this. Confirmed or corrected for free when the Ember model is reviewed. The modeler is told to keep B and C silhouettes in `docs/PREFERENCES.md` as owner-liked.
+- **Date:** 2026-10-03
