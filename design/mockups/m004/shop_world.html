@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><title>shop_world</title><style>
+:root{--wood:#c99a6b;--wood2:#bf8f60;--ink:#5b4636;--shadow:#3d2c20;--wt:#fff4ee;--ui:#fff4ee;--card:#fff;--accent:#e98a8a;--accent2:#d06f6f;
+--text:#4d3b4a;--muted:#8e7a8a;--g2:#c4d3a8;--tree:#8db58a;--gold:#ffd166;--gold2:#e9a23b;--lav:#c7b5ee}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:375px;height:812px;overflow:hidden;position:relative;font-family:'Segoe UI','Trebuchet MS',sans-serif;color:var(--text);background:#d6e2bd}
+.world{position:absolute;inset:0;background:url(../out/m004dir/r/m004dir_world_day.png) center/375px 812px}
+.dim{position:absolute;inset:0;background:#2c1f3a55}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:7px;z-index:3}
+.hud2{top:48px}
+.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:#fffffff2;font-weight:800;font-size:14px}
+.pill small{font-size:11px;color:var(--muted)}
+.pill.r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.coin{width:17px;height:17px;border-radius:50%;background:var(--gold);border:2.5px solid var(--gold2);box-shadow:inset 0 0 0 2px #fff6}
+.xp{width:40px;height:7px;border-radius:4px;background:var(--g2);overflow:hidden}.xp i{display:block;width:26%;height:100%;background:var(--accent)}
+.goals{background:var(--accent);color:#fff}
+.panel{position:absolute;left:12px;right:12px;background:var(--ui);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--shadow),0 6px 12px #0003;overflow:hidden;z-index:4}
+.plank{position:relative;height:52px;display:flex;align-items:center;padding:0 56px 0 16px;font-size:20px;font-weight:800;color:var(--wt);text-shadow:0 1px 0 var(--ink);
+border-bottom:2.5px solid var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px)}
+.plank:before,.plank:after{content:'';position:absolute;top:7px;width:5px;height:5px;border-radius:50%;background:var(--ink)}.plank:before{left:6px}.plank:after{right:6px}
+.x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--shadow);display:grid;place-items:center;
+color:var(--wt);font-weight:800;font-size:18px;text-shadow:0 1px 0 var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px);z-index:2}
+.crop{position:relative;overflow:hidden;flex:none}
+.crop img{position:absolute;display:block}
+.round{border-radius:50%}
+.btn{border:2.5px solid var(--ink);border-radius:14px;background:var(--accent);color:#fff;font-weight:800;text-shadow:0 1px 0 #0003;box-shadow:0 4px 0 var(--accent2),0 6px 0 var(--ink);
+display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.btn.press{transform:translateY(4px);box-shadow:0 0 0 var(--accent2),0 2px 0 var(--ink)}
+.note{position:absolute;font-family:'Segoe Print','Comic Sans MS',cursive;font-size:12.5px;line-height:1.25;color:#fff;background:#3b2a45e6;border:2px dashed #ffe9a8;border-radius:12px;padding:6px 9px;z-index:6}
+.note b{color:#ffe08a;font-family:'Segoe UI',sans-serif;font-weight:900;margin-right:4px}
+.tagline{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#2c1f3aee;color:#ffe9a8;font-weight:800;font-size:12px;text-align:center;padding:7px 10px;letter-spacing:.3px}
+svg.ar{position:absolute;inset:0;z-index:5;pointer-events:none}
+</style></head>
+<body><div class="world"></div><div class="hud"><div class="pill"><i class="coin"></i>2.51M <small>662/s</small></div><div class="pill">&#9733; 14</div><div class="pill r">Day 14:00</div></div>
+<div class="hud hud2"><div class="pill">Lv 12 <span class="xp"><i></i></span></div><div class="pill goals">Goals 2/3</div></div>
+<div style="position:absolute;left:200px;top:520px;z-index:5;transform:rotate(-4deg);text-align:center"><div style="background:#fff4ee;border:2.5px solid var(--ink);border-radius:8px;padding:2px 7px;font-weight:900;font-size:12px;box-shadow:0 2px 0 var(--shadow)"><i class="coin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px"></i> 44</div><div style="font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000">Moon Slime</div></div><div style="position:absolute;left:40px;top:540px;z-index:5;transform:rotate(-4deg);text-align:center"><div style="background:#fff4ee;border:2.5px solid var(--ink);border-radius:8px;padding:2px 7px;font-weight:900;font-size:12px;box-shadow:0 2px 0 var(--shadow)"><i class="coin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px"></i> 350</div><div style="font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000">Ember Drake</div></div><div style="position:absolute;left:318px;top:410px;z-index:5;transform:rotate(-4deg);text-align:center"><div style="background:#fff4ee;border:2.5px solid var(--ink);border-radius:8px;padding:2px 7px;font-weight:900;font-size:12px;box-shadow:0 2px 0 var(--shadow)"><i class="coin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px"></i> 2.33K</div><div style="font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000">Pearl Unicorn</div></div><div style="position:absolute;left:150px;top:600px;z-index:5;transform:rotate(-4deg);text-align:center"><div style="background:#fff4ee;border:2.5px solid var(--ink);border-radius:8px;padding:2px 7px;font-weight:900;font-size:12px;box-shadow:0 2px 0 var(--shadow)"><i class="coin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px"></i> 16K</div><div style="font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000">Phoenix</div></div>
+<div style="position:absolute;left:236px;top:142px;z-index:5;transform:rotate(3deg);background:#fff4ee;border:2.5px solid var(--ink);border-radius:6px;padding:3px 8px;font-weight:900;font-size:12px;box-shadow:0 2px 0 var(--shadow)">FOR SALE &middot; <i class="coin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px"></i> 1.2M</div>
+<svg style="position:absolute;left:176px;top:596px;z-index:4" width="196" height="170" viewBox="0 0 196 170">
+ <path d="M8 40 h180 l-10 -32 h-160Z" fill="#fff4ee" stroke="#5b4636" stroke-width="4"/>
+ <path d="M26 8 l-10 32 M58 8 l-6 32 M92 8 v32 M126 8 l6 32 M160 8 l10 32" stroke="#e98a8a" stroke-width="12"/>
+ <path d="M8 40 h180 l-10 -32 h-160Z" fill="none" stroke="#5b4636" stroke-width="4"/>
+ <path d="M8 40 q11 14 22 0 q11 14 22 0 q11 14 22 0 q11 14 22 0 q11 14 22 0 q11 14 22 0 q11 14 22 0 q11 14 22 0" fill="#e98a8a" stroke="#5b4636" stroke-width="3.5"/>
+ <rect x="20" y="52" width="10" height="90" fill="#9c7a8c" stroke="#5b4636" stroke-width="3"/><rect x="166" y="52" width="10" height="90" fill="#9c7a8c" stroke="#5b4636" stroke-width="3"/>
+ <path d="M80 112 q18 -60 36 0Z" fill="#6d5a8a" stroke="#5b4636" stroke-width="4"/><circle cx="93" cy="92" r="2.5" fill="#ffe08a"/><circle cx="103" cy="92" r="2.5" fill="#ffe08a"/>
+ <rect x="10" y="108" width="176" height="40" rx="6" fill="#c99a6b" stroke="#5b4636" stroke-width="4"/>
+ <circle cx="164" cy="122" r="5" fill="#ffd166" stroke="#e9a23b" stroke-width="2"/><circle cx="152" cy="128" r="5" fill="#ffd166" stroke="#e9a23b" stroke-width="2"/>
+ <text x="98" y="134" text-anchor="middle" font-family="Segoe UI" font-weight="900" font-size="14" fill="#fff4ee">MERCHANT</text>
+</svg>
+<div style="position:absolute;left:20px;top:640px;z-index:6;max-width:150px;background:#fff;border:2.5px solid var(--ink);border-radius:14px 14px 4px 14px;padding:6px 9px;font-size:12px;font-weight:700">"Fresh slimes! Barely sticky. Don't ask where I get them."</div>
+<div class="note" style="left:12px;top:92px;width:200px"><b>1</b>A merchant cart parks by the path. Creatures for sale wander in the pen with price tags.</div>
+<div class="note" style="left:14px;top:400px;width:150px"><b>2</b>Tap one to buy it. Hold to buy 10. It hops out of the pen to you.</div>
+<div class="note" style="right:10px;top:200px;width:120px"><b>3</b>Land: a FOR SALE sign on each locked plot.</div>
+<div class="tagline">A &middot; IN THE WORLD: a merchant cart and price tags (sketch)</div><script>document.documentElement.setAttribute("data-wh","375x812")</script></body></html>

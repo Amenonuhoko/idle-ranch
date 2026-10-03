@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><title>barn_world</title><style>
+:root{--wood:#c99a6b;--wood2:#bf8f60;--ink:#5b4636;--shadow:#3d2c20;--wt:#fff4ee;--ui:#fff4ee;--card:#fff;--accent:#e98a8a;--accent2:#d06f6f;
+--text:#4d3b4a;--muted:#8e7a8a;--g2:#c4d3a8;--tree:#8db58a;--gold:#ffd166;--gold2:#e9a23b;--lav:#c7b5ee}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:375px;height:812px;overflow:hidden;position:relative;font-family:'Segoe UI','Trebuchet MS',sans-serif;color:var(--text);background:#d6e2bd}
+.world{position:absolute;inset:0;background:url(../out/m004dir/r/m004dir_world_day.png) center/375px 812px}
+.dim{position:absolute;inset:0;background:#2c1f3a55}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:7px;z-index:3}
+.hud2{top:48px}
+.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:#fffffff2;font-weight:800;font-size:14px}
+.pill small{font-size:11px;color:var(--muted)}
+.pill.r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.coin{width:17px;height:17px;border-radius:50%;background:var(--gold);border:2.5px solid var(--gold2);box-shadow:inset 0 0 0 2px #fff6}
+.xp{width:40px;height:7px;border-radius:4px;background:var(--g2);overflow:hidden}.xp i{display:block;width:26%;height:100%;background:var(--accent)}
+.goals{background:var(--accent);color:#fff}
+.panel{position:absolute;left:12px;right:12px;background:var(--ui);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--shadow),0 6px 12px #0003;overflow:hidden;z-index:4}
+.plank{position:relative;height:52px;display:flex;align-items:center;padding:0 56px 0 16px;font-size:20px;font-weight:800;color:var(--wt);text-shadow:0 1px 0 var(--ink);
+border-bottom:2.5px solid var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px)}
+.plank:before,.plank:after{content:'';position:absolute;top:7px;width:5px;height:5px;border-radius:50%;background:var(--ink)}.plank:before{left:6px}.plank:after{right:6px}
+.x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--shadow);display:grid;place-items:center;
+color:var(--wt);font-weight:800;font-size:18px;text-shadow:0 1px 0 var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px);z-index:2}
+.crop{position:relative;overflow:hidden;flex:none}
+.crop img{position:absolute;display:block}
+.round{border-radius:50%}
+.btn{border:2.5px solid var(--ink);border-radius:14px;background:var(--accent);color:#fff;font-weight:800;text-shadow:0 1px 0 #0003;box-shadow:0 4px 0 var(--accent2),0 6px 0 var(--ink);
+display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.btn.press{transform:translateY(4px);box-shadow:0 0 0 var(--accent2),0 2px 0 var(--ink)}
+.note{position:absolute;font-family:'Segoe Print','Comic Sans MS',cursive;font-size:12.5px;line-height:1.25;color:#fff;background:#3b2a45e6;border:2px dashed #ffe9a8;border-radius:12px;padding:6px 9px;z-index:6}
+.note b{color:#ffe08a;font-family:'Segoe UI',sans-serif;font-weight:900;margin-right:4px}
+.tagline{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#2c1f3aee;color:#ffe9a8;font-weight:800;font-size:12px;text-align:center;padding:7px 10px;letter-spacing:.3px}
+svg.ar{position:absolute;inset:0;z-index:5;pointer-events:none}
+</style></head>
+<body><div class="world" style="filter:blur(2px) brightness(.8)"></div>
+<div style="position:absolute;left:0;right:0;top:0;height:470px;background:repeating-linear-gradient(90deg,#b5574a 0 34px,#a64c40 34px 36px);border-bottom:6px solid #6e3a2f"></div>
+<div style="position:absolute;left:0;right:0;top:118px;height:14px;background:#7a4a34;box-shadow:0 4px 0 #0002"></div>
+<div style="position:absolute;left:28px;top:150px;width:70px;height:70px;background:#bfe0f5;border:6px solid #f3e3d0;border-radius:6px;box-shadow:inset 0 -18px 0 #9bd18a"></div>
+<div style="position:absolute;right:30px;top:150px;width:54px;height:110px;background:repeating-linear-gradient(0deg,#e9c46a 0 6px,#d9a94a 6px 8px);border:3px solid var(--ink);border-radius:8px 8px 4px 4px" title="hay bales"></div>
+<div style="position:absolute;left:0;right:0;top:470px;bottom:0;background:repeating-linear-gradient(170deg,#e8cf8e 0 5px,#d9bb74 5px 7px)"></div>
+<div style="position:absolute;left:160px;top:136px;width:56px;height:56px;border-radius:50%;background:radial-gradient(#ffe7a0,#ffd16600 70%)"></div>
+<svg style="position:absolute;left:96px;top:220px;z-index:2;overflow:visible" width="184" height="250" viewBox="0 0 184 250">
+ <path d="M60 20 h64 l10 -16 M60 20 l-10 -16" stroke="#5b4636" stroke-width="4" fill="none"/>
+ <rect x="22" y="20" width="140" height="200" rx="16" fill="#d9a066" stroke="#5b4636" stroke-width="4"/>
+ <rect x="22" y="20" width="140" height="200" rx="16" fill="url(#pl)" opacity=".35"/>
+ <defs><pattern id="pl" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="2" fill="#5b4636"/></pattern></defs>
+ <circle cx="92" cy="84" r="44" fill="#fff4ee" stroke="#5b4636" stroke-width="4"/>
+ <path d="M92 112 C60 90 64 62 80 62 C88 62 92 70 92 74 C92 70 96 62 104 62 C120 62 124 90 92 112Z" fill="#e98a8a" stroke="#5b4636" stroke-width="3.5"/>
+ <path d="M92 84 L118 56" stroke="#5b4636" stroke-width="4" stroke-linecap="round"/>
+ <rect x="30" y="146" width="124" height="40" rx="10" fill="#7a4a34" stroke="#5b4636" stroke-width="4"/>
+ <text x="92" y="172" text-anchor="middle" font-family="Segoe UI" font-weight="900" font-size="11.5" fill="#ffe9a8">MATCH-O-MATIC</text>
+ <rect x="128" y="-6" width="12" height="30" rx="6" fill="#8e7a8a" stroke="#5b4636" stroke-width="3.5"/>
+ <circle cx="134" cy="-8" r="11" fill="#e98a8a" stroke="#5b4636" stroke-width="3.5"/>
+ <path d="M70 230 q22 22 44 0" fill="#f6e3b8" stroke="#5b4636" stroke-width="4"/>
+</svg>
+<div style="position:absolute;left:10px;top:300px;z-index:3">
+ <div style="width:118px;height:30px;margin:118px 0 0;border-radius:50%;background:#e9c46a;border:3px solid var(--ink);position:absolute"></div>
+ <div class="crop round" style="width:130px;height:130px;border:3px solid var(--ink);position:relative"><img src="../out/m004dir/r/m004dir_r_slime.png" style="width:277.3px;left:-73.7px;top:-0.6px"></div></div>
+<div style="position:absolute;right:10px;top:300px;z-index:3">
+ <div style="width:118px;height:30px;margin:118px 0 0;border-radius:50%;background:#e9c46a;border:3px solid var(--ink);position:absolute"></div>
+ <div class="crop round" style="width:130px;height:130px;border:3px solid var(--ink);position:relative"><img src="../out/m004dir/r/m004dir_r_dragon.png" style="width:277.3px;left:-73.7px;top:-0.6px"></div></div>
+<div style="position:absolute;left:150px;top:520px;width:76px;height:40px;border-radius:50%;background:#a9773f;border:3px solid var(--ink);z-index:3"></div>
+<div style="position:absolute;left:168px;top:478px;width:40px;height:54px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,#9fcdf2);border:3px solid var(--ink);z-index:4"></div>
+<div style="position:absolute;left:186px;top:440px;font-size:22px;color:#e98a8a;z-index:4;text-shadow:0 1px 0 var(--ink)">&#10084;</div>
+<div class="hud"><div class="pill"><i class="coin"></i>2.51M <small>662/s</small></div><div class="pill">&#9733; 14</div><div class="pill r">Day 14:00</div></div>
+<div class="hud hud2"><div class="pill">Lv 12 <span class="xp"><i></i></span></div><div class="pill goals">Goals 2/3</div></div>
+<div class="note" style="left:12px;top:92px;width:175px"><b>1</b>Tap the barn on the ranch: the roof lifts and the camera drops inside.</div>
+<div class="note" style="left:12px;top:575px;width:165px"><b>2</b>Drag two creatures onto the hay pads (or tap two in the field, as now).</div>
+<div class="note" style="right:12px;top:575px;width:170px"><b>3</b>Pull the lever: the machine shakes, hearts puff out of the chimney.</div>
+<div class="note" style="left:90px;top:665px;width:200px"><b>4</b>An egg rolls into the nest. A hint says what it might be: "Frost Drake?"</div>
+<div style="position:absolute;left:12px;bottom:40px;z-index:6" class="btn"><span style="padding:9px 14px;font-size:14px">&#8592; Ranch</span></div>
+<div class="tagline">A &middot; IN THE WORLD: the 3D barn interior (sketch)</div><script>document.documentElement.setAttribute("data-wh","375x812")</script></body></html>

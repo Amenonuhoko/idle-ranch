@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><title>barn_menu</title><style>
+:root{--wood:#c99a6b;--wood2:#bf8f60;--ink:#5b4636;--shadow:#3d2c20;--wt:#fff4ee;--ui:#fff4ee;--card:#fff;--accent:#e98a8a;--accent2:#d06f6f;
+--text:#4d3b4a;--muted:#8e7a8a;--g2:#c4d3a8;--tree:#8db58a;--gold:#ffd166;--gold2:#e9a23b;--lav:#c7b5ee}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:375px;height:812px;overflow:hidden;position:relative;font-family:'Segoe UI','Trebuchet MS',sans-serif;color:var(--text);background:#d6e2bd}
+.world{position:absolute;inset:0;background:url(../out/m004dir/r/m004dir_world_day.png) center/375px 812px}
+.dim{position:absolute;inset:0;background:#2c1f3a55}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:7px;z-index:3}
+.hud2{top:48px}
+.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:#fffffff2;font-weight:800;font-size:14px}
+.pill small{font-size:11px;color:var(--muted)}
+.pill.r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.coin{width:17px;height:17px;border-radius:50%;background:var(--gold);border:2.5px solid var(--gold2);box-shadow:inset 0 0 0 2px #fff6}
+.xp{width:40px;height:7px;border-radius:4px;background:var(--g2);overflow:hidden}.xp i{display:block;width:26%;height:100%;background:var(--accent)}
+.goals{background:var(--accent);color:#fff}
+.panel{position:absolute;left:12px;right:12px;background:var(--ui);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--shadow),0 6px 12px #0003;overflow:hidden;z-index:4}
+.plank{position:relative;height:52px;display:flex;align-items:center;padding:0 56px 0 16px;font-size:20px;font-weight:800;color:var(--wt);text-shadow:0 1px 0 var(--ink);
+border-bottom:2.5px solid var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px)}
+.plank:before,.plank:after{content:'';position:absolute;top:7px;width:5px;height:5px;border-radius:50%;background:var(--ink)}.plank:before{left:6px}.plank:after{right:6px}
+.x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--shadow);display:grid;place-items:center;
+color:var(--wt);font-weight:800;font-size:18px;text-shadow:0 1px 0 var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px);z-index:2}
+.crop{position:relative;overflow:hidden;flex:none}
+.crop img{position:absolute;display:block}
+.round{border-radius:50%}
+.btn{border:2.5px solid var(--ink);border-radius:14px;background:var(--accent);color:#fff;font-weight:800;text-shadow:0 1px 0 #0003;box-shadow:0 4px 0 var(--accent2),0 6px 0 var(--ink);
+display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.btn.press{transform:translateY(4px);box-shadow:0 0 0 var(--accent2),0 2px 0 var(--ink)}
+.note{position:absolute;font-family:'Segoe Print','Comic Sans MS',cursive;font-size:12.5px;line-height:1.25;color:#fff;background:#3b2a45e6;border:2px dashed #ffe9a8;border-radius:12px;padding:6px 9px;z-index:6}
+.note b{color:#ffe08a;font-family:'Segoe UI',sans-serif;font-weight:900;margin-right:4px}
+.tagline{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#2c1f3aee;color:#ffe9a8;font-weight:800;font-size:12px;text-align:center;padding:7px 10px;letter-spacing:.3px}
+svg.ar{position:absolute;inset:0;z-index:5;pointer-events:none}
+</style></head>
+<body><div class="world"></div><div class="dim"></div><div class="hud"><div class="pill"><i class="coin"></i>2.51M <small>662/s</small></div><div class="pill">&#9733; 14</div><div class="pill r">Day 14:00</div></div>
+<div class="hud hud2"><div class="pill">Lv 12 <span class="xp"><i></i></span></div><div class="pill goals">Goals 2/3</div></div>
+<div class="panel" style="top:92px;padding-bottom:16px"><div class="plank">The Barn</div><div class="x">&#10005;</div>
+ <div style="position:relative;height:250px;background:repeating-linear-gradient(90deg,#b5574a 0 34px,#a64c40 34px 36px);border-bottom:5px solid #6e3a2f">
+  <div style="position:absolute;left:0;right:0;bottom:0;height:56px;background:repeating-linear-gradient(170deg,#e8cf8e 0 5px,#d9bb74 5px 7px)"></div>
+  <div style="position:absolute;left:14px;top:22px;text-align:center;color:#fff;font-weight:800;font-size:12px;text-shadow:0 1px 0 var(--ink)">
+   <div class="crop round" style="width:104px;height:104px;border:3px solid var(--ink);box-shadow:0 0 0 4px #e98a8a"><img src="../out/m004dir/r/m004dir_r_slime.png" style="width:221.9px;left:-58.9px;top:-0.5px"></div><div style="margin-top:6px">Moon Slime</div></div>
+  <div style="position:absolute;right:14px;top:22px;text-align:center;color:#fff;font-weight:800;font-size:12px;text-shadow:0 1px 0 var(--ink)">
+   <div class="crop round" style="width:104px;height:104px;border:3px solid var(--ink);box-shadow:0 0 0 4px #e98a8a"><img src="../out/m004dir/r/m004dir_r_dragon.png" style="width:221.9px;left:-58.9px;top:-0.5px"></div><div style="margin-top:6px">Ember Drake</div></div>
+  <div style="position:absolute;left:50%;top:20px;width:90px;margin-left:-45px;text-align:center">
+   <div style="width:70px;height:88px;margin:0 auto;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,#9fcdf2);border:3px solid var(--ink);display:grid;place-items:center;font-size:30px;font-weight:900;color:#5b4636">?</div>
+   <div style="margin-top:6px;background:#fff4ee;border:2px solid var(--ink);border-radius:10px;padding:3px 4px;font-size:11px;font-weight:800">Frost Drake?</div>
+  </div>
+  <div style="position:absolute;left:120px;top:40px;color:#ffd5d5;font-size:18px;text-shadow:0 1px 0 var(--ink)">&#10084;</div>
+  <div style="position:absolute;right:120px;top:52px;color:#ffd5d5;font-size:14px;text-shadow:0 1px 0 var(--ink)">&#10084;</div>
+  <div style="position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:800;font-size:13px;color:var(--ink)">
+   Match <span style="color:#e05a5a;letter-spacing:2px">&#10084;&#10084;&#10084;&#9825;&#9825;</span> &middot; egg in 2 h &middot; 1 in 4 odd colour</div>
+ </div>
+ <div style="padding:10px 12px 0">
+  <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px">TAP TWO TO SEAT THEM</div>
+  <div style="display:flex;gap:2px;justify-content:space-between"><div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.1"><div class="crop round" style="width:50px;height:50px;border:2.5px solid var(--accent);box-shadow:0 0 0 3px #e98a8a66"><img src="../out/m004dir/r/m004dir_r_slime.png" style="width:106.7px;left:-28.3px;top:-0.2px"></div><span>Moon<br><small style="color:var(--muted)">x9</small></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.1"><div class="crop round" style="width:50px;height:50px;border:2.5px solid var(--accent);box-shadow:0 0 0 3px #e98a8a66"><img src="../out/m004dir/r/m004dir_r_dragon.png" style="width:106.7px;left:-28.3px;top:-0.2px"></div><span>Ember<br><small style="color:var(--muted)">x7</small></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.1"><div class="crop round" style="width:50px;height:50px;border:2.5px solid var(--ink)"><img src="../out/m004dir/r/m004dir_r_unicorn.png" style="width:106.7px;left:-28.3px;top:-0.2px"></div><span>Pearl<br><small style="color:var(--muted)">x4</small></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.1"><div class="crop round" style="width:50px;height:50px;border:2.5px solid var(--ink)"><img src="../out/m004dir/r/m004dir_r_phoenix.png" style="width:106.7px;left:-28.3px;top:-0.2px"></div><span>Cinder<br><small style="color:var(--muted)">x2</small></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.1"><div class="crop round" style="width:50px;height:50px;border:2.5px solid var(--ink)"><img src="../out/m004dir/r/m004dir_r_mint_slime.png" style="width:106.7px;left:-28.3px;top:-0.2px"></div><span>Mint<br><small style="color:var(--muted)">x2</small></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;font-size:10.5px;font-weight:700;text-align:center;line-height:1.1"><div class="crop round" style="width:50px;height:50px;border:2.5px solid var(--ink)"><img src="../out/m004dir/r/m004dir_r_rose_slime.png" style="width:106.7px;left:-28.3px;top:-0.2px"></div><span>Rose<br><small style="color:var(--muted)">x1</small></span></div></div>
+  <div class="btn" style="height:58px;margin:16px 0 12px;font-size:19px">Pull the lever!<span style="font-size:11px;font-weight:700;opacity:.9">the machine does a little dance</span></div>
+  <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:700">Nests
+   <span style="width:34px;height:22px;border-radius:50%;background:#a9773f;border:2.5px solid var(--ink)"></span>
+   <span style="width:34px;height:22px;border-radius:50%;background:#e7dccf;border:2.5px dashed #b9a99a"></span>
+   <span style="width:34px;height:22px;border-radius:50%;background:#e7dccf;border:2.5px dashed #b9a99a"></span> 1 free, 2 to unlock</div>
+ </div></div>
+<div class="tagline">B &middot; A JUICIER MENU: the matchmaker machine</div><script>document.documentElement.setAttribute("data-wh","375x812")</script></body></html>

@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><title>page_menu</title><style>
+:root{--wood:#c99a6b;--wood2:#bf8f60;--ink:#5b4636;--shadow:#3d2c20;--wt:#fff4ee;--ui:#fff4ee;--card:#fff;--accent:#e98a8a;--accent2:#d06f6f;
+--text:#4d3b4a;--muted:#8e7a8a;--g2:#c4d3a8;--tree:#8db58a;--gold:#ffd166;--gold2:#e9a23b;--lav:#c7b5ee}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:375px;height:812px;overflow:hidden;position:relative;font-family:'Segoe UI','Trebuchet MS',sans-serif;color:var(--text);background:#d6e2bd}
+.world{position:absolute;inset:0;background:url(../out/m004dir/r/m004dir_world_day.png) center/375px 812px}
+.dim{position:absolute;inset:0;background:#2c1f3a55}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:7px;z-index:3}
+.hud2{top:48px}
+.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:#fffffff2;font-weight:800;font-size:14px}
+.pill small{font-size:11px;color:var(--muted)}
+.pill.r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.coin{width:17px;height:17px;border-radius:50%;background:var(--gold);border:2.5px solid var(--gold2);box-shadow:inset 0 0 0 2px #fff6}
+.xp{width:40px;height:7px;border-radius:4px;background:var(--g2);overflow:hidden}.xp i{display:block;width:26%;height:100%;background:var(--accent)}
+.goals{background:var(--accent);color:#fff}
+.panel{position:absolute;left:12px;right:12px;background:var(--ui);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--shadow),0 6px 12px #0003;overflow:hidden;z-index:4}
+.plank{position:relative;height:52px;display:flex;align-items:center;padding:0 56px 0 16px;font-size:20px;font-weight:800;color:var(--wt);text-shadow:0 1px 0 var(--ink);
+border-bottom:2.5px solid var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px)}
+.plank:before,.plank:after{content:'';position:absolute;top:7px;width:5px;height:5px;border-radius:50%;background:var(--ink)}.plank:before{left:6px}.plank:after{right:6px}
+.x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--shadow);display:grid;place-items:center;
+color:var(--wt);font-weight:800;font-size:18px;text-shadow:0 1px 0 var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px);z-index:2}
+.crop{position:relative;overflow:hidden;flex:none}
+.crop img{position:absolute;display:block}
+.round{border-radius:50%}
+.btn{border:2.5px solid var(--ink);border-radius:14px;background:var(--accent);color:#fff;font-weight:800;text-shadow:0 1px 0 #0003;box-shadow:0 4px 0 var(--accent2),0 6px 0 var(--ink);
+display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.btn.press{transform:translateY(4px);box-shadow:0 0 0 var(--accent2),0 2px 0 var(--ink)}
+.note{position:absolute;font-family:'Segoe Print','Comic Sans MS',cursive;font-size:12.5px;line-height:1.25;color:#fff;background:#3b2a45e6;border:2px dashed #ffe9a8;border-radius:12px;padding:6px 9px;z-index:6}
+.note b{color:#ffe08a;font-family:'Segoe UI',sans-serif;font-weight:900;margin-right:4px}
+.tagline{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#2c1f3aee;color:#ffe9a8;font-weight:800;font-size:12px;text-align:center;padding:7px 10px;letter-spacing:.3px}
+svg.ar{position:absolute;inset:0;z-index:5;pointer-events:none}
+</style></head>
+<body><div class="world"></div><div class="dim"></div>
+<div class="panel" style="top:40px"><div class="plank">Moon Slime</div><div class="x">&#10005;</div>
+ <div style="background:repeating-linear-gradient(0deg,#fffaf2 0 21px,#eadfd2 21px 22px);padding:8px 14px 14px">
+  <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:var(--accent)"><span>&#8249; Book</span><span style="color:var(--muted)">No. 001 &middot; common</span></div>
+  <div style="position:relative;height:250px;display:grid;place-items:center">
+   <div style="position:absolute;bottom:14px;width:210px;height:46px;border-radius:50%;background:#c99a6b;border:3px solid var(--ink);box-shadow:0 5px 0 var(--shadow)"></div>
+   <div style="position:relative;top:-6px"><div class="crop round" style="width:210px;height:210px;border:3px solid var(--ink)"><img src="../out/m004dir/r/m004dir_r_slime.png" style="width:448.0px;left:-119.0px;top:-0.9px"></div></div>
+   <div style="position:absolute;left:0;bottom:-2px;font-size:11px;font-weight:800;color:var(--muted);transform:rotate(-8deg)">&#8634; drag to spin</div>
+   <div style="position:absolute;right:0;top:20px;transform:rotate(8deg);border:2.5px solid #e98a8a;color:#e98a8a;border-radius:8px;padding:2px 6px;font-weight:900;font-size:11px">x9 ON RANCH</div>
+  </div>
+  <div style="display:flex;gap:6px;margin:4px 0 8px">
+   <span style="flex:1;text-align:center;padding:6px;border-radius:10px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;border:2px solid var(--ink)">Lore</span>
+   <span style="flex:1;text-align:center;padding:6px;border-radius:10px;background:#fff;font-weight:800;font-size:13px;border:2px solid var(--ink)">Facts</span>
+   <span style="flex:1;text-align:center;padding:6px;border-radius:10px;background:#fff;font-weight:800;font-size:13px;border:2px solid var(--ink)">Breeding</span></div>
+  <p style="margin:0 0 8px;font-size:13.5px;line-height:22px">Moon Slimes drip off the moon on clear nights and land in whatever bucket you left out. Scholars agree they are not bits of the moon. The slimes disagree, loudly, at 3 a.m.</p>
+  <div style="font-size:12.5px;line-height:1.3;transform:rotate(-1deg);background:#fff7c9;border:2px solid #e9d27a;border-radius:6px;padding:7px 8px 3px;box-shadow:0 2px 0 #d9c26a"><div style="display:flex;gap:7px;margin-bottom:5px"><span style="flex:none;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center">1</span><span>Weighs exactly as much as it feels like weighing.</span></div><div style="display:flex;gap:7px;margin-bottom:5px"><span style="flex:none;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center">2</span><span>The star is not attached. Nobody has asked it to explain.</span></div><div style="display:flex;gap:7px;margin-bottom:5px"><span style="flex:none;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center">3</span><span>Glows brighter when you are sad. Studies are ongoing.</span></div></div>
+  <div style="font-size:11.5px;font-weight:800;color:var(--muted);margin:10px 0 4px">SAID TO BREED WITH</div>
+  <div style="display:flex;gap:5px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--ink);border-radius:20px;padding:2px 8px 2px 2px;font-size:11px;font-weight:700"><div class="crop round" style="width:24px;height:24px;"><img src="../out/m004dir/r/m004dir_r_dragon.png" style="width:51.2px;left:-13.6px;top:-0.1px"></div>Ember Drake</div><div style="display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--ink);border-radius:20px;padding:2px 8px 2px 2px;font-size:11px;font-weight:700"><div class="crop round" style="width:24px;height:24px;"><img src="../out/m004dir/r/m004dir_r_phoenix.png" style="width:51.2px;left:-13.6px;top:-0.1px"></div>Phoenix</div><div style="display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--ink);border-radius:20px;padding:2px 8px 2px 2px;font-size:11px;font-weight:700"><div class="crop round" style="width:24px;height:24px;"><img src="../out/m004dir/r/m004dir_r_unicorn.png" style="width:51.2px;left:-13.6px;top:-0.1px"></div>Unicorn</div></div>
+ </div></div>
+<div class="tagline">B &middot; A JUICIER MENU: journal page, 3D turntable</div><script>document.documentElement.setAttribute("data-wh","375x812")</script></body></html>

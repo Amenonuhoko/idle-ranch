@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>daily_world</title><style>
+:root{--wood:#c99a6b;--wood2:#bf8f60;--ink:#5b4636;--shadow:#3d2c20;--wt:#fff4ee;--ui:#fff4ee;--card:#fff;--accent:#e98a8a;--accent2:#d06f6f;
+--text:#4d3b4a;--muted:#8e7a8a;--g2:#c4d3a8;--tree:#8db58a;--gold:#ffd166;--gold2:#e9a23b;--lav:#c7b5ee}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:375px;height:812px;overflow:hidden;position:relative;font-family:'Segoe UI','Trebuchet MS',sans-serif;color:var(--text);background:#d6e2bd}
+.world{position:absolute;inset:0;background:url(../out/m004dir/r/m004dir_world_day.png) center/375px 812px}
+.dim{position:absolute;inset:0;background:#2c1f3a55}
+.hud{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:7px;z-index:3}
+.hud2{top:48px}
+.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:15px;background:#fffffff2;font-weight:800;font-size:14px}
+.pill small{font-size:11px;color:var(--muted)}
+.pill.r{margin-left:auto;color:var(--muted);font-size:12.5px}
+.coin{width:17px;height:17px;border-radius:50%;background:var(--gold);border:2.5px solid var(--gold2);box-shadow:inset 0 0 0 2px #fff6}
+.xp{width:40px;height:7px;border-radius:4px;background:var(--g2);overflow:hidden}.xp i{display:block;width:26%;height:100%;background:var(--accent)}
+.goals{background:var(--accent);color:#fff}
+.panel{position:absolute;left:12px;right:12px;background:var(--ui);border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--shadow),0 6px 12px #0003;overflow:hidden;z-index:4}
+.plank{position:relative;height:52px;display:flex;align-items:center;padding:0 56px 0 16px;font-size:20px;font-weight:800;color:var(--wt);text-shadow:0 1px 0 var(--ink);
+border-bottom:2.5px solid var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px)}
+.plank:before,.plank:after{content:'';position:absolute;top:7px;width:5px;height:5px;border-radius:50%;background:var(--ink)}.plank:before{left:6px}.plank:after{right:6px}
+.x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--shadow);display:grid;place-items:center;
+color:var(--wt);font-weight:800;font-size:18px;text-shadow:0 1px 0 var(--ink);background:repeating-linear-gradient(180deg,var(--wood) 0 7px,var(--wood2) 7px 9px);z-index:2}
+.crop{position:relative;overflow:hidden;flex:none}
+.crop img{position:absolute;display:block}
+.round{border-radius:50%}
+.btn{border:2.5px solid var(--ink);border-radius:14px;background:var(--accent);color:#fff;font-weight:800;text-shadow:0 1px 0 #0003;box-shadow:0 4px 0 var(--accent2),0 6px 0 var(--ink);
+display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.btn.press{transform:translateY(4px);box-shadow:0 0 0 var(--accent2),0 2px 0 var(--ink)}
+.note{position:absolute;font-family:'Segoe Print','Comic Sans MS',cursive;font-size:12.5px;line-height:1.25;color:#fff;background:#3b2a45e6;border:2px dashed #ffe9a8;border-radius:12px;padding:6px 9px;z-index:6}
+.note b{color:#ffe08a;font-family:'Segoe UI',sans-serif;font-weight:900;margin-right:4px}
+.tagline{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#2c1f3aee;color:#ffe9a8;font-weight:800;font-size:12px;text-align:center;padding:7px 10px;letter-spacing:.3px}
+svg.ar{position:absolute;inset:0;z-index:5;pointer-events:none}
+</style></head>
+<body><div class="world"></div><div class="hud"><div class="pill"><i class="coin"></i>2.51M <small>662/s</small></div><div class="pill">&#9733; 14</div><div class="pill r">Day 08:00</div></div>
+<div class="hud hud2"><div class="pill">Lv 12 <span class="xp"><i></i></span></div><div class="pill goals">Goals 2/3</div></div>
+<svg style="position:absolute;left:120px;top:150px;z-index:4" width="140" height="230" viewBox="0 0 140 230">
+ <path d="M40 70 L62 150 M70 64 L70 150 M100 70 L78 150" stroke="#5b4636" stroke-width="2.5"/>
+ <ellipse cx="38" cy="48" rx="24" ry="30" fill="#e98a8a" stroke="#5b4636" stroke-width="3.5"/><ellipse cx="70" cy="36" rx="26" ry="32" fill="#ffd166" stroke="#5b4636" stroke-width="3.5"/><ellipse cx="102" cy="48" rx="24" ry="30" fill="#c7b5ee" stroke="#5b4636" stroke-width="3.5"/>
+ <ellipse cx="30" cy="38" rx="6" ry="9" fill="#fff8"/><ellipse cx="62" cy="24" rx="6" ry="9" fill="#fff8"/>
+ <rect x="38" y="150" width="64" height="58" rx="6" fill="#fff4ee" stroke="#5b4636" stroke-width="3.5"/><rect x="64" y="150" width="12" height="58" fill="#e98a8a" stroke="#5b4636" stroke-width="3"/>
+ <path d="M70 150 q-22 -20 -24 0 M70 150 q22 -20 24 0" fill="none" stroke="#e98a8a" stroke-width="5"/>
+</svg>
+<div style="position:absolute;left:96px;top:330px;z-index:3;font-size:20px;color:#fff;text-shadow:0 0 6px #ffd166">&#10022; &nbsp; &#10022;<br>&nbsp;&nbsp;&#10022;</div>
+<div style="position:absolute;left:70px;top:540px;width:240px;height:200px;border-radius:50%;background:radial-gradient(#ffd166aa,#ffd16600 65%);z-index:3"></div>
+<i class="coin" style="position:absolute;left:130px;top:600px;width:16px;height:16px;z-index:4"></i><i class="coin" style="position:absolute;left:160px;top:570px;width:14px;height:14px;z-index:4"></i><i class="coin" style="position:absolute;left:196px;top:610px;width:18px;height:18px;z-index:4"></i><i class="coin" style="position:absolute;left:226px;top:580px;width:14px;height:14px;z-index:4"></i><i class="coin" style="position:absolute;left:250px;top:630px;width:16px;height:16px;z-index:4"></i><i class="coin" style="position:absolute;left:110px;top:640px;width:14px;height:14px;z-index:4"></i><i class="coin" style="position:absolute;left:180px;top:650px;width:20px;height:20px;z-index:4"></i><i class="coin" style="position:absolute;left:215px;top:662px;width:14px;height:14px;z-index:4"></i><i class="coin" style="position:absolute;left:150px;top:690px;width:16px;height:16px;z-index:4"></i>
+<div style="position:absolute;left:96px;top:520px;z-index:5;font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 14px #ffd166">+199K</div>
+<svg style="position:absolute;left:262px;top:236px;z-index:4" width="115" height="11" viewBox="0 0 230 22"><path d="M0 2 Q115 14 230 2" fill="none" stroke="#5b4636" stroke-width="2"/><path d="M20 0 l14 0 -7 18Z" fill="#e98a8a" stroke="#5b4636" stroke-width="2.5"/><path d="M50 0 l14 0 -7 18Z" fill="#fff4ee" stroke="#5b4636" stroke-width="2.5"/><path d="M80 0 l14 0 -7 18Z" fill="#fff4ee" stroke="#5b4636" stroke-width="2.5"/><path d="M110 0 l14 0 -7 18Z" fill="#fff4ee" stroke="#5b4636" stroke-width="2.5"/><path d="M140 0 l14 0 -7 18Z" fill="#fff4ee" stroke="#5b4636" stroke-width="2.5"/><path d="M170 0 l14 0 -7 18Z" fill="#fff4ee" stroke="#5b4636" stroke-width="2.5"/><path d="M200 0 l14 0 -7 18Z" fill="#fff4ee" stroke="#5b4636" stroke-width="2.5"/></svg>
+<div class="note" style="left:12px;top:92px;width:190px"><b>1</b>Each morning a gift floats in on balloons and drifts over the ranch.</div>
+<div class="note" style="right:10px;top:300px;width:110px"><b>2</b>Tap it: pop, pop, pop. The box lands.</div>
+<div class="note" style="left:12px;top:676px;width:240px"><b>3</b>Coins rain on the grass and roll to your counter. Streak: one more flag on the barn bunting (7 = big box).</div>
+<div class="tagline">A &middot; IN THE WORLD: balloon gift over the ranch (sketch)</div><script>document.documentElement.setAttribute("data-wh","375x812")</script></body></html>
