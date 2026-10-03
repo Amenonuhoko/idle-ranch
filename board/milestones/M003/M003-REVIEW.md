@@ -26,3 +26,10 @@ Keen 146 h vs light 228 h to L15 (fixed); goals 41% of XP at L15.
 5. MINOR: goals.ts:16 comment says caps sit near L13; most do not.
 6. OK: old saves safe, no NaN or loop; fmt fix correct; bot flower rule correct.
 7. Note to PROPOSALS: by day 30 a casual player holds about 3 days of income with nothing worth buying.
+
+# Fourth pass (22f7105..a674a1f): PASS with notes
+1. Third-pass findings 1-5 fixed; longest goal open after L15 38 h (limit 48); medians 28.5 h or less.
+2. welcome_creatures counts creaturesTotal (buy and hatch); old open welcome goals complete once, harmless. A future sell/retire must not lower `owned` under an open goal. growth 1.4 is dead (max = n0).
+3. MINOR: L20 (610 h) sits 10 h over its 600 h floor; goalShareOfLevel 0.04 or sunflower XP +10% fails it. Fails safe (too fast). Retune to about 0.036 or widen the floor at the next balance touch.
+4. Goals 40% vs crops 37% of XP at L15: largest, but only just.
+5. To PROPOSALS: watch_night cannot finish for players who never open after 20:30 and goals cannot be rerolled; plant_crops is near-free XP and can ask for downgrades.

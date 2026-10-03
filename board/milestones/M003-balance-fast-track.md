@@ -21,4 +21,11 @@ Work packages (run in parallel, separate files):
 Out of scope: Retirement (unbuilt; its legacy formula is noted in PACING.md 3.8), offline efficiency or cap changes, the light/keen tap tuning, moving `advance` out of main.ts, menu wording (M004).
 --- filled in by Lead at archive ---
 Summary (10 lines max):
-Gate:
+- Target B week arc (D044), owner kept it and picked taps coin-only + goals carry the XP (D045).
+- scripts/pacing-test.ts in npm test: 16 rows, casual/light/keen bots that do their goals, under 1.5 s.
+- Casual: L2 first minute, L5 3 h, L10 and first egg 34 h, 12 plots 86 h, sunflower 144 h, L15 192 h, L20 610 h.
+- Goals: XP = 0.0375 of the level need, targets grow per level with caps; no goal open over 48 h after L15.
+- Unlocks spread over the week; eggs 2 h per rarity; producer growth 1.18; bred share 46% at day 30.
+- Egg timers in hours; impossible saved plot goals dropped; goal XP shown with fmt.
+- Four review passes (board/milestones/M003/M003-REVIEW.md); notes and proposals carried to inbox/PROPOSALS.md.
+Gate: PASS, 2026-10-03 (owner kept the pacing on c_20261003200721; review pass 4 PASS with notes)
