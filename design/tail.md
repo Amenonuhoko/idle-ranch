@@ -175,7 +175,7 @@ The ranch is now a 3D scene. The flat path map and the Pixi renderer are retired
 
 ### Model contract for the modeler (project `model-pipeline`)
 
-`public/models/<id>.glb` for drake, unicorn, phoenix, slime, daisy, strawberry, pumpkin, sunflower. +Y up, facing +Z, feet at the origin, flat colours or vertex colours, no textures, uncompressed. Creatures: 1500 triangles or fewer; crops 400 or fewer. Animated nodes named `leg_fl`, `leg_fr`, `leg_bl`, `leg_br` (or `leg_l`, `leg_r` for the phoenix) and `wing_l`, `wing_r`, with pivots at the joints. Optional and animated when present: `tail`, `ear_l`, `ear_r`. `npm test` checks every file in `public/models/` against this contract. The game dresses them in toon shading and an outline itself.
+`public/models/<id>.glb` for drake, unicorn, phoenix, slime, daisy, strawberry, pumpkin, sunflower. +Y up, facing +Z, feet at the origin, flat colours or vertex colours, no textures, uncompressed. Creatures: 1500 triangles or fewer; crops 400 or fewer. Animated nodes named `leg_fl`, `leg_fr`, `leg_bl`, `leg_br` (or `leg_l`, `leg_r` for the phoenix) and `wing_l`, `wing_r`, with pivots at the joints. Optional and animated when present: `tail`, `ear_l`, `ear_r`. `npm test` checks every file in `public/models/` against this contract. The game dresses them in toon shading and an outline itself. Look note from the owner (2026-10-03): the models should be **less Play-Doh looking**: firm silhouettes, a few crisp edges and planes where a form turns, features that read as their own shapes and taper to a real point or edge, and some surface variety instead of one even matte tone; still cute and round in proportion (the full reading is in `HANDOFF-3D.md`, Look).
 
 ### Not built yet (next candidates)
 

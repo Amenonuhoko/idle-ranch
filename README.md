@@ -19,6 +19,7 @@ Add `?hour=22` to the address to preview night.
 - **Shop, Land**: buy plots, then plant a flower or fruit on each. A plot replants itself after every harvest.
 - **Tap a ripe plot** (a gold star floats above it) for an instant harvest worth 25% more; otherwise it harvests itself 10 seconds after ripening.
 - Close the app and come back: offline earnings (up to 12 hours) show in a welcome sheet.
+- **Speaker button** (top left, next to Goals): Settings, with the sound and vibration switches and **Report a bug**. A report is your note plus the app build, device, graphics, ranch state, the errors of this visit and the save; Share hands it to any app on the phone, Copy puts it on the clipboard. There is no server, so nothing is sent unless you send it.
 
 ## Where things are
 
@@ -27,6 +28,7 @@ src/main.ts            wiring: state, input, loop
 src/game/              pure logic (economy.ts, crops.ts, save.ts, format.ts), no DOM
 src/scene/             three.js: world.ts (field, camera, light), creatures.ts, plants.ts, toon.ts, models.ts
 src/ui/                bottom sheets (sheet.ts) and their HTML (views.ts)
+src/bugreport.ts       Settings, Report a bug: the facts attached, the error log of this visit, share or copy
 src/content/           producers.json, crops.json, game.json: all tuning numbers
 public/models/         .glb models from the modeler (optional, placeholders are used when missing)
 design/                design doc sources (build.py renders ../DESIGN.md), mockups, art tokens

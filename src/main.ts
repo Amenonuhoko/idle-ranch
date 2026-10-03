@@ -22,9 +22,11 @@ import { loadModel, loadPlantGeometry } from './scene/models.ts';
 import { createFx } from './scene/fx.ts';
 import { FENCE, POND, TREE } from './scene/env.ts';
 import { captureHook, statsOverlay } from './debug.ts';
+import { setupBugReport, watchErrors } from './bugreport.ts';
 
 // Colours live in design/tokens.json (single source); CSS reads them as variables.
 for (const [k, v] of Object.entries(tokens.colors)) document.documentElement.style.setProperty(`--${k}`, v);
+watchErrors(); // from the first script onward, so a bug report can carry the errors of this visit
 
 const producers = producersJson as Producer[];
 const crops = cropsJson as Crop[];
@@ -78,6 +80,7 @@ async function main() {
   const fxs = () => skillEffects(state, skillDefs); // what the bought skills change right now
   let barn!: ReturnType<typeof setupBarn>; // the breeding barn (breeding-ui.ts)
   let prog!: ReturnType<typeof setupProgress>; // ranch level, goals and celebrations (progress-ui.ts), created once the sheet exists
+  let bugs!: ReturnType<typeof setupBugReport>; // Settings, "Report a bug" (bugreport.ts)
   const ctx: Ctx = {
     state, producers, crops, now: Date.now, mods: () => fxs().mods,
     gate: {
@@ -182,7 +185,7 @@ async function main() {
   const sheet = createSheet(root, (act, d) => {
     if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
     audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
-    if (prog.handle(act, d) || barn.handle(act, d)) return;
+    if (prog.handle(act, d) || barn.handle(act, d) || bugs.handle(act)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
@@ -342,16 +345,19 @@ async function main() {
     return ray.ray.intersectPlane(plane, hitPt) ? { x: hitPt.x, z: hitPt.z } : { x: 0, z: 0 };
   };
 
-  // sound and feel: one button on the main screen opens the two switches (sound is off until the player turns it on)
+  // settings: the speaker button opens the sound and vibration switches (sound is off until the player turns it on) and the bug report
   const soundBtn = document.getElementById('sound')!;
-  const soundView = () => '<h2>Sound and feel</h2>' +
+  const settingsView = () => '<h2>Settings</h2>' +
     '<div class="toggle"><span>Sound<small>' + (audio.sound ? 'On: you should hear a chime when you turn it on. On an iPhone, check the ringer switch is not silent.' : 'Off. Turn it on to hear little sounds.') + '</small></span><button data-act="toggle" data-what="sound" aria-pressed="' + audio.sound + '">' + (audio.sound ? 'On' : 'Off') + '</button></div>' +
     '<div class="toggle"><span>Vibration<small>Little buzzes on rewards, where supported</small></span><button data-act="toggle" data-what="haptics" aria-pressed="' + audio.haptics + '">' + (audio.haptics ? 'On' : 'Off') + '</button></div>' +
-    '<p class="soon">Everything is quiet while the app is in the background.</p>';
+    '<p class="soon">Everything is quiet while the app is in the background.</p>' +
+    '<h3>Help</h3><button class="plotrow" data-act="bug"><b>Report a bug</b><span>Say what went wrong</span></button>' +
+    '<p class="soon">Idle Ranch ' + __APP_VERSION__ + ', built ' + __BUILD_TIME__ + '</p>';
+  bugs = setupBugReport({ state, producers, crops, world, sheet, toast: prog.toast, onBack: () => sheet.open(settingsView) });
   const paintSound = () => soundBtn.classList.toggle('on', audio.sound);
   audio.onChange(paintSound);
   paintSound();
-  soundBtn.addEventListener('click', () => sheet.open(soundView));
+  soundBtn.addEventListener('click', () => sheet.open(settingsView));
 
   // view button: cycles Front, Corner, Top down, Low
   const viewBtn = document.getElementById('view')!;
