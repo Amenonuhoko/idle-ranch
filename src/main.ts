@@ -221,7 +221,7 @@ async function main() {
   });
   document.querySelector('#tabs [data-nav="breed"]')!.addEventListener('click', () => barn.openBarn());
   document.querySelector('#tabs [data-nav="skills"]')!.addEventListener('click', () => prog.openSkills());
-  // edge rails (D026): a tap on either handle opens both; they close after 4 s without a touch on them. Pure CSS transforms, one timer, no per-frame work.
+  // edge rails (D026): a tap on either handle or on empty ground (D039) opens both; they close after 4 s without a touch on them. Pure CSS transforms, one timer, no per-frame work.
   const rails = document.getElementById('tabs')!;
   const handles = rails.querySelectorAll<HTMLButtonElement>('.h');
   let railT = 0;
@@ -342,7 +342,7 @@ async function main() {
     if (!tap) return;
     life.attention = { ...groundPoint(e.clientX, e.clientY), at: performance.now() / 1000 };
     const hit = world.pick(e.clientX, e.clientY, ['plot', 'forSale', 'walker', 'barn', 'tree']);
-    if (!hit) { if (tap === 'double') world.rig.focus(life.attention.x, life.attention.z); return; } // double-tap the grass: zoom in there, again to come back
+    if (!hit) { if (tap === 'double') world.rig.focus(life.attention.x, life.attention.z); else railOpen(true); return; } // tap the grass opens the rails (D039); double-tap zooms in there, again to come back
     if (hit.userData.walker) return tapCreature(hit.userData.walker as Walker);
     if (hit.userData.barn) { world.barnHop(); if (barn.hatchReady()) return; return prog.toast(barn.status()); }
     if (hit.userData.tree) { world.treeHop(); return prog.openSkills(); } // the ranch tree is where skills are bought
