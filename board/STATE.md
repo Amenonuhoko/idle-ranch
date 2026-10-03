@@ -2,12 +2,12 @@
 
 Process version: 0.3.0
 Lead: the Opus session on branch claude/funny-diffie-b86860 (worktree .claude/worktrees/funny-diffie-b86860). Owner 2026-10-03: asked for a handoff to Opus (inbox/HANDOFF-OPUS.md), then "continue here" in this session, and confirmed in chat: "yes opus lead". The Fable session (claude/reverent-curran-22b001, last head 84ac0d5) stands down; one Lead at a time.
-Current milestone: M004 menu review (D043, D046), built and reviewed; waiting on the owner. M003 balance closed (Gate PASS, not pushed).
-Current step: M004 WP1-WP7 done (portraits from 3D, Barn machine, Codex journal + Barnaby lore, Daily gift box, Shop catalogue, Ranch/Plot restyle, review fixes) at 3aae05e; npm test and build green on scratch at 3aae05e; review PASS with notes (board/milestones/M004/M004-REVIEW.md). Before/after card c_20261003212102 on the wall. Renders: design/mockups/out/m004after/ via headless Edge helper scratch/public/m004shot.html (untracked, scratch only; the browser pane went too narrow to screenshot).
-On continue: (1) Read answers on c_20261003212102; fix what the owner names, re-render, re-card. (2) When kept: archive M004, one batch push card (M003 + M004) and chat "push it", then push main (D040). (3) M005 optimisation round. (4) Ask the owner to start a modeler session (inbox/MODELER-BRIEF.md). Parallel agents: commit by path; the Lead switches worktrees only when no agent runs (memory subagent-worktrees-sequential).
-Open questions for Owner: c_20261003212102 (keep each new menu? Barnaby greetings). Pending from the owner: one save code copied on the phone.
+Current milestone: none open. M003 balance and M004 menus closed (Gate PASS), waiting on one batch push.
+Current step: Batch push card (M003 + M004) on the wall; push main only after a wall yes and a chat "push it" (D025, D040).
+On continue: (1) On wall yes + chat "push it": ff main to the branch head, push, poll idle-ranch.vercel.app for a new index-*.js. (2) M005 optimisation round. (3) Ask the owner to start a modeler session (inbox/MODELER-BRIEF.md). Parallel agents: commit by path; the Lead switches worktrees only when no agent runs (memory subagent-worktrees-sequential).
+Open questions for Owner: batch push card (M003 + M004). Pending from the owner: one save code copied on the phone.
 Blocked: Vercel connector 403 (cannot read deployments); the owner must reconnect it.
-Last gated milestone: M003 (balance fast track)
+Last gated milestone: M004 (menu review)
 
 ## Peers (Implementers on their own branches; only the Lead merges into main)
 - 3D session: branch `3d-batch`, worktree `.claude/worktrees/3d-batch`, port 5175. Owns `src/scene/*` visuals. One commit not on main: e017bed (sculpted creature set behind `?sculpt`).

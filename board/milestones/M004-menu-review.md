@@ -38,4 +38,10 @@ Work packages (sequential in the Lead worktree; one Implementer each; Lead rende
 Out of scope: new menus or features, balance numbers (M003), 3D (src/scene).
 --- filled in by Lead at archive ---
 Summary (10 lines max):
-Gate:
+- Owner review round on every menu (c_20261003201229), then one direction round (D046, c_20261003203233) and the lore (c_20261003203745).
+- Creature pictures rendered from the 3D models on the game renderer (src/scene/portraits.ts), cached, SVG fallback.
+- Barn matchmaker machine; Shop catalogue with Barnaby and press buttons; Codex journal with turntable, lore, 3 facts, quip.
+- Daily gift box reveal and 7-day row; Ranch overview and Plot restyled; Plots row and Sunflower picture fixed.
+- Review PASS with notes, five fixes in WP7 (board/milestones/M004/M004-REVIEW.md).
+- Owner kept every menu and Barnaby's lines on c_20261003212102.
+Gate: PASS, 2026-10-03 (owner kept all on c_20261003212102; review PASS with notes)
