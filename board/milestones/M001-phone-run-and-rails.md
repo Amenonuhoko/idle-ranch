@@ -10,7 +10,7 @@ Done criteria (testable):
 Public types introduced (WP0 skeleton): none
 Work packages (one per Implementer):
 - WP1 Context loss: handler, bug-report line, toast, reload view (src/scene/world.ts, src/ui).
-- WP2 Pixel run: adb, Chrome on the Pixel, scratch dev server over USB reverse; file the numbers.
+- WP2 Pixel run: DONE 2026-10-03 (research/phone/pixel9a.md). Context loss recovers by itself on Android, so WP1 is a log and toast, not a fix.
 - WP3 Rails: after the look card.
 Out of scope: src/scene/walker.ts; the 3d-batch branch; raising any model budget; balance.
 --- filled in by Lead at archive ---

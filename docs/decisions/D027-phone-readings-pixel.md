@@ -3,3 +3,4 @@
 - **Why:** Owner picked C on wall card c_20261003155550_idle_ranch_your_three_directio and wrote "use the connected pixel 9 to get a rough estimate of how strong graphics can be". The Lead adds the cheap webglcontextlost log and Reload view recovery inside the phone-run milestone; the owner can veto on that milestone's card.
 - **Supersedes:** The card option A (?bench page) and the March assumption that nobody can read a phone.
 - **Date:** 2026-10-03
+- **Result (2026-10-03):** research/phone/pixel9a.md. The Pixel holds the 30 fps cap at q2 with about 190 calls and 100k tris; context loss recovers on its own. Divide-down for the iPhone X is an unmeasured working guess (one quarter) until the owner reads ?stats on the iPhone.
