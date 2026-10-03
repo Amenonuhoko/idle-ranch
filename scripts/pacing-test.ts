@@ -34,6 +34,9 @@ function simulate(p: Profile) {
   state.t = HOURS[0] * H;
   let play = 0, shown = 1, bredShare = NaN, goals7 = NaN, goals30 = NaN;
   const events = new Map<string, Ev>(), newThings: Ev[] = [], subjects = new Set<string>();
+  // goal life spans for check 6: opened/closed in wall hours, like Ev.h
+  const born = new Map<object, number>(), spans: { tpl: string; target: number; open: number; close: number }[] = [];
+  const wallH = (now: number) => (now - HOURS[0] * H) / H;
   const log = (key: string, now: number, subject?: string) => {
     if (events.has(key)) return;
     const e = { key, h: (now - HOURS[0] * H) / H, play: play / 60 };
@@ -126,7 +129,8 @@ function simulate(p: Profile) {
     state.plots.forEach((pl) => { const c = crops.find((x) => x.id === pl.crop); if (c && isRipe(pl, c, now, e.mods)) { const g = tapHarvest(pl, c, now, e.mods); state.coins += g; state.lifetime += g; recordHarvest(state, c, 1, true); } });
     if (first) claimDaily(state, rate(), dayKey(new Date(now)), e.daily);
     ensureGoals(state, tpls, rate()); chores(now); tickGoals(state, tpls);
-    state.goals.forEach((g, i) => { if (g.done) claimGoal(state, tpls, i, rate(), e.goalReward); });
+    state.goals.forEach((g, i) => { if (g.done) { spans.push({ tpl: g.tpl, target: g.target, open: born.get(g)!, close: wallH(now) }); claimGoal(state, tpls, i, rate(), e.goalReward); } });
+    for (const g of state.goals) if (!born.has(g)) born.set(g, wallH(now));
     if (L >= unlocks.features.skills) for (const id of SKILL_ORDER) while (buySkill(state, skillDefs, id));
     if (L >= unlocks.features.breeding) {
       for (let i = state.eggs.length - 1; i >= 0; i--) { const r = hatch(state, species, i, now); if (r) { log('species ' + r.child, now); if (r.isNew) addXp(state, XP_PER_DISCOVERY); } }
@@ -156,7 +160,8 @@ function simulate(p: Profile) {
       bredShare = bred / rate();
     }
   }
-  return { events, newThings, bredShare, goals7, goals30, endH: (p.days * 24 - HOURS[0]), lvl: lvl() };
+  for (const g of state.goals) spans.push({ tpl: g.tpl, target: g.target, open: born.get(g)!, close: wallH(state.t) });
+  return { spans, events, newThings, bredShare, goals7, goals30, endH: (p.days * 24 - HOURS[0]), lvl: lvl() };
 }
 
 const t0 = performance.now();
@@ -225,6 +230,17 @@ rows.push(['goals claimed casual day 7 / 30', `${casual.goals7} / ${casual.goals
   rows.push(['own_plots offered goal <= cap', String(badGoal.length) + ' levels over', badGoal[0] ?? '', '0', badGoal.length ? 'FAIL' : 'ok']);
   if (bad.length) fails.push(`own_plots template over the plot cap at ${bad.length} levels, first: ${bad[0]}`);
   if (badGoal.length) fails.push(`own_plots offered goal over the plot cap at ${badGoal.length} levels, first: ${badGoal[0]}`);
+}
+// 6. after L15 no goal stays open longer than the limit (casual); hours count from max(opened, L15). Still-open goals count to the run end.
+{
+  const l15 = casual.events.get('level 15')?.h ?? Infinity, lim = inv.maxGoalOpenHoursAfterL15;
+  const after = casual.spans.filter((s) => s.close > l15).map((s) => ({ ...s, hrs: s.close - Math.max(s.open, l15) }));
+  const worst = after.reduce((a, b) => (b.hrs > a.hrs ? b : a), { tpl: '-', target: 0, open: 0, close: 0, hrs: 0 }), ok = worst.hrs <= lim;
+  rows.push(['longest goal open after L15', fmtH(worst.hrs), `${worst.tpl} target ${worst.target}`, `<= ${lim} h`, ok ? 'ok' : 'FAIL']);
+  if (!ok) fails.push(`goal ${worst.tpl} (target ${worst.target}) open ${worst.hrs.toFixed(1)} h after L15, limit ${lim} h`);
+  // info: median open time per goal kind after L15
+  const by = new Map<string, number[]>(); for (const s of after) by.set(s.tpl, [...(by.get(s.tpl) ?? []), s.hrs]);
+  for (const [tpl, hs] of [...by].sort()) { hs.sort((a, b) => a - b); rows.push([`  median open after L15: ${tpl}`, fmtH(hs[hs.length >> 1]), `n=${hs.length}`, '', 'info']); }
 }
 
 const ms = performance.now() - t0;
