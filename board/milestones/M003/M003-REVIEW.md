@@ -10,3 +10,9 @@ Verdict: PASS with notes. pacing-test 14/14 ok in 974 ms; src/scene untouched; n
 8. plant_crops goal counts crop swaps: late it asks to downgrade crops. Carried to a balance follow-up.
 9. Old saves: nothing removed; L9 owners see the phoenix row locked with its count hidden (views.ts:24); L8-9 lose the Barn sheet until L10; 1.18 growth makes the next price jump; impossible saved own_plots goals stay stuck (fixed in WP3).
 10. Rooster income and other goal targets retuned: content JSON, in scope.
+
+# Second pass (diff 91f0fd0..834aa7d): FAIL, one blocker
+1. BLOCKER: the bot has no flower rule (pacing-test.ts:76-91); all-pumpkin plots stall harvest_flower goals, and creature goals grow 1.4x/level against 1.18x prices, so slots sit dead 36-126 h. That, not play time, makes keen (216 h) slower than light (180 h). Fix: flower rule + guard plantBest on -1; criterion 4b keen L15 <= light L15; retune (goalShareOfLevel about 0.08, re-measure).
+2. MAJOR: goal targets grow exponentially after 12 plots stop throughput (about L12): own_creatures 794, harvest_fruit 8867 open at day 45; goals 12% of XP at L15 in sim.ts. Fix: optional `max` per goal template in targetFor (goals.ts:33), about the L13 target; stop own_creatures inflating to 1.4x owned (goals.ts:58).
+3. MINOR: progress-ui.ts:118 prints raw goal XP (1,794 at L20, 14.6M at L50): use fmt.
+4. Note: bot night/fruit/replant rules match the app; plant_crops can still downgrade a crop.
