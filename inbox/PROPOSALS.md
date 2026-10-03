@@ -10,3 +10,4 @@ From the phoenix silhouette card: silhouette B (rising wings, fanned tail) becom
 
 ## From M003 WP4 (Implementer, 2026-10-03)
 - Pacing bot (scripts/pacing-test.ts) cannot progress watch_night (sleepSeconds) or plant_crops once plots hold their best crop, nor harvest_fruit on all-flower plots: all 3 goal slots stall from 5.5 h to 130 h. Teach the bot those goals (Tester) and retune goal XP against it; `node research/balance/sim.ts --allgoals 1` is the what-if. Real players can also get stuck on plant_crops/harvest_fruit (no swap).
+- 2026-10-03 (M003 review): late-game coin sink. By day 30 a casual player holds about 3 days of income (7.8e10) with nothing worth buying. Needs something to spend on (Retirement, villages, decorations).

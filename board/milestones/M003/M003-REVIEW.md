@@ -16,3 +16,13 @@ Verdict: PASS with notes. pacing-test 14/14 ok in 974 ms; src/scene untouched; n
 2. MAJOR: goal targets grow exponentially after 12 plots stop throughput (about L12): own_creatures 794, harvest_fruit 8867 open at day 45; goals 12% of XP at L15 in sim.ts. Fix: optional `max` per goal template in targetFor (goals.ts:33), about the L13 target; stop own_creatures inflating to 1.4x owned (goals.ts:58).
 3. MINOR: progress-ui.ts:118 prints raw goal XP (1,794 at L20, 14.6M at L50): use fmt.
 4. Note: bot night/fruit/replant rules match the app; plant_crops can still downgrade a crop.
+
+# Third pass (diff 834aa7d..545a77a): FAIL, one blocker
+Keen 146 h vs light 228 h to L15 (fixed); goals 41% of XP at L15.
+1. BLOCKER: welcome_creatures max 60 stays open 658-912 h after L15 (late game adds 2-3 creatures a day). Max about 10; add a check: no goal open over 48 h after L15 (casual).
+2. MAJOR: own_creatures = owned + 10 takes a median 82 h after L15. Step about 3-5.
+3. MAJOR: watch_night grows to 1500 s (25 min screen-on at night). Max about 300.
+4. MINOR: tap_harvest max 400 and plant_crops max 100 (17 min of swapping, forces downgrades) too high.
+5. MINOR: goals.ts:16 comment says caps sit near L13; most do not.
+6. OK: old saves safe, no NaN or loop; fmt fix correct; bot flower rule correct.
+7. Note to PROPOSALS: by day 30 a casual player holds about 3 days of income with nothing worth buying.
