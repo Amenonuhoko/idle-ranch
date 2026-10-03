@@ -1,0 +1,6 @@
+# M001 WP1 + WP3 handoff (Implementer)
+Changed: WP1 webglcontextlost/restored listeners in src/bugreport.ts (preventDefault, save, bug-report line, toast, "Reload view" sheet that saves then reloads); WP3 bottom nav replaced by two wooden-sign edge rails (index.html CSS and markup, open/idle logic in src/main.ts after the data-nav wiring, which is untouched).
+Run: npm run dev, open ?demo at 375x812; tap a handle, both rails open, close after 4 s without a touch on them. Context loss: `__ranch.world.canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()` then `.restoreContext()`; Settings, Report a bug, "Errors this visit" shows both lines.
+Verified on scratch: npm test OK (0 tsc errors), npm run build OK; rails vs HUD overlap 0 at 375x812 and 360x780 (rails y 327-485, HUD ends y 120); screenshots in the Lead's scratchpad m001/.
+Unsure: wood tones are new CSS variables in index.html :root (not in tokens.json, which design/ generates); rails stay behind the sheet (z 2 vs 5) rather than hiding; Reload view opens as a sheet because toasts have no buttons; not tried on a real iPhone (safe-area insets untested).
+Not done: aria-current is static on Ranch (as before); no real-device context loss.
