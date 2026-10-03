@@ -1,0 +1,67 @@
+/* The Barn as a matchmaker machine (M004 WP3, D046): red barn wall with two seats and a "?" egg, a straw floor with the match row,
+   portrait chips, a chunky lever, nests. The lever's dance (shake + heart puff) plays once on press; nothing runs per frame. */
+.barn { margin: -12px -14px 0; }
+.barn .pic { display: block; border-radius: 50%; overflow: hidden; border: 2.5px solid var(--wood-ink); background: radial-gradient(circle at 50% 40%, #f6f0cf, #dcd39a); }
+.barn .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.barn .stage { position: relative; display: grid; grid-template-columns: 1fr 92px 1fr; align-items: start; height: 212px; padding: 14px 6px 0;
+  background: repeating-linear-gradient(90deg, #b5574a 0 34px, #a64c40 34px 36px); border-bottom: 5px solid #6e3a2f; }
+.barn .stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: repeating-linear-gradient(170deg, #e8cf8e 0 5px, #d9bb74 5px 7px); }
+.barn .seat { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit;
+  font-size: 12.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 0 var(--wood-ink); }
+.barn .seat .pic { width: 96px; height: 96px; border-width: 3px; box-shadow: 0 0 0 4px #e98a8a; }
+.barn .seat .pic.empty { display: grid; place-items: center; border-style: dashed; box-shadow: none; background: #ffffff2e; font-size: 34px; }
+.barn .mid { position: relative; z-index: 1; text-align: center; }
+.barn .mid::before, .barn .mid::after { content: '\2764'; position: absolute; color: #ffd5d5; text-shadow: 0 1px 0 var(--wood-ink); }
+.barn .mid::before { left: -8px; top: 22px; font-size: 18px; }
+.barn .mid::after { right: -6px; top: 40px; font-size: 14px; }
+.barn .q { width: 64px; height: 82px; margin: 6px auto 0; display: grid; place-items: center; border: 3px solid var(--wood-ink); border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #fff, #9fcdf2); font-size: 30px; font-weight: 900; color: var(--wood-ink); }
+.barn .guess { display: inline-block; margin-top: 6px; padding: 3px 6px; border: 2px solid var(--wood-ink); border-radius: 10px; background: var(--ui); font-size: 11px; font-weight: 800;
+  color: var(--wood-ink); white-space: nowrap; }
+.barn .match { position: absolute; z-index: 1; left: 4px; right: 4px; bottom: 12px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--wood-ink); }
+.barn .match .h { color: #e05a5a; letter-spacing: 1px; }
+
+.barn .pick { padding: 10px 14px 0; }
+.barn .lbl { margin-bottom: 6px; font-size: 12px; font-weight: 800; letter-spacing: .5px; color: var(--muted); }
+.barn .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px 2px; }
+.barn .c { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 3px 0; border: 0; background: none; font: inherit; font-size: 11px;
+  font-weight: 700; line-height: 1.1; color: var(--text); }
+.barn .c .pic { width: 48px; height: 48px; }
+.barn .c.on .pic { border-color: var(--accent); box-shadow: 0 0 0 3px #e98a8a66; }
+.barn .c small { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+
+.barn .lever { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 60px; margin: 14px 0 12px; padding: 6px;
+  border: 2.5px solid var(--wood-ink); border-radius: 14px; background: var(--accent); color: #fff; font: inherit; font-size: 20px; font-weight: 800; text-shadow: 0 1px 0 #0003;
+  box-shadow: 0 4px 0 #d06f6f, 0 6px 0 var(--wood-ink); transition: transform .06s, box-shadow .06s; }
+.barn .lever small { font-size: 11.5px; font-weight: 700; opacity: .9; }
+.barn .lever:active:not(:disabled), .barn .lever.down { transform: translateY(4px); box-shadow: 0 0 0 #d06f6f, 0 2px 0 var(--wood-ink); }
+.barn .lever:disabled { background: var(--g2); color: var(--muted); text-shadow: none; box-shadow: 0 4px 0 #a9b98c, 0 6px 0 var(--wood-ink); }
+
+.barn .nests { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.barn .nest { position: relative; width: 34px; height: 22px; border-radius: 50%; background: #e7dccf; border: 2.5px dashed #b9a99a; }
+.barn .nest.full { background: #a9773f; border: 2.5px solid var(--wood-ink); }
+.barn .nest.full::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 18px; margin-left: -7px; border: 2px solid var(--wood-ink);
+  border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: #f4f8ff; }
+.barn .nest.ready { box-shadow: 0 0 0 3px #ffd166; }
+.barn .nest.locked { opacity: .5; }
+.barn .egg { margin-bottom: 8px; padding: 10px 12px; }
+
+/* the lever's little dance: the egg wobbles, the seats hop, five hearts puff out of the egg */
+.barn .stage.go .q { animation: barn-shake .5s ease-in-out; }
+.barn .stage.go .seat .pic { animation: barn-hop .5s ease-out; }
+.barn .puff { position: absolute; left: 50%; top: 34px; width: 0; font-style: normal; opacity: 0; animation: barn-puff .55s ease-out forwards; pointer-events: none; }
+.barn .puff::before { content: '\2764'; display: block; margin-left: -8px; font-size: 18px; color: #ff8fa3; text-shadow: 0 1px 0 var(--wood-ink); }
+.barn .puff:nth-of-type(1) { --x: -44px; --y: -30px; }
+.barn .puff:nth-of-type(2) { --x: -22px; --y: -54px; animation-delay: .05s; }
+.barn .puff:nth-of-type(3) { --x: 0px; --y: -64px; animation-delay: .1s; }
+.barn .puff:nth-of-type(4) { --x: 22px; --y: -54px; animation-delay: .05s; }
+.barn .puff:nth-of-type(5) { --x: 44px; --y: -30px; }
+@keyframes barn-shake { 20% { transform: rotate(-12deg); } 40% { transform: rotate(11deg); } 60% { transform: rotate(-7deg); } 80% { transform: rotate(4deg); } }
+@keyframes barn-hop { 50% { transform: translateY(-8px); } }
+@keyframes barn-puff { from { opacity: 1; transform: translate(0, 0) scale(.4); } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .barn .stage.go .q, .barn .stage.go .seat .pic { animation: none; }
+  .barn .puff { display: none; }
+  .barn .lever { transition: none; }
+}
