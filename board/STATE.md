@@ -2,10 +2,10 @@
 
 Process version: 0.3.0
 Lead: the "lead loop" session (branch claude/reverent-curran-22b001), since 2026-10-03
-Current milestone: M000 Upgrade audit (not started)
-Current step: structure accepted by the owner (card c_20261003153913). Push is on hold: local main and origin/main have diverged (origin has 6669b2a and 2a4b671, the bug report menu and the sheet fix; local has the unpushed walking merge). A trial merge of both plus this branch is on branch lead/trial-merge (7ea1c90), tests and build green.
-On continue: read the answer on wall card c_20261003154328_idle_ranch_the_push_is_not_doc. A: add this branch's newer commits to lead/trial-merge, re-run npm test and npm run build on the scratch copy, fast-forward main to it, push, check the live site, open M000. B: cherry-pick the structure commits onto origin/main on a new branch and push that to main; leave local main alone. C: push nothing, open M000 locally.
-Open questions for Owner: wall card c_20261003154328_idle_ranch_the_push_is_not_doc (what to push to main)
+Current milestone: M000 Upgrade audit (board/milestones/M000-upgrade-audit.md)
+Current step: 2 RESEARCH. The structure, the walking merge and origin's two commits are merged into main and pushed (owner picked A on card c_20261003154328). Two Researchers (WP1 systems, WP2 phone readiness) are briefed; their text goes to research/audit/.
+On continue: if research/audit/WP1.md or WP2.md is missing, re-brief that Researcher from the milestone file. Then write research/audit/SUMMARY.md and post one batched question card (wall, project idle-ranch).
+Open questions for Owner: none
 Blocked: nothing
 Last gated milestone: none
 

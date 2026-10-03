@@ -21,7 +21,7 @@
 ## Docs out of step
 - `README.md`: the Hosting section still says Cloudflare, not connected (it is Vercel, D006); it says DECISIONS.md is newest first (it is oldest first); the file map misses the newer `src/game` files.
 - `GAMEPLAY.md` status table: row 10 is empty although season visuals are built.
-- `HANDOFF-LEADLOOP.md` says `ai-pathing` is not merged; main has the merge (2fc8ded).
+- `HANDOFF-LEADLOOP.md` says `ai-pathing` is not merged; main has the merge (2fc8ded), pushed 2026-10-03.
 - Fire Chick and Ember Rooster reuse the phoenix portrait in the Book.
 
 ## Tooling
