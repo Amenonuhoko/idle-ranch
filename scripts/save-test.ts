@@ -1,7 +1,7 @@
 // Run by `npm test` (node strips the types). M002 save survival: criteria 1 to 5, against a fake store.
 import assert from 'node:assert/strict';
 import { newState, type Config, type Producer, type State } from '../src/game/economy.ts';
-import { BACKUP_KEY, exportCode, importCode, KEY, load, REPLACED_KEY, save } from '../src/game/save.ts';
+import { BACKUP_KEY, exportCode, importCode, KEY, load, parseSave, REPLACED_KEY, save } from '../src/game/save.ts';
 
 const ps: Producer[] = [{ id: 'a', name: 'A', kind: 'slime', baseCost: 10, baseIncome: 0.2, growth: 1.12, start: 1 }];
 const cfg: Config = { startCoins: 15, offlineCapHours: 12, offlineEfficiency: 1 };
@@ -38,6 +38,7 @@ const brokenStore = { getItem: () => null, setItem: () => { throw new Error('quo
   const got = load(fresh, st2);
   assert.equal(got.coins, 333, 'corrupt main + valid backup returns the backup');
   assert.notEqual(got.coins, fresh().coins);
+  assert.equal(st2.m.get(BACKUP_KEY), bak, 'a corrupt main never overwrites the backup');
 
   const st3 = fakeStore({ [KEY]: '{not json', [BACKUP_KEY]: 'also bad' });
   assert.deepEqual(load(fresh, st3), fresh(), 'both corrupt: fresh game');
@@ -75,6 +76,8 @@ const brokenStore = { getItem: () => null, setItem: () => { throw new Error('quo
     'no prefix': good.slice(4),
     truncated: good.slice(0, Math.floor(good.length / 2)),
     'wrong version': wrongV,
+    'json but not a save: {}': 'IR1:' + Buffer.from('{}').toString('base64'),
+    'json but not a save: {"v":1}': 'IR1:' + Buffer.from('{"v":1}').toString('base64'),
   };
   for (const [name, code] of Object.entries(bad)) {
     const st = fakeStore({ [KEY]: JSON.stringify(stateWith(9)) });
@@ -95,6 +98,34 @@ const brokenStore = { getItem: () => null, setItem: () => { throw new Error('quo
   assert.equal(JSON.parse(st.m.get(KEY)!).coins, 777, 'new save under KEY');
   assert.equal(st.m.get(REPLACED_KEY), oldRaw, 'previous main save kept verbatim under REPLACED_KEY');
   console.log('import: new save under KEY, old raw text under REPLACED_KEY');
+}
+
+// 6. a second import does not destroy the first replaced save
+{
+  const rawR = JSON.stringify(stateWith(801));
+  const st = fakeStore({ [KEY]: rawR });
+  importCode(exportCode(stateWith(802)), fresh, st); // A over R
+  const rawA = st.m.get(KEY)!;
+  importCode(exportCode(stateWith(803)), fresh, st); // B over A
+  assert.equal(st.m.get(KEY) && JSON.parse(st.m.get(KEY)!).coins, 803);
+  assert.equal(st.m.get(REPLACED_KEY), rawA, 'REPLACED_KEY holds the save B replaced');
+  const older = [...st.m].filter(([k]) => k.startsWith(REPLACED_KEY + '-')).map(([, v]) => v);
+  assert.ok(older.includes(rawR), 'the first replaced save survives under REPLACED_KEY-*');
+  console.log('import: second import keeps the first replaced save under REPLACED_KEY-*');
+}
+
+// 7. an own "__proto__" key in a save must not touch the prototype
+{
+  const evil = '{"v":1,"coins":5,"t":1,"__proto__":{"hacked":true}}';
+  const clean = (s: State, what: string) => {
+    assert.equal((s as unknown as { hacked?: unknown }).hacked, undefined, `${what}: hacked leaked`);
+    assert.equal(Object.getPrototypeOf(s), Object.prototype, `${what}: prototype changed`);
+  };
+  clean(parseSave(evil, fresh), 'parseSave');
+  const got = importCode('IR1:' + Buffer.from(evil).toString('base64'), fresh, fakeStore());
+  assert.ok(got, 'import of the proto code should still work');
+  clean(got, 'importCode');
+  console.log('proto: __proto__ key does not change the prototype (parseSave, importCode)');
 }
 
 console.log('save-test OK');
