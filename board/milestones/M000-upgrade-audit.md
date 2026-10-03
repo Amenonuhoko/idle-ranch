@@ -13,4 +13,8 @@ Work packages (one per Researcher):
 Out of scope: any code change; src/scene/walker.ts; the 3d-batch branch; new features.
 --- filled in by Lead at archive ---
 Summary (10 lines max):
-Gate: PASS/FAIL, date
+- 9 of 11 GAMEPLAY systems built; Retirement/villages and weekly challenge missing.
+- Top gaps: iPhone blank screen (no evidence trail, no webglcontextlost handler), game dead-ends near level 15 (estimate), breeding free and unlimited.
+- Candidates A to F in research/audit/SUMMARY.md; owner ordered F, A, B, C, D, E (D030).
+- Owner phone: iPhone 10, Safari (D031). Three further directions recorded as D026 to D029.
+Gate: PASS, 2026-10-03 (research milestone, reports filed, both question cards answered)

@@ -1,0 +1,5 @@
+# D027: Graphics limits come from PC numbers with a safety margin, plus a rough Pixel 9a reading
+- **Decision (amended by D031: the Pixel overestimates an iPhone X, divide before use):** No ?bench page is a requirement. Limits start from the PC numbers (177 draw calls, 100k triangles, 1.4 ms CPU a frame) with a margin, and are checked on the connected Pixel 9a (adb device 55271JEBF12195, authorised) for a rough estimate. The Pixel is Android Chrome, not the owner's iPhone, so it is a proxy only; the iPhone blank screen stays open (WP2 suspects: WebGL context loss, shader compile stall).
+- **Why:** Owner picked C on wall card c_20261003155550_idle_ranch_your_three_directio and wrote "use the connected pixel 9 to get a rough estimate of how strong graphics can be". The Lead adds the cheap webglcontextlost log and Reload view recovery inside the phone-run milestone; the owner can veto on that milestone's card.
+- **Supersedes:** The card option A (?bench page) and the March assumption that nobody can read a phone.
+- **Date:** 2026-10-03

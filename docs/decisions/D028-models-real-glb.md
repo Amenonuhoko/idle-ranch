@@ -1,0 +1,5 @@
+# D028: Dragons and phoenixes are real .glb models through the model pipeline, built concurrently
+- **Decision:** Real .glb through the model pipeline (project model-pipeline, wall project idle-ranch-models). Dragon line (Ember, Frost, Moss Drake) and phoenix line (Cinder, Ash, Fire Chick, Ember Rooster) first, one silhouette pick each on the wall before modelling. The modeler works concurrently with the game milestones, not after them. The modeler is also asked to document the graphical pipeline and keep a written model of the owner's preferences (inbox/MODELER-BRIEF.md). The game keeps loading public/models/<id>.glb with the code-built fallback (D002); the triangle budget is raised only from the Pixel reading (D027).
+- **Why:** Owner picked B and ticked drakes and birds on wall card c_20261003155550_idle_ranch_your_three_directio. Note: "run models concurrently since it takes a while".
+- **Supersedes:** The order in the card (models last) for this track only; code-built rebuild (option A).
+- **Date:** 2026-10-03
