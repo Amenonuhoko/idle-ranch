@@ -368,9 +368,9 @@ async function main() {
   const soundBtn = document.getElementById('sound')!;
   let codeUi: '' | 'show' | 'paste' = '', badCode = false, shownCode = '';
   const saveCodeView = () => demo ? '' : '<h3>Save</h3>' +
-    '<button class="plotrow" data-act="codecopy"><b>Copy save code</b><span>Keep your ranch safe, or move it</span></button>' +
+    '<button class="plotrow" data-act="codecopy"><b>Copy save code</b><span>Keep it safe or move it</span></button>' +
     (codeUi === 'show' ? '<p class="soon">Select all and copy this code:</p><textarea class="bugtext" rows="4" readonly>' + shownCode + '</textarea>' : '') +
-    '<button class="plotrow" data-act="codepaste"><b>Paste save code</b><span>Load a ranch from a code</span></button>' +
+    '<button class="plotrow" data-act="codepaste"><b>Paste save code</b><span>Load a ranch</span></button>' +
     (codeUi === 'paste' ? '<textarea id="codeText" class="bugtext" rows="4" placeholder="IR1:..."></textarea>' + (badCode ? '<p class="soon">That code does not work</p>' : '') + '<button class="collect" data-act="codeload">Load this ranch</button>' : '');
   const saveCodes = (act: string): boolean => {
     if (act === 'codecopy') {

@@ -7,7 +7,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 /** Saved values win; anything the save lacks (a field added in a newer version) comes from the defaults, also inside nested objects. */
 export function mergeDefaults<T>(defaults: T, saved: Record<string, unknown>): T {
   const out: Record<string, unknown> = { ...(defaults as Record<string, unknown>) };
-  for (const k of Object.keys(saved)) out[k] = isObj(saved[k]) && isObj((defaults as Record<string, unknown>)[k]) ? mergeDefaults((defaults as Record<string, unknown>)[k], saved[k] as Record<string, unknown>) : saved[k];
+  for (const k of Object.keys(saved)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') out[k] = isObj(saved[k]) && isObj((defaults as Record<string, unknown>)[k]) ? mergeDefaults((defaults as Record<string, unknown>)[k], saved[k] as Record<string, unknown>) : saved[k];
   return out as T;
 }
 
@@ -55,6 +55,9 @@ export function importCode(code: string, fresh: () => State, store?: Store): Sta
     if (!read(json)) return null;
     const st = store ?? localStorage;
     const old = st.getItem(KEY);
+    // ponytail: these dated keys are never cleaned up; add a cleanup or an undo screen when imports become common
+    const older = st.getItem(REPLACED_KEY);
+    if (older !== null) st.setItem(REPLACED_KEY + '-' + Date.now(), older);
     if (old !== null) st.setItem(REPLACED_KEY, old);
     st.setItem(KEY, json);
     return parseSave(json, fresh);
