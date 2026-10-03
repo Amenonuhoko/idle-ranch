@@ -225,6 +225,7 @@ for (let k = 0; k < 20; k++) assert.notEqual(newGoal([tpls[1], tpls[2]], og, 10,
 og.owned[ps[0].id] = 9;
 const g2 = newGoal([tpls[2]], og, 10, []);
 assert.ok(g2.target > 9);
+assert.equal(newGoal([{ ...tpls[2], step: 3 }], og, 10, []).target, 12); // a met own goal asks `step` more, not n0
 
 // "reach N" goals are skipped once the player is far past them
 const rich = newState(ps, cfg, 0);
