@@ -1,4 +1,6 @@
-# Decisions
+# Decisions (build log, frozen 2026-10-03)
+
+**New decisions do not go here.** Every pick is one file in `docs/decisions/` (D001 to D024 distil this log). This file stays as the history of what was built, verified and measured.
 
 A running log of what was decided while building Idle Ranch, in the order they happened (the 3D pivot is the first section, later sections follow), with the reason. Design intent lives in `DESIGN.md`; this file records what changed and why. Tuning numbers live in `src/content/*.json`.
 

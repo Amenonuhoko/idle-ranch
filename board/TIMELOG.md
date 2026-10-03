@@ -1,0 +1,2 @@
+milestone | started | gated | owner reviewed | wall hours | tokens
+structure (adopt lead loop) | 2026-10-03 | | | |
