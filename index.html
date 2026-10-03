@@ -152,6 +152,12 @@
     .toggle small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
     .toggle button { border: 0; border-radius: 14px; padding: 0 18px; min-height: 44px; font: inherit; font-weight: 800; background: var(--g2); color: var(--text); }
     .toggle button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .bugtext { display: block; width: 100%; min-height: 96px; margin-bottom: 10px; padding: 10px 12px; border: 2px solid var(--g2); border-radius: 14px; background: var(--card); color: var(--text);
+      font: inherit; font-size: 16px; resize: vertical; }
+    .bugtext:focus { outline: none; border-color: var(--accent); }
+    .attached { margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .attached summary { font-weight: 700; padding: 6px 0; min-height: 32px; }
+    .attached pre { margin: 6px 0 0; padding: 10px; max-height: 180px; overflow: auto; background: var(--card); border-radius: 12px; font: 11px/1.4 monospace; white-space: pre-wrap; word-break: break-word; }
     .confetti { position: absolute; z-index: 9; width: 0; height: 0; pointer-events: none; }
     .confetti i { position: absolute; width: 9px; height: 14px; border-radius: 2px; opacity: 0; animation: conf 1.5s ease-out forwards; }
     @keyframes conf { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 140px)) rotate(var(--r)); opacity: 0; } }
@@ -165,7 +171,7 @@
       <div class="pill"><svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.4 4.2 1.8 5.6 8 0 4.8-5.6 8-4.2 1.8-9-2.4-2.6-3Z" fill="#f2a65a"/></svg><span id="rep">0</span></div>
       <div class="pill muted" id="clock">Day</div>
     </div>
-    <div id="hud2"><button id="lvl" class="pill2" aria-label="Ranch level"><b id="lvlNum">Lv 1</b><span class="xpbar"><i id="xpFill"></i></span></button><button id="goalsChip" class="pill2" aria-label="Ranch goals">Goals <b id="goalsN">0/3</b></button><button id="sound" aria-label="Sound and vibration" title="Sound and vibration"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
+    <div id="hud2"><button id="lvl" class="pill2" aria-label="Ranch level"><b id="lvlNum">Lv 1</b><span class="xpbar"><i id="xpFill"></i></span></button><button id="goalsChip" class="pill2" aria-label="Ranch goals">Goals <b id="goalsN">0/3</b></button><button id="sound" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
     <button id="view" aria-label="Change camera view" title="Change view"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
     <div id="toast"></div>
     <nav id="tabs" aria-label="Main">

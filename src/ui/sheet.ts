@@ -9,6 +9,26 @@ export interface Sheet {
   welcome(gain: number, awayMs: number): void;
 }
 
+/** Turns the children of `cur` into those of `next` while keeping every node that has the same tag in the same place, so only the text
+ *  and attributes that changed are written. A redraw then never replays the panel's slide-up, never loses the scroll position, and never
+ *  replaces the button under a finger mid-press (which lost the press). */
+function patch(cur: Node, next: Node) {
+  const have = cur.childNodes, want = Array.from(next.childNodes);
+  want.forEach((n, i) => {
+    const o = have[i];
+    if (!o) cur.appendChild(n);
+    else if (o.nodeName !== n.nodeName) cur.replaceChild(n, o);
+    else if (!(o instanceof Element)) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; }
+    else {
+      const e = n as Element;
+      for (const a of Array.from(o.attributes)) if (!e.hasAttribute(a.name)) o.removeAttribute(a.name);
+      for (const a of Array.from(e.attributes)) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+      patch(o, n);
+    }
+  });
+  while (have.length > want.length) cur.lastChild!.remove();
+}
+
 /** One bottom sheet over the game. Buttons carry data-act (plus any data-*), delegated to `onAct`; data-close dismisses. */
 export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStringMap) => void): Sheet {
   const el = document.createElement('div');
@@ -16,18 +36,18 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
   el.hidden = true;
   root.appendChild(el);
   let render: (() => string) | null = null;
-  let last = ''; // only touch the DOM when the markup changed, so a press is never swallowed by a re-render
+  let last = ''; // the markup on screen; a redraw that would change nothing touches nothing
 
   const close = () => { render = null; last = ''; el.hidden = true; el.innerHTML = ''; };
-  const draw = (keepScroll: boolean) => {
+  /** Opening builds the sheet new (it slides up, scrolled to the top). A redraw of the open sheet (four times a second while the game runs)
+   *  patches the panel in place: rebuilding it made a growing plot's sheet, whose percentage changes nearly every redraw, keep jumping. */
+  const draw = (fresh: boolean) => {
     if (!render) return;
-    const html = `<div class="backdrop" data-close></div><div class="panel"><div class="grab"></div>${render()}</div>`;
-    if (html !== last) {
-      const top = el.querySelector('.panel')?.scrollTop ?? 0; // a redraw must not throw the reader back to the top
-      el.innerHTML = html; last = html;
-      const p = el.querySelector('.panel');
-      if (p && keepScroll) p.scrollTop = top;
-    }
+    const html = '<div class="grab"></div>' + render();
+    const panel = el.querySelector('.panel');
+    if (fresh || !panel) el.innerHTML = '<div class="backdrop" data-close></div><div class="panel">' + html + '</div>';
+    else if (html !== last) { const t = document.createElement('div'); t.innerHTML = html; patch(panel, t); }
+    last = html;
     el.hidden = false;
   };
   el.addEventListener('click', (e) => {
@@ -38,8 +58,8 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
   });
 
   return {
-    open(r) { render = r; last = ''; draw(false); },
-    refresh() { draw(true); },
+    open(r) { render = r; draw(true); },
+    refresh() { draw(false); },
     close,
     isOpen: () => !el.hidden,
     welcome(gain, awayMs) {
