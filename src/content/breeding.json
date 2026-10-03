@@ -1,5 +1,5 @@
 {
-  "eggSecondsPerRarity": 60,
+  "eggSecondsPerRarity": 7200,
   "variantChance": 0.25,
   "recipes": [
     {

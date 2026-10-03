@@ -1,5 +1,6 @@
 // Creature Book: which species the player has met. Pure logic.
 import type { State } from './economy.ts';
+import levels from '../content/levels.json' with { type: 'json' };
 
 export interface Species {
   id: string;
@@ -13,7 +14,7 @@ export interface Species {
   palette?: Record<string, string>; // optional recolour for the 3D model
 }
 
-export const XP_PER_DISCOVERY = 25;
+export const XP_PER_DISCOVERY = levels.xp.discovery;
 
 export const isDiscovered = (s: State, id: string) => id in s.discovered;
 

@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "tsc --noEmit && node scripts/economy-test.ts && node scripts/save-test.ts && node scripts/check-models.ts && node scripts/walk-sim.ts 5 --plots 11 --count 16 --grow --strict"
+    "test": "tsc --noEmit && node scripts/economy-test.ts && node scripts/save-test.ts && node scripts/pacing-test.ts && node scripts/check-models.ts && node scripts/walk-sim.ts 5 --plots 11 --count 16 --grow --strict"
   },
   "devDependencies": {
     "@types/three": "^0.186.0",

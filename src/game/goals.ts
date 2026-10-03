@@ -47,8 +47,10 @@ function rng(seed: number) {
 export function newGoal(tpls: GoalTpl[], s: State, income: number, avoid: string[]): Goal {
   const level = levelOf(s.xp).level;
   // skip "reach N" goals the player has long outgrown (own 2 plots when they own 6)
-  const ok = tpls.filter((t) => (t.minLevel ?? 1) <= level && !avoid.includes(t.id) && !(t.kind === 'level' && targetFor(t, level) < statValue(s, t.stat) * 0.5));
-  const pool = ok.length ? ok : tpls;
+  // a met plot goal is not offered: inflating it could ask for more plots than the level allows (the cap is not known here)
+  const metPlots = (t: GoalTpl) => t.stat === 'plots' && targetFor(t, level) <= statValue(s, t.stat);
+  const ok = tpls.filter((t) => (t.minLevel ?? 1) <= level && !avoid.includes(t.id) && !metPlots(t) && !(t.kind === 'level' && targetFor(t, level) < statValue(s, t.stat) * 0.5));
+  const pool = ok.length ? ok : tpls.filter((t) => !metPlots(t));
   const t = pool[Math.floor(rng(++s.goalSeq)() * pool.length)];
   const now = statValue(s, t.stat);
   let target = targetFor(t, level);

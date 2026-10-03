@@ -212,11 +212,13 @@ assert.equal(gs.xp, xpBefore + 10);
 assert.equal(gs.goals.length, 3);
 assert.equal(gs.goals[hg].done, false); // a fresh goal took its place
 assert.notEqual(gs.goals[hg].tpl, 'harvest_any'); // and it is a different one
-// an "own N" goal never starts already satisfied
+// an "own N" goal never starts already satisfied; a met plot goal is not offered at all (it could ask past the plot cap)
 const og = newState(ps, cfg, 0);
 og.plots = [{ crop: null, plantedAt: 0 }, { crop: null, plantedAt: 0 }, { crop: null, plantedAt: 0 }];
-const g2 = newGoal([tpls[1]], og, 10, []);
-assert.ok(g2.target > 3);
+for (let k = 0; k < 20; k++) assert.notEqual(newGoal([tpls[1], tpls[2]], og, 10, []).tpl, 'own_plots');
+og.owned[ps[0].id] = 9;
+const g2 = newGoal([tpls[2]], og, 10, []);
+assert.ok(g2.target > 9);
 
 // "reach N" goals are skipped once the player is far past them
 const rich = newState(ps, cfg, 0);

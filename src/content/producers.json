@@ -5,7 +5,7 @@
     "kind": "slime",
     "baseCost": 10,
     "baseIncome": 0.2,
-    "growth": 1.12,
+    "growth": 1.18,
     "start": 1
   },
   {
@@ -14,7 +14,7 @@
     "kind": "dragon",
     "baseCost": 110,
     "baseIncome": 2,
-    "growth": 1.12
+    "growth": 1.18
   },
   {
     "id": "unicorn",
@@ -22,7 +22,7 @@
     "kind": "unicorn",
     "baseCost": 1200,
     "baseIncome": 22,
-    "growth": 1.12
+    "growth": 1.18
   },
   {
     "id": "phoenix",
@@ -30,7 +30,7 @@
     "kind": "phoenix",
     "baseCost": 13000,
     "baseIncome": 240,
-    "growth": 1.12
+    "growth": 1.18
   },
   {
     "id": "frost_drake",
@@ -38,7 +38,7 @@
     "kind": "frost_drake",
     "baseCost": 1000000,
     "baseIncome": 4,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -47,7 +47,7 @@
     "kind": "moss_drake",
     "baseCost": 1000000,
     "baseIncome": 3,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -56,7 +56,7 @@
     "kind": "sun_unicorn",
     "baseCost": 1000000,
     "baseIncome": 40,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -65,7 +65,7 @@
     "kind": "ash_phoenix",
     "baseCost": 1000000,
     "baseIncome": 450,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -74,7 +74,7 @@
     "kind": "mint_slime",
     "baseCost": 1000000,
     "baseIncome": 0.5,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -83,7 +83,7 @@
     "kind": "rose_slime",
     "baseCost": 1000000,
     "baseIncome": 1,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -92,7 +92,7 @@
     "kind": "fire_chick",
     "baseCost": 1000000,
     "baseIncome": 80,
-    "growth": 1.12,
+    "growth": 1.18,
     "bred": true
   },
   {
@@ -100,8 +100,8 @@
     "name": "Ember Rooster",
     "kind": "ember_rooster",
     "baseCost": 1000000,
-    "baseIncome": 700,
-    "growth": 1.12,
+    "baseIncome": 450,
+    "growth": 1.18,
     "bred": true
   }
 ]

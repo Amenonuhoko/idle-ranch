@@ -1,9 +1,10 @@
 // Achievements and stickers: milestone badges earned quietly. Pure logic, data in src/content/achievements.json.
 import type { State } from './economy.ts';
 import { statValue } from './goals.ts';
+import levels from '../content/levels.json' with { type: 'json' };
 
 export interface Achievement { id: string; name: string; desc: string; stat: string; atLeast: number; icon: string }
-export const XP_PER_STICKER = 25;
+export const XP_PER_STICKER = levels.xp.sticker;
 
 /** Value of a stat for achievements: the goal stats plus a few that only make sense here. */
 export function achievementStat(s: State, stat: string, speciesTotal: number): number {
