@@ -3,9 +3,9 @@
 Process version: 0.3.0
 Lead: the "lead loop" session (branch claude/reverent-curran-22b001), since 2026-10-03
 Current milestone: M000 Upgrade audit (board/milestones/M000-upgrade-audit.md)
-Current step: 2 RESEARCH. The structure, the walking merge and origin's two commits are merged into main and pushed (owner picked A on card c_20261003154328). Two Researchers (WP1 systems, WP2 phone readiness) are briefed; their text goes to research/audit/.
-On continue: if research/audit/WP1.md or WP2.md is missing, re-brief that Researcher from the milestone file. Then write research/audit/SUMMARY.md and post one batched question card (wall, project idle-ranch).
-Open questions for Owner: none
+Current step: 3 DECIDE. Research is filed (research/audit/WP1.md, WP2.md, SUMMARY.md). Waiting for the owner on the march-order card.
+On continue: read the answers on wall card c_20261003155052_idle_ranch_audit_done_set_the. Record them as D026 (march order) and D027 (iPhone blank-screen facts), write the order into The march below, refresh KNOWN_ISSUES.md from research/audit/SUMMARY.md, archive M000 (summary, TIMELOG, one wall feedback item), then open M001 with its own decision round. Local commits since a9bb67a are not pushed (D025: ask first).
+Open questions for Owner: wall card c_20261003155052_idle_ranch_audit_done_set_the (order of the next milestones; two iPhone questions)
 Blocked: nothing
 Last gated milestone: none
 
