@@ -102,7 +102,7 @@ export function setupBugReport(d: BugDeps) {
   d.world.canvas.addEventListener('webglcontextrestored', () => {
     note('webgl context restored');
     d.toast('View restored');
-    if (lossSheet && sheet.isOpen()) sheet.close(); // ponytail: closes whatever sheet is open, fine for a few seconds after a loss
+    if (lossSheet && document.querySelector('#sheet [data-act="reloadview"]')) sheet.close(); // only the context-loss view; a sheet the player opened since stays
     lossSheet = false;
   });
   const typed = () => (document.getElementById('bugText') as HTMLTextAreaElement | null)?.value.trim() ?? '';

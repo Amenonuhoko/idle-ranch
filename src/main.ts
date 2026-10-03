@@ -6,7 +6,7 @@ import config from './content/game.json';
 import { buy, maxAffordable, newState, offlineGain, totalIncome, type Producer, type State } from './game/economy.ts';
 import { autoHarvest, buyPlot, cropOf, isRipe, MAX_PLOTS, plant, plotsRate, progress, tapHarvest, type Crop } from './game/crops.ts';
 import { fmt, fmtRate } from './game/format.ts';
-import { load, save as saveGame } from './game/save.ts';
+import { exportCode, importCode, load, save as saveGame } from './game/save.ts';
 import { createSheet } from './ui/sheet.ts';
 import { setupProgress, unlocks, species, breedCfg, skillDefs } from './progress-ui.ts';
 import { skillEffects, totalRanks, treeStage } from './game/skills.ts';
@@ -75,7 +75,13 @@ async function main() {
   const host = document.getElementById('stage')!;
   if (params.has('gallery')) return (await import('./gallery.ts')).gallery(host);
   const state: State = demo ? demoState(Date.now()) : load(() => newState(producers, config, Date.now()));
-  const save = demo ? () => {} : saveGame;
+  // importing: a loaded save code is on disk and the page is about to reload; the pagehide save must not overwrite it with the old ranch
+  let importing = false, warned = false;
+  const save = (s: State) => {
+    if (demo || importing) return;
+    if (!saveGame(s) && !warned) { warned = true; prog.toast('Could not save. Copy a save code in Settings to keep your ranch.'); }
+  };
+  if (!demo) try { void navigator.storage?.persist?.().catch(() => {}); } catch { /* no persistent storage here */ }
   const live = { ...config, offlineEfficiency: 1 }; // while playing, harvests pay in full
   const fxs = () => skillEffects(state, skillDefs); // what the bought skills change right now
   let barn!: ReturnType<typeof setupBarn>; // the breeding barn (breeding-ui.ts)
@@ -185,7 +191,7 @@ async function main() {
   const sheet = createSheet(root, (act, d) => {
     if (act === 'toggle') { if (d.what === 'sound') audio.setSound(!audio.sound); else audio.setHaptics(!audio.haptics); sheet.refresh(); return; }
     audio.sfx(act === 'plant' ? 'plant' : act === 'buy' || act === 'plot' || act === 'skill' ? 'buy' : 'click');
-    if (prog.handle(act, d) || barn.handle(act, d) || bugs.handle(act)) return;
+    if (prog.handle(act, d) || barn.handle(act, d) || bugs.handle(act) || saveCodes(act)) return;
     if (act === 'tab') { shopTab = d.tab!; sheet.refresh(); return; }
     if (act === 'buy') {
       const p = producers.find((x) => x.id === d.id)!;
@@ -360,17 +366,37 @@ async function main() {
 
   // settings: the speaker button opens the sound and vibration switches (sound is off until the player turns it on) and the bug report
   const soundBtn = document.getElementById('sound')!;
+  let codeUi: '' | 'show' | 'paste' = '', badCode = false, shownCode = '';
+  const saveCodeView = () => demo ? '' : '<h3>Save</h3>' +
+    '<button class="plotrow" data-act="codecopy"><b>Copy save code</b><span>Keep your ranch safe, or move it</span></button>' +
+    (codeUi === 'show' ? '<p class="soon">Select all and copy this code:</p><textarea class="bugtext" rows="4" readonly>' + shownCode + '</textarea>' : '') +
+    '<button class="plotrow" data-act="codepaste"><b>Paste save code</b><span>Load a ranch from a code</span></button>' +
+    (codeUi === 'paste' ? '<textarea id="codeText" class="bugtext" rows="4" placeholder="IR1:..."></textarea>' + (badCode ? '<p class="soon">That code does not work</p>' : '') + '<button class="collect" data-act="codeload">Load this ranch</button>' : '');
+  const saveCodes = (act: string): boolean => {
+    if (act === 'codecopy') {
+      const code = exportCode(state);
+      (navigator.clipboard?.writeText(code) ?? Promise.reject()).then(() => prog.toast('Save code copied'), () => { codeUi = 'show'; shownCode = code; sheet.refresh(); });
+    } else if (act === 'codepaste') { codeUi = 'paste'; badCode = false; sheet.refresh(); }
+    else if (act === 'codeload') {
+      const text = (document.getElementById('codeText') as HTMLTextAreaElement | null)?.value ?? '';
+      if (importCode(text, () => newState(producers, config, Date.now()))) { importing = true; location.reload(); }
+      else { badCode = true; sheet.refresh(); }
+    } else return false;
+    return true;
+  };
+  const openSettings = () => { codeUi = ''; badCode = false; shownCode = ''; sheet.open(settingsView); };
   const settingsView = () => '<h2>Settings</h2>' +
     '<div class="toggle"><span>Sound<small>' + (audio.sound ? 'On: you should hear a chime when you turn it on. On an iPhone, check the ringer switch is not silent.' : 'Off. Turn it on to hear little sounds.') + '</small></span><button data-act="toggle" data-what="sound" aria-pressed="' + audio.sound + '">' + (audio.sound ? 'On' : 'Off') + '</button></div>' +
     '<div class="toggle"><span>Vibration<small>Little buzzes on rewards, where supported</small></span><button data-act="toggle" data-what="haptics" aria-pressed="' + audio.haptics + '">' + (audio.haptics ? 'On' : 'Off') + '</button></div>' +
     '<p class="soon">Everything is quiet while the app is in the background.</p>' +
+    saveCodeView() +
     '<h3>Help</h3><button class="plotrow" data-act="bug"><b>Report a bug</b><span>Say what went wrong</span></button>' +
     '<p class="soon">Idle Ranch ' + __APP_VERSION__ + ', built ' + __BUILD_TIME__ + '</p>';
-  bugs = setupBugReport({ state, producers, crops, world, sheet, toast: prog.toast, save: () => save(state), onBack: () => sheet.open(settingsView) });
+  bugs = setupBugReport({ state, producers, crops, world, sheet, toast: prog.toast, save: () => save(state), onBack: openSettings });
   const paintSound = () => soundBtn.classList.toggle('on', audio.sound);
   audio.onChange(paintSound);
   paintSound();
-  soundBtn.addEventListener('click', () => sheet.open(settingsView));
+  soundBtn.addEventListener('click', openSettings);
 
   // view button: cycles Front, Corner, Top down, Low
   const viewBtn = document.getElementById('view')!;
