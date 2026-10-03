@@ -3,9 +3,9 @@
 Process version: 0.3.0
 Lead: the Opus session on branch claude/funny-diffie-b86860 (worktree .claude/worktrees/funny-diffie-b86860). Owner 2026-10-03: asked for a handoff to Opus (inbox/HANDOFF-OPUS.md), then "continue here" in this session, and confirmed in chat: "yes opus lead". The Fable session (claude/reverent-curran-22b001, last head 84ac0d5) stands down; one Lead at a time.
 Current milestone: M003 balance fast track (D044, board/milestones/M003-balance-fast-track.md): target B week arc, pacing check in npm test. Then M004 menu review (D043).
-Current step: M003 opened; WP1 Tester (pacing-test) and WP2 Implementer (retune content) dispatched in parallel. D042 Ranch sign built (8a4422f), not reviewed; Plots row reads "12 of 9 owned" (plotCap is the level cap), fix inside M004.
+Current step: M003 built: WP1 pacing check db061af, WP2 retune 6600f1b, WP3 review fixes 91f0fd0 (egg timers in hours, impossible saved plot goals dropped). Review PASS with notes (board/milestones/M003/M003-REVIEW.md). Tests (pacing 14/14) and build green on scratch at 91f0fd0. Card c_20261003200721 on the wall: keep the pacing, and a pick on whether taps speed up levels. D042 Plots row bug still open for M004.
 On continue: (1) Finish M003: merge WP1 and WP2, Reviewer, scratch tests and build, one wall card with the timeline, push card at archive (wall yes plus chat "push it"). (2) M004 menu review: render every sheet at 375 x 812 on scratch (?demo pops a Daily gift first: close it), one wall round with a comment box per menu, then fixes; fold in the D042 Plots fix and its review. (3) M005 optimisation round. (4) Ask the owner to start a modeler session (inbox/MODELER-BRIEF.md).
-Open questions for Owner: none on the wall. Pending from the owner: the iPhone X run, one save code copied on the phone.
+Open questions for Owner: c_20261003200721 (keep the week pacing? taps and XP A/B/C). Pending from the owner: one save code copied on the phone.
 Blocked: Vercel connector 403 (cannot read deployments); the owner must reconnect it.
 Last gated milestone: M001 (and M002)
 
