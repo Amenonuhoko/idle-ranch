@@ -3,8 +3,8 @@
 Process version: 0.3.0
 Lead: the "lead loop" session (this fork, branch claude/vibrant-northcutt-0c5e4c), since 2026-10-03
 Current milestone: M001 (A iPhone blank screen evidence and recovery + side rails). Not started: it needs its own decision round (rail mockups, Pixel run plan).
-Current step: 3 DECIDE for M001. M000 archived (gate PASS 2026-10-03). Owner picks recorded as D026 to D031.
-On continue: (1) write board/milestones/M001-phone-run-and-rails.md; (2) post the rail mockup card (wall-design-mockups skill, 3 looks, "make the rails pretty"); (3) post silhouette cards for the dragon line and the phoenix line (3 each); (4) hand inbox/MODELER-BRIEF.md to the modeler (model-pipeline project has no running session; ask the owner to start one or post it on the wall general channel); (5) read the Pixel 9a over adb (adb at %LOCALAPPDATA%\Android\Sdk\platform-tools, device 55271JEBF12195) for a rough estimate, divide for the iPhone X (D031). Local commits since a9bb67a are not pushed (D025: ask first, fetch and compare with origin before any push card).
+Current step: 3 DECIDE for M001 (milestone file written: board/milestones/M001-phone-run-and-rails.md). Rail look card next.
+On continue: (1) done; (2) post the rail mockup card (wall-design-mockups skill, 3 looks, "make the rails pretty"); (3) post silhouette cards for the dragon line and the phoenix line (3 each); (4) hand inbox/MODELER-BRIEF.md to the modeler (model-pipeline project has no running session; ask the owner to start one or post it on the wall general channel); (5) read the Pixel 9a over adb (adb at %LOCALAPPDATA%\Android\Sdk\platform-tools, device 55271JEBF12195) for a rough estimate, divide for the iPhone X (D031). Local commits since a9bb67a are not pushed (D025: ask first, fetch and compare with origin before any push card).
 Open questions for Owner: none pending. Next cards to post: rails look, dragon silhouettes, phoenix silhouettes.
 Blocked: nothing
 Last gated milestone: M000
