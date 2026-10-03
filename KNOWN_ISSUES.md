@@ -1,7 +1,6 @@
 # Known issues (open debt; audits start here)
 
 ## Bugs
-- **iPhone: part of the screen went blank after the first planting.** Owner's phone test. Not reproduced in the phone-sized preview. Suspect: the WebGL canvas losing its context on iOS. Owner phone: iPhone 10 (iPhone X), Safari, what stayed visible unknown (D031). No `webglcontextlost` handler (M001 adds log, toast, Reload view). Other suspects: first-planting shader compile stall, quality-ladder recompile.
 - **Crowd clipping.** On a crowded farm a creature sent to the barn can stand partly inside another for a few seconds (D020).
 - **Storybook drake (option B) tail** dips about 10 cm under the ground when it yawns. Fix if that option is picked.
 - **Import then a blocked reload.** After a save code loads, saving is paused until the page reloads; if the reload is blocked or slow, later play is not saved and no message shows. The imported ranch is safe; a reload fixes it (M002 review note 2).
@@ -19,6 +18,7 @@
 - Save: two tabs can overwrite each other; saved fields are not type-checked.
 
 ## Not measured or not verified
+- iPhone X: the owner's run of 2026-10-03 passed (no blank screen), but no ?stats frame numbers were taken; the blank screen was never reproduced, so it may come back under load.
 - Frame rate and memory on a real phone after the 3D batch (owner rated smoothness 4 of 5 before it). A Pixel 9a is connected over adb (D027) but is much stronger than the owner's iPhone X (D031).
 - Sounds by ear on the phone; the haptic tick on the camera button.
 - A real Blender export through `npm test` and `?shot=corner-day`.

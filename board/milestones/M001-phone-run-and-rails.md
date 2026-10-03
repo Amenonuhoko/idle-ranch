@@ -16,4 +16,9 @@ Work packages (one per Implementer):
 Out of scope: src/scene/walker.ts; the 3d-batch branch; raising any model budget; balance.
 --- filled in by Lead at archive ---
 Summary (10 lines max):
-Gate: PASS/FAIL, date
+- WP1: the blank screen is made visible and recoverable (context-loss view with a reload button; it no longer closes another open sheet, M002).
+- Pixel 9a readings filed in research/phone/pixel9a.md with the iPhone X divide-down (D031).
+- WP3: the bottom tab bar is replaced by edge rails with wooden signs (D026, D034); the handle or a tap on empty ground opens them (D039, review PASS in M001/M001-D039-REVIEW.md).
+- Owner's iPhone X run on the live build (bcaa455), 2026-10-03: passes, no blank screen reported. No ?stats numbers were sent.
+- Not on a real iPhone yet: the empty-ground tap (it ships with this batch).
+Gate: PASS, 2026-10-03 (owner's iPhone X run passes; tests and build green on scratch at 1938602).
