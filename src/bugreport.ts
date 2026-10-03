@@ -75,7 +75,7 @@ export const reportText = (d: BugDeps, what: string) => `Idle Ranch bug report\n
 export function bugView(attached: string): string {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const share = typeof navigator.share === 'function';
-  return '<button class="back" data-act="settings">&lsaquo; Settings</button><h2>Report a bug</h2>' +
+  return '<h2>Report a bug</h2><button class="back" data-act="settings">&lsaquo; Settings</button>' +
     '<p class="soon">Describe what happened and what you expected instead. The details below are attached so it can be found and fixed.</p>' +
     '<textarea id="bugText" class="bugtext" rows="4" maxlength="2000" placeholder="What happened? What did you expect?"></textarea>' +
     '<div class="buys">' + (share ? '<button data-act="bugsend"><b>Share</b><span>to any app</span></button>' : '') +
@@ -90,7 +90,7 @@ export function setupBugReport(d: BugDeps) {
   // research/phone/pixel9a.md), so this only makes it visible: a line in the report, a toast, and a way to reload by hand if the view stays blank.
   // preventDefault is what lets the browser restore the context at all.
   let lossSheet = false;
-  const lossView = () => '<div class="welcome"><h2>The view stopped</h2><p>The phone took the graphics away. Your ranch is saved.</p><button class="collect" data-act="reloadview">Reload view</button></div>';
+  const lossView = () => '<h2>The view stopped</h2><div class="welcome"><p>The phone took the graphics away. Your ranch is saved.</p><button class="collect" data-act="reloadview">Reload view</button></div>';
   d.world.canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     note('webgl context LOST');

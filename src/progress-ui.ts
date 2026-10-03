@@ -179,7 +179,7 @@ export function setupProgress(d: ProgressDeps) {
     const today = dayKey(new Date());
     const streak = nextStreak(state, today);
     const dots = Array.from({ length: STREAK_CAP }, (_, i) => '<i' + (i < streak ? ' class="on"' : '') + '></i>').join('');
-    return '<div class="welcome"><h2>Daily gift</h2><p>Day ' + streak + ' of your streak</p><div class="streak">' + dots + '</div>' +
+    return '<h2>Daily gift</h2><div class="welcome"><p>Day ' + streak + ' of your streak</p><div class="streak">' + dots + '</div>' +
       '<div class="gain">+' + fmt(giftCoins(income(), streak, skillEffects(state, skillDefs).daily)) + ' coins</div><button class="collect" data-act="daily">Collect</button></div>';
   };
   let dailyAt = Date.now() + 2500; // give the ranch a moment before offering the gift

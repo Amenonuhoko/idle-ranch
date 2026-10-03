@@ -63,7 +63,7 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
     close,
     isOpen: () => !el.hidden,
     welcome(gain, awayMs) {
-      this.open(() => `<div class="welcome"><h2>Welcome back!</h2><p>Your ranch kept working for ${fmtDuration(awayMs)}.</p>
+      this.open(() => `<h2>Welcome back!</h2><div class="welcome"><p>Your ranch kept working for ${fmtDuration(awayMs)}.</p>
         <div class="gain">+${fmt(gain)} coins</div><button class="collect" data-close>Collect</button></div>`);
     },
   };

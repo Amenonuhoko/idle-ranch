@@ -30,8 +30,7 @@ export function speciesView(c: BookCtx, id: string): string {
   if (!s) return bookView(c);
   const name = (sid: string) => { const o = c.species.find((x) => x.id === sid); return o && o.id in c.state.discovered ? o.name : '???'; };
   const owned = c.state.owned[s.producer ?? s.id] ?? 0;
-  return '<button class="back" data-act="bookback">&lsaquo; Book</button><div class="page"><img class="portrait" src="' + base + 'art/' + s.art + '.svg" alt="" />' +
-    '<h2>' + s.name + '</h2>' + dots(s.rarity) +
+  return '<h2>' + s.name + '</h2><button class="back" data-act="bookback">&lsaquo; Book</button><div class="page"><img class="portrait" src="' + base + 'art/' + s.art + '.svg" alt="" />' + dots(s.rarity) +
     '<p class="habitat"><b>Habitat</b> ' + s.habitat + '</p><p class="blurb">' + s.blurb + '</p>' +
     (owned ? '<p class="habitat"><b>On your ranch</b> ' + owned + '</p>' : '') +
     '<p class="habitat"><b>Said to breed with</b> ' + (c.partners(id).map(name).join(', ') || '???') + '</p></div>';
