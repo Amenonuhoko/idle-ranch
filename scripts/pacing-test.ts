@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { incomeOf, bulkCost, newState, offlineGain, totalIncome, MILESTONES, type Config, type Producer, type State } from '../src/game/economy.ts';
 import { autoHarvest, buyPlot, cropRate, MAX_PLOTS, plant, plotCost, plotsRate, tapHarvest, isRipe, type Crop } from '../src/game/crops.ts';
 import { addXp, levelOf, plotCap, recordHarvest, unlockLevel, xpForLevel, type Unlocks } from '../src/game/progress.ts';
-import { claimGoal, ensureGoals, newGoal, targetFor, tickGoals, type GoalTpl } from '../src/game/goals.ts';
+import { claimGoal, ensureGoals, newGoal, statValue, targetFor, tickGoals, type GoalTpl } from '../src/game/goals.ts';
 import { hatch, startEgg, canPair, type BreedCfg } from '../src/game/breeding.ts';
 import { buySkill, skillEffects, type Skill } from '../src/game/skills.ts';
 import { claimDaily, dayKey } from '../src/game/daily.ts';
@@ -22,6 +22,8 @@ const H = 3600_000, PATIENCE = 2;
 const SKILL_ORDER = ['warm_hearts', 'green_thumb', 'quick_roots', 'long_naps', 'gentle_touch', 'good_plans', 'patient_hands', 'daily_cheer'];
 // A "new thing" for criterion 3: first sight of a subject (unlock, crop planted, creature in the Book, egg of a species). Same subject counts once.
 const NEW_KINDS = new Set(['unlock', 'crop', 'species', 'egg']);
+// ponytail: copy of nightFactor in src/main.ts (not exported); the app counts sleepSeconds while night > 0.65 and a creature sleeps.
+const nightFactor = (h: number) => (h < 5 || h >= 20.5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 18 ? 0 : (h - 18) / 2.5);
 const subjectOfProducer = (pid: string) => species.find((s) => s.producer === pid)?.id ?? pid;
 
 type Ev = { key: string; h: number; play: number };
@@ -30,7 +32,7 @@ function simulate(p: Profile) {
   let rs = 12345; const rand = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296;
   const state: State = newState(producers, config, 0);
   state.t = HOURS[0] * H;
-  let play = 0, shown = 1, bredShare = NaN;
+  let play = 0, shown = 1, bredShare = NaN, goals7 = NaN, goals30 = NaN;
   const events = new Map<string, Ev>(), newThings: Ev[] = [], subjects = new Set<string>();
   const log = (key: string, now: number, subject?: string) => {
     if (events.has(key)) return;
@@ -67,13 +69,35 @@ function simulate(p: Profile) {
     levels(now);
   }
 
+  // The bot does its goals like a casual player in a 5-minute visit: keeps one fruit plot while a fruit goal is open,
+  // swaps a crop every 10 s while a planting goal is open, and watches the creatures sleep when the visit falls at night.
+  const openGoal = (id: string) => state.goals.some((g) => g.tpl === id && !g.done);
+  const cropAt = (i: number) => crops.find((x) => x.id === state.plots[i].crop);
+  function worstPlot() {
+    const m = fx().mods, fruits = state.plots.filter((pl) => crops.find((x) => x.id === pl.crop)?.kind === 'fruit').length;
+    let worst = -1, wr = Infinity;
+    state.plots.forEach((_, i) => { const c = cropAt(i); if (c?.kind === 'fruit' && fruits === 1 && openGoal('harvest_fruit')) return; const r = c ? cropRate(c, m) : 0; if (r < wr) { wr = r; worst = i; } });
+    return { worst, wr };
+  }
+  function plantBest(i: number, now: number, ok: (c: Crop) => boolean) {
+    const L = lvl(), m = fx().mods;
+    const c = crops.filter((x) => L >= unlockLevel(unlocks.crops, x.id) && x.id !== state.plots[i].crop && x.seedCost <= state.coins && ok(x)).sort((a, b) => cropRate(b, m) - cropRate(a, m))[0];
+    if (c && plant(state, crops, i, c.id, now)) log('crop ' + c.id, now);
+  }
+  function chores(now: number) {
+    if (nightFactor((now / H) % 24) > 0.65 && statValue(state, 'creaturesTotal') > 0) state.stats.sleepSeconds++;
+    const { worst } = worstPlot(); if (worst < 0) return;
+    if (openGoal('harvest_fruit') && !state.plots.some((pl) => crops.find((x) => x.id === pl.crop)?.kind === 'fruit')) plantBest(worst, now, (c) => c.kind === 'fruit');
+    if (openGoal('plant_crops') && Math.floor(now / 1000) % 10 === 0) plantBest(worstPlot().worst, now, () => true);
+  }
+
   type Cand = { cost: number; delta: number; run: () => void };
   function candidates(now: number): Cand[] {
     const out: Cand[] = [], L = lvl(), m = fx().mods, ci = fx().creatureIncome;
     const open = crops.filter((c) => L >= unlockLevel(unlocks.crops, c.id));
     const n = state.plots.length;
     if (n < Math.min(MAX_PLOTS, plotCap(unlocks, L))) for (const c of open) out.push({ cost: plotCost(n) + c.seedCost, delta: cropRate(c, m), run: () => { buyPlot(state, now, plotCap(unlocks, L)); addXp(state, 10 * state.plots.length); plant(state, crops, state.plots.length - 1, c.id, now); log('plot ' + state.plots.length, now); log('crop ' + c.id, now); } });
-    let worst = -1, wr = Infinity; state.plots.forEach((pl, i) => { const c = crops.find((x) => x.id === pl.crop); const r = c ? cropRate(c, m) : 0; if (r < wr) { wr = r; worst = i; } });
+    const { worst, wr } = worstPlot();
     if (worst >= 0) for (const c of open) { const d = cropRate(c, m) - wr; if (d > 0) out.push({ cost: c.seedCost, delta: d, run: () => { plant(state, crops, worst, c.id, now); log('crop ' + c.id, now); } }); }
     for (const pr of producers) {
       if (pr.bred || L < unlockLevel(unlocks.producers, pr.id)) continue;
@@ -98,7 +122,7 @@ function simulate(p: Profile) {
     for (const _ of checkAchievements(state, achDefs, species.length, now)) addXp(state, XP_PER_STICKER);
     state.plots.forEach((pl) => { const c = crops.find((x) => x.id === pl.crop); if (c && isRipe(pl, c, now, e.mods)) { const g = tapHarvest(pl, c, now, e.mods); state.coins += g; state.lifetime += g; recordHarvest(state, c, 1, true); } });
     if (first) claimDaily(state, rate(), dayKey(new Date(now)), e.daily);
-    ensureGoals(state, tpls, rate()); tickGoals(state, tpls);
+    ensureGoals(state, tpls, rate()); chores(now); tickGoals(state, tpls);
     state.goals.forEach((g, i) => { if (g.done) claimGoal(state, tpls, i, rate(), e.goalReward); });
     if (L >= unlocks.features.skills) for (const id of SKILL_ORDER) while (buySkill(state, skillDefs, id));
     if (L >= unlocks.features.breeding) {
@@ -122,12 +146,14 @@ function simulate(p: Profile) {
       for (let s = 0; s < p.minutes * 60; s++) { const now = start + s * 1000; if (s > 0) advance(now); act(now, s === 0 && si === 0); play++; }
       if (p.stopAtLevel && lvl() >= p.stopAtLevel) break outer;
     }
+    if (day === 6) goals7 = state.stats.goalsClaimed;
+    if (day === 29) goals30 = state.stats.goalsClaimed;
     if (day === inv.bredShareDay - 1) {
       const bred = producers.filter((x) => x.bred).reduce((a, x) => a + incomeOf(x, state.owned[x.id] ?? 0), 0) * fx().creatureIncome;
       bredShare = bred / rate();
     }
   }
-  return { events, newThings, bredShare, endH: (p.days * 24 - HOURS[0]), lvl: lvl() };
+  return { events, newThings, bredShare, goals7, goals30, endH: (p.days * 24 - HOURS[0]), lvl: lvl() };
 }
 
 const t0 = performance.now();
@@ -142,6 +168,8 @@ for (const t of pacing.targets) {
   rows.push([`${t.id} (${t.profile})`, fmtH(e?.h), e ? e.play.toFixed(1) + ' min' : '-', `${t.minHours} to ${t.maxHours} h`, ok ? 'ok' : 'FAIL']);
   if (!ok) fails.push(`${t.id}: ${fmtH(e?.h)} wall, window ${t.minHours} to ${t.maxHours} h`);
 }
+// goals claimed (casual), information only: D045 makes goals the main XP source
+rows.push(['goals claimed casual day 7 / 30', `${casual.goals7} / ${casual.goals30}`, '', '', 'info']);
 // 3a. longest gap between new things until L<gapUntilLevel> (or the end of the run if never reached)
 {
   const end = casual.events.get('level ' + inv.gapUntilLevel)?.h ?? casual.endH;
