@@ -215,6 +215,19 @@ async function main() {
   });
   document.querySelector('#tabs [data-nav="breed"]')!.addEventListener('click', () => barn.openBarn());
   document.querySelector('#tabs [data-nav="skills"]')!.addEventListener('click', () => prog.openSkills());
+  // edge rails (D026): a tap on either handle opens both; they close after 4 s without a touch on them. Pure CSS transforms, one timer, no per-frame work.
+  const rails = document.getElementById('tabs')!;
+  const handles = rails.querySelectorAll<HTMLButtonElement>('.h');
+  let railT = 0;
+  const railOpen = (open: boolean) => {
+    rails.classList.toggle('open', open);
+    handles.forEach((h) => { h.setAttribute('aria-expanded', String(open)); h.setAttribute('aria-label', open ? 'Menu open' : 'Open menu'); });
+    clearTimeout(railT);
+    if (open) railT = window.setTimeout(() => railOpen(false), 4000);
+  };
+  handles.forEach((h) => h.addEventListener('click', () => railOpen(true)));
+  rails.addEventListener('pointerdown', () => { if (rails.classList.contains('open')) railOpen(true); }); // any touch on a sign restarts the 4 s
+  rails.addEventListener('focusin', () => { if (rails.classList.contains('open')) railOpen(true); });
   let eggKey = '';
   const syncEggs = () => { // eggs by the barn door: all of them, the ready ones glow
     const ready = state.eggs.filter((e) => Date.now() >= e.readyAt).length, key = state.eggs.length + ':' + ready;
