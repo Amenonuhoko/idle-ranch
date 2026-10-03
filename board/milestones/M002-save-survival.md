@@ -32,4 +32,4 @@ Work packages (one per Implementer):
 Out of scope: an undo button for an import (the replaced save is kept under its key, no screen for it yet); two tabs overwriting each other; type checks on saved fields; cloud saves or accounts; a downloaded save file.
 --- filled in by Lead at archive ---
 Summary (10 lines max):
-Gate: PASS/FAIL, date
+Gate: PASS for the merge, 2026-10-03 (db5a12d; tests and build green on scratch, review PASS, Lead render). Open: owner push answer and a real iPhone check.
