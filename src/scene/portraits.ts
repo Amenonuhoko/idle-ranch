@@ -12,7 +12,7 @@ let gl: THREE.WebGLRenderer | null = null;
 let modelOf: (id: string) => THREE.Object3D | null | undefined = () => null;
 const shots = new Map<string, Promise<string>>(); // `${id}:${frame}/${frames}` -> blob URL
 const done = new Map<string, string>(); // finished stills, read synchronously by the menus
-const queue: { id: string; turn: number; ok: (url: string) => void; no: (e: unknown) => void }[] = [];
+const queue: { id: string; n: number; turn: number; ok: (url: string) => void; no: (e: unknown) => void }[] = [];
 
 /** Called once by main with the world's renderer and the loaded .glb models (if any), so portraits match what walks the ranch. */
 export function initPortraits(renderer: THREE.WebGLRenderer, model: (id: string) => THREE.Object3D | null | undefined) {
@@ -21,8 +21,8 @@ export function initPortraits(renderer: THREE.WebGLRenderer, model: (id: string)
 
 // ---- the little photo studio: built on the first request ----
 let studio: { scene: THREE.Scene; cam: THREE.PerspectiveCamera; rt: THREE.WebGLRenderTarget } | null = null;
-let sitter: { id: string; w: Walker } | null = null;
-const box = new THREE.Box3(), clear = new THREE.Color();
+let sitter: { key: string; w: Walker } | null = null;
+const box = new THREE.Box3(), ball = new THREE.Sphere(), clear = new THREE.Color();
 const SPOT = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, blocked: () => false };
 
 function setup() {
@@ -35,26 +35,30 @@ function setup() {
   return { scene, cam: new THREE.PerspectiveCamera(28, 1, 0.1, 50), rt };
 }
 
-/** Puts the creature in the studio and frames it so it fills the picture at every turn (the same framing for all turntable frames). */
-function sit(id: string) {
+/** Puts the creature in the studio and frames it: a still tightly at its portrait angle; a turntable so that it fits at every turn
+ *  (one framing for all its frames, so it does not pulse), by bounding sphere so long tails and wings stay in the picture. */
+function sit(id: string, n: number) {
   const s = studio!;
   if (sitter) s.scene.remove(sitter.w.group);
   const w = new Walker(id, SPOT, modelOf(id)?.clone(true));
   w.group.position.set(0, 0, 0);
-  w.group.rotation.y = 0;
+  w.group.rotation.y = n === 1 ? TURN : 0;
   s.scene.add(w.group);
-  box.setFromObject(w.group, true);
-  const r = Math.hypot(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), (box.max.y - box.min.y) / 2); // round the turn axis
-  const cy = (box.max.y + box.min.y) / 2, dist = (r / Math.sin(THREE.MathUtils.degToRad(s.cam.fov / 2))) * 0.85;
-  s.cam.position.set(0, cy + dist * 0.33, dist * 0.94);
-  s.cam.lookAt(0, cy, 0);
-  sitter = { id, w };
+  box.setFromObject(w.group, true).getBoundingSphere(ball);
+  if (n > 1) { // round the turn axis instead
+    ball.center.set(0, (box.max.y + box.min.y) / 2, 0);
+    ball.radius = Math.hypot(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), (box.max.y - box.min.y) / 2);
+  }
+  const dist = (ball.radius / Math.sin(THREE.MathUtils.degToRad(s.cam.fov / 2))) * (n === 1 ? 0.8 : 1); // a box's sphere is loose: stills sit closer
+  s.cam.position.set(0, dist * 0.33, dist * 0.94).add(ball.center);
+  s.cam.lookAt(ball.center);
+  sitter = { key: id + '/' + n, w };
 }
 
-async function shoot(id: string, turn: number): Promise<string> {
+async function shoot(id: string, n: number, turn: number): Promise<string> {
   if (!gl || gl.getContext().isContextLost()) throw new Error('no WebGL');
   studio ??= setup();
-  if (sitter?.id !== id) sit(id);
+  if (sitter?.key !== id + '/' + n) sit(id, n);
   sitter!.w.group.rotation.y = turn;
   const { scene, cam, rt } = studio, prev = gl.getRenderTarget(), alpha = gl.getClearAlpha();
   gl.getClearColor(clear);
@@ -83,7 +87,7 @@ function pump() {
   busy = true;
   requestAnimationFrame(async () => {
     const job = queue.shift()!;
-    try { job.ok(await shoot(job.id, job.turn)); } catch (e) { job.no(e); }
+    try { job.ok(await shoot(job.id, job.n, job.turn)); } catch (e) { job.no(e); }
     busy = false;
     pump();
   });
@@ -93,7 +97,7 @@ function frame(id: string, i: number, n: number): Promise<string> {
   const key = `${id}:${i}/${n}`;
   let p = shots.get(key);
   if (!p) {
-    p = new Promise<string>((ok, no) => queue.push({ id, turn: TURN + (i / n) * Math.PI * 2, ok, no }));
+    p = new Promise<string>((ok, no) => queue.push({ id, n, turn: TURN + (i / n) * Math.PI * 2, ok, no }));
     shots.set(key, p);
     pump();
   }
