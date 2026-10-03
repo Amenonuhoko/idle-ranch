@@ -3,3 +3,4 @@
 - **Why:** Owner picked A on wall card c_20261003155550_idle_ranch_your_three_directio and wrote "make the rails pretty". Direction of 2026-10-03: "slightly hidden buttons on the sides that appear on the first tap".
 - **Supersedes:** The bottom `<nav id=tabs>` (index.html:177).
 - **Date:** 2026-10-03
+- **Superseded in part by:** D039 (the handle or a tap on empty ground opens the rails, not any tap on the field).
