@@ -1,0 +1,5 @@
+# D046: Menu directions for M004
+- **Decision:** The menus get juicier, not moved into the world. Barn: a matchmaker machine menu (two parent portraits, a "?" egg with a hint, a lever, nests). Shop: a chunky catalogue with a talking merchant, 3D-press buy buttons and a coin burst. Creature page: a journal page with the creature's 3D model on a turntable, lore, fun facts and "breeds with" chips. Daily gift: a gift box reveal with rays and a 7-day streak row. Creature icons everywhere: rendered from the game's 3D models. Lore and fun facts: told by the merchant, funny, strange, partly made up. Ranch overview and Plot follow the same style. Mockups: design/mockups/m004/ (sources), design/mockups/out/m004dir/ (renders). Lexicon entries in the game-ui-lexicon skill.
+- **Why:** Owner on wall card c_20261003203233, 2026-10-03: barn menu, shop menu, page menu, daily menu, icons render, lore merchant (tags: more, love). It follows the owner's notes on c_20261003201229 ("make this menu very fun", "bring it to life", "update creature icons", "give it some fanfare").
+- **Supersedes:** nothing (D026 rails and the shared wooden sheet stay).
+- **Date:** 2026-10-03

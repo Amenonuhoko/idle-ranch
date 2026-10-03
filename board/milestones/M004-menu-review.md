@@ -24,7 +24,16 @@ Owner's notes on c_20261003201229 (2026-10-03), verbatim:
 
 Plan: one this-or-that round (game-ui-lexicon process: research gameuidatabase, two directions per concept rendered in our game) covering shop, collection/creature page, breeding, daily reward, creature icons, plus a lore tone pick; then WPs per menu.
 
-Work packages: after the direction round.
+Directions (D046, card c_20261003203233): Barn matchmaker machine menu; Shop chunky catalogue with a talking merchant; Codex page = journal page with a 3D turntable, lore, fun facts; Daily gift box reveal with a 7-day row; creature icons rendered from the 3D models; lore in the merchant's voice. Mockups: design/mockups/out/m004dir/*_menu.png, icons_3d.png, lore_merchant.png.
+
+Work packages (sequential in the Lead worktree; one Implementer each; Lead renders each at 375 x 812 on scratch):
+- WP1 Writer: lore + 3 fun facts per creature in the merchant's voice, drafted to design/mockups/out/m004-lore.md; owner taste card before it goes into src/content.
+- WP2 Portraits: render creature icons from the 3D models once per species (one-time render on the existing renderer, cached; plus N turntable frames for the Codex page), no second WebGL context, nothing per frame. Replaces the 2D icons in Shop, Book, Barn.
+- WP3 Barn matchmaker machine (breeding-ui.ts), per barn_menu.png.
+- WP4 Shop catalogue + merchant quips + 3D-press buttons + coin burst; Land tab brought to life.
+- WP5 Codex page journal (turntable frames from WP2, lore and facts from WP1).
+- WP6 Daily gift box reveal + 7-day row; Ranch overview and Plot in the same style (icons, fun buttons, "maths made fun"); D042 Plots-row fix; broken Sunflower picture fix.
+- Reviewer after WP6; then the before/after card and the batch push card (M003 + M004).
 
 Out of scope: new menus or features, balance numbers (M003), 3D (src/scene).
 --- filled in by Lead at archive ---
