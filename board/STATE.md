@@ -3,9 +3,9 @@
 Process version: 0.3.0
 Lead: the "lead loop" session (branch claude/reverent-curran-22b001), since 2026-10-03
 Current milestone: M000 Upgrade audit (not started)
-Current step: structure landed on the Lead's branch, not pushed. Waiting for the owner's accept on the structure card.
-On continue: read the structure card's answer on the wall (project idle-ranch). Accept: merge this branch into main, run `npm test` and `npm run build` on the scratch copy, push, then open M000 (write board/milestones/M000-upgrade-audit.md and brief two Researchers). Redo: apply the note, post a revised card with `revises`.
-Open questions for Owner: wall card c_20261003153913_idle_ranch_accept_the_new_proj (accept the structure; push rule, to be recorded as D025)
+Current step: structure accepted by the owner (card c_20261003153913). Push is on hold: local main and origin/main have diverged (origin has 6669b2a and 2a4b671, the bug report menu and the sheet fix; local has the unpushed walking merge). A trial merge of both plus this branch is on branch lead/trial-merge (7ea1c90), tests and build green.
+On continue: read the answer on wall card c_20261003154328_idle_ranch_the_push_is_not_doc. A: add this branch's newer commits to lead/trial-merge, re-run npm test and npm run build on the scratch copy, fast-forward main to it, push, check the live site, open M000. B: cherry-pick the structure commits onto origin/main on a new branch and push that to main; leave local main alone. C: push nothing, open M000 locally.
+Open questions for Owner: wall card c_20261003154328_idle_ranch_the_push_is_not_doc (what to push to main)
 Blocked: nothing
 Last gated milestone: none
 

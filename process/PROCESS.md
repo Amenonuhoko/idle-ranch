@@ -66,7 +66,7 @@ board/TIMELOG.md: one line per milestone. Started, gated, owner-reviewed, wall-c
 
 ## Idle Ranch specifics
 - Peers: the 3D session (branch 3d-batch, owns src/scene visuals) and the pathing session (ai-pathing) are Implementers on their own branches. Contracts are in HANDOFF-3D.md. Only the Lead merges into main. Do not edit src/scene/walker.ts until the owner says the walking is settled.
-- Live build: a push to main redeploys on Vercel. Until the owner answers the push rule, the Lead asks before every push.
+- Live build: a push to main redeploys on Vercel. The Lead asks before every push (D025). Before writing a push card: git fetch, then compare main with origin/main.
 - Real device: the owner tests on an iPhone. Each of M001 to M003 includes one run on the real phone, written into M###-MANUAL.md, because the preview does not show what the phone does.
 - Preview: config idle-ranch-dev in .claude/launch.json (port 5174). The pane is hidden, so frames are driven by hand: window.__ranch.world.stop(), then world.step(dt, t, false). ?hour=23, ?season=, ?shot=, ?demo, ?stats, ?gallery are the test switches (README.md).
 - Code rules from the 3D session: the two per-frame loops in src/main.ts stay plain for loops; no allocation per frame in scene code.
