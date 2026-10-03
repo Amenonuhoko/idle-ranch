@@ -142,6 +142,7 @@ export function setupBarn(d: BarnDeps) {
     },
     handle(act: string, data?: DOMStringMap): boolean {
       if (act === 'hatch') { hatchFirstReady(); sheet.refresh(); return true; }
+      if (pulling && (act === 'seat' || act === 'unseat')) return true; // the pair is fixed while the lever is down
       if (act === 'unseat') { pick[data!.slot as 'a' | 'b'] = ''; sheet.refresh(); return true; }
       if (act === 'seat') { // fill the first free seat; a seated one comes off again unless it can still take the other seat (two of a kind)
         const id = data!.id!, on = pick.a === id || pick.b === id;
@@ -154,7 +155,7 @@ export function setupBarn(d: BarnDeps) {
         pulling = true; sheet.refresh();
         window.setTimeout(() => {
           pulling = false;
-          if (d.onPair(pick.a, pick.b)) { pick.a = pick.b = ''; sheet.close(); } else { d.toast('Those two could not be found on the ranch.'); sheet.refresh(); }
+          if (d.onPair(pick.a, pick.b)) { pick.a = pick.b = ''; if (sheet.showing(view)) sheet.close(); } else { d.toast('Those two could not be found on the ranch.'); if (sheet.showing(view)) sheet.refresh(); }
         }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520);
         return true;
       }

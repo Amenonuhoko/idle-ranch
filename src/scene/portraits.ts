@@ -27,6 +27,7 @@ const SPOT = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, blocked: () => false };
 
 function setup() {
   const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xf6e7e0, 55, 130); // as world.ts: far beyond the camera, so no visible effect, but the creatures reuse the world's compiled shaders
   const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); // the ranch's daylight, moved round to the front so faces are lit
   sun.position.set(-0.6, 1, 1.6);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b8a8, 1.9), sun);
@@ -59,7 +60,7 @@ function sit(id: string, n: number, zoom: number) {
 async function shoot(id: string, n: number, zoom: number, turn: number): Promise<string> {
   if (!gl || gl.getContext().isContextLost()) throw new Error('no WebGL');
   studio ??= setup();
-  if (sitter?.key !== id + '/' + n + '/' + zoom) sit(id, n, zoom);
+  if (sitter?.key !== id + '/' + n + '/' + zoom) { sit(id, n, zoom); await gl.compileAsync(studio.scene, studio.cam); } // any new shader variant compiles without a stall where the GPU allows
   sitter!.w.group.rotation.y = turn;
   const { scene, cam, rt } = studio, prev = gl.getRenderTarget(), alpha = gl.getClearAlpha();
   gl.getClearColor(clear);
@@ -100,6 +101,7 @@ function frame(id: string, i: number, n: number, zoom = 1): Promise<string> {
   if (!p) {
     p = new Promise<string>((ok, no) => queue.push({ id, n, zoom, turn: TURN + (i / n) * Math.PI * 2, ok, no }));
     shots.set(key, p);
+    p.catch(() => shots.delete(key)); // a failed shot (WebGL lost) is asked again once the context is back
     pump();
   }
   return p;

@@ -4,7 +4,7 @@
 /* the lined journal paper fills the panel under the plank */
 #sheet .codex { margin: -12px -14px -18px; padding: 6px 14px 18px; background: repeating-linear-gradient(0deg, #fffaf2 0 21px, #eadfd2 21px 22px); }
 .cx-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 800; color: var(--muted); }
-.cx-top .back { padding: 4px 0; font-weight: 800; }
+.cx-top .back { min-height: 44px; padding: 4px 0; font-weight: 800; }
 
 /* the model on a wooden plinth */
 .cx-stage { position: relative; height: 236px; display: grid; place-items: center; }

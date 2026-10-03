@@ -73,10 +73,6 @@
       background: repeating-linear-gradient(180deg, var(--wood) 0 7px, var(--wood2) 7px 9px); }
     #sheet .panel > .x:active { transform: translateY(2px); box-shadow: none; }
     h2 { margin: 0 0 12px; font-size: 20px; }
-    .prod { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 18px; padding: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-    .prod img { width: 54px; height: 54px; }
-    .prod .info { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; }
-    .prod .info span { font-size: 12.5px; color: var(--muted); }
     .buys { display: flex; gap: 6px; width: 100%; }
     .buys button, .collect { flex: 1; border: 0; border-radius: 14px; padding: 8px 4px; background: var(--accent); color: #fff; font: inherit;
       display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; }
@@ -121,8 +117,6 @@
     .bar i { display: block; height: 100%; background: var(--tree); border-radius: 4px; }
     .goal.done .bar i { background: var(--accent); }
     .bar.big { height: 12px; border-radius: 6px; margin: 4px 0 8px; }
-    .prod.locked { opacity: .6; }
-    .prod.locked img { filter: grayscale(1) brightness(.9); }
     #toasts { position: absolute; z-index: 6; left: 0; right: 0; top: calc(var(--safe-top) + 100px); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
     #toasts div { background: #2c1f3add; color: #fff; font-weight: 700; padding: 8px 16px; border-radius: 16px; animation: toastin .25s ease-out, toastout .4s 2.8s forwards; max-width: 86%; text-align: center; }
     @keyframes toastin { from { transform: translateY(-10px); opacity: 0; } }
@@ -159,15 +153,7 @@
     .stk b { font-size: 12.5px; }
     .stk small { font-size: 10.5px; color: var(--muted); line-height: 1.2; }
     .stk.off { opacity: .55; }
-    .streak { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
-    .streak i { width: 14px; height: 14px; border-radius: 50%; background: var(--g2); }
-    .streak i.on { background: var(--accent); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .chip { border: 2px solid var(--g2); background: var(--card); border-radius: 18px; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text); min-height: 40px; }
-    .chip img { width: 30px; height: 30px; margin: -6px 2px -6px -6px; vertical-align: middle; }
-    .chip i { font-style: normal; color: var(--muted); font-size: 12px; }
-    .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); font-weight: 700; }
-    .collect.pair { margin-top: 14px; }
     .collect:disabled { background: var(--g2); color: var(--muted); }
     .egg { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border-radius: 18px; padding: 14px; }
     .egg .info { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 140px; }

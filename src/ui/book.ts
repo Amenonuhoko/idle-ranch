@@ -56,7 +56,7 @@ function startSpin(s: Species) {
 function tick() {
   const me = spin!, cv = document.querySelector<HTMLCanvasElement>('#sheet canvas.spin');
   if (!cv || cv.dataset.id !== me.id) return stopSpin();
-  if (me.frames && !me.drag) me.i = (me.i + 1) % me.frames.length;
+  if (me.frames && !me.drag && !matchMedia('(prefers-reduced-motion: reduce)').matches) me.i = (me.i + 1) % me.frames.length; // reduced motion: still, drag to turn
   const f = me.frames?.[me.i], im = f?.complete ? f : me.still;
   if (!im.complete || !im.naturalWidth || (im === me.drawn && cv === me.cv)) return;
   const g = cv.getContext('2d')!;

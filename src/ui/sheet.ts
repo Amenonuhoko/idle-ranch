@@ -6,6 +6,8 @@ export interface Sheet {
   refresh(): void;
   close(): void;
   isOpen(): boolean;
+  /** Whether `render` is the panel on screen now. */
+  showing(render: () => string): boolean;
   welcome(gain: number, awayMs: number): void;
 }
 
@@ -62,6 +64,7 @@ export function createSheet(root: HTMLElement, onAct: (act: string, data: DOMStr
     refresh() { draw(false); },
     close,
     isOpen: () => !el.hidden,
+    showing: (r) => render === r,
     welcome(gain, awayMs) {
       this.open(() => `<h2>Welcome back!</h2><div class="welcome"><p>Your ranch kept working for ${fmtDuration(awayMs)}.</p>
         <div class="gain">+${fmt(gain)} coins</div><button class="collect" data-close>Collect</button></div>`);
